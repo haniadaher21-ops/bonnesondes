@@ -38,13 +38,14 @@ test('current and archived issues retain their own illustration forever', () => 
 test('new editions pick each unused picture before a second rotation', () => {
   let history = [legacy, ...editions];
   const picks = [];
-  for (let i = 0; i < imageBank.images.length - 2; i++) {
+  const unusedCount = imageBank.images.filter(image=>!history.some(edition=>edition.coverImageId===image.id)).length;
+  for (let i = 0; i < unusedCount; i++) {
     const chosen=nextEditionImageId(history);
     assert.ok(!history.some(edition=>edition.coverImageId===chosen));
     picks.push(chosen);
     history=[...history,{number:String(i + 3),coverImageId:chosen}];
   }
-  assert.equal(new Set(picks).size,5);
+  assert.equal(new Set(picks).size,unusedCount);
   const repeated = nextEditionImageId(history);
   assert.ok(imageBank.images.some(image => image.id === repeated));
   assert.notEqual(repeated, history.at(-1).coverImageId);
@@ -66,7 +67,7 @@ test('homepage, archives and publication tools all use edition-specific artwork'
   const policy=readFileSync(new URL('../scripts/automation-policy.mjs',import.meta.url),'utf8');
   const preparation=readFileSync(new URL('../scripts/prepare-edition.mjs',import.meta.url),'utf8');
   const content=readFileSync(new URL('../app/content.ts',import.meta.url),'utf8');
-  assert.match(page,/editionCover\(weeklyArtId\)\.src/);
+  assert.match(page,/editionCover\(issue\.coverImageId\)\.src/);
   assert.match(page,/editionCover\(archivedIssue\.coverImageId\)\.src/);
   assert.match(page,/editionCover\(edition\.coverImageId\)\.src/);
   assert.match(policy,/draft\.coverImageId = nextEditionImageId\(earlier\)/);
