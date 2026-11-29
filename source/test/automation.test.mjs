@@ -116,3 +116,11 @@ test('weighted launch approval never bypasses date, opt-in, evidence or duplicat
  assert.equal(publicationDecision({...args,editions:[{startsOn:args.startsOn}]}).status,'noop');
  assert.equal(publicationDecision({...args,weightedLaunchApproved:false}).status,'blocked');
 });
+
+test('explicit early approval permits Sunday only and preserves other publication gates',()=>{
+ const args={at:new Date('2026-11-29T16:30:00Z'),startsOn:'2026-11-30',editions:[],complete:true,enabled:'true',weightedLaunchApproved:true};
+ assert.equal(publicationDecision(args).status,'blocked');
+ assert.equal(publicationDecision({...args,earlyReleaseApproved:true}).status,'publish');
+ assert.equal(publicationDecision({...args,earlyReleaseApproved:true,complete:false}).status,'blocked');
+ assert.equal(publicationDecision({...args,earlyReleaseApproved:true,at:new Date('2026-11-28T16:30:00Z')}).status,'blocked');
+});

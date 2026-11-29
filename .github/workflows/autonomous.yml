@@ -1,5 +1,8 @@
 name: Bonnes Ondes · Observation et publication
 on:
+  push:
+    branches: [main]
+    paths: ['source/editorial/approved-release-request.json']
   schedule:
     - cron: '30 18 * * 0'
       timezone: Europe/Paris
@@ -19,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   cycle:
-    if: github.ref == 'refs/heads/main' && vars.WEIGHTED_PUBLICATION_PAUSED != 'true' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
+    if: github.ref == 'refs/heads/main' && vars.WEIGHTED_PUBLICATION_PAUSED != 'true' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event_name == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
@@ -43,7 +46,7 @@ jobs:
         id: prepare
         working-directory: source
         env:
-          REQUEST_MODE: ${{ github.event_name == 'schedule' && 'publish' || inputs.mode }}
+          REQUEST_MODE: ${{ (github.event_name == 'schedule' || github.event_name == 'push') && 'publish' || inputs.mode }}
           EVENT_NAME: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
@@ -63,11 +66,12 @@ jobs:
           if [ -z "$mode" ]; then mode=observe; fi
           REQUEST_MODE="$mode" node --input-type=module <<'JS'
           import {privateCycle} from './scripts/private-cycle.mjs';
-          import {appendFile} from 'node:fs/promises';
+          import {appendFile,readFile} from 'node:fs/promises';
           const quiet=()=>{};
           console.log=quiet; console.warn=quiet; console.error=quiet; console.info=quiet; console.debug=quiet;
           try {
-            const result=await privateCycle({mode:process.env.REQUEST_MODE});
+            const approvedRelease=process.env.EVENT_NAME==='push'?JSON.parse(await readFile('./editorial/approved-release-request.json','utf8')):undefined;
+            const result=await privateCycle({mode:process.env.REQUEST_MODE,approvedRelease});
             const status=['ready','noop','observe','collected','blocked'].includes(result.status)?result.status:'blocked';
             await appendFile(process.env.GITHUB_OUTPUT,'status='+status+'\n');
             process.stdout.write('Cycle pondéré : '+status+'\n');

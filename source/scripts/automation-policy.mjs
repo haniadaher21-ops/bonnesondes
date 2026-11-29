@@ -17,14 +17,14 @@ export function editionForCycle(at) {
   return new Date(Date.parse(date) + delta * DAY).toISOString().slice(0,10);
 }
 
-export function publicationDecision({at, startsOn, editions, complete, enabled, observations = [], fingerprint, weightedLaunchApproved = false}) {
+export function publicationDecision({at, startsOn, editions, complete, enabled, observations = [], fingerprint, weightedLaunchApproved = false, earlyReleaseApproved = false}) {
   const date = parisDate(at);
   if (editions.some(edition => edition.startsOn === startsOn)) return {status:'noop', reason:'Édition déjà enregistrée'};
   if (!complete) return {status:'blocked',reason:'Preuves ou quotas insuffisants'};
   if (enabled !== 'true') return {status:'observe',reason:'Publication désactivée'};
   const hour = Number(new Intl.DateTimeFormat('en-GB', {timeZone:'Europe/Paris',hour:'2-digit',hourCycle:'h23'}).format(at));
   const target = editionForCycle(at);
-  const sameCycle = startsOn === target && (date === startsOn || (new Date(date + 'T12:00:00Z').getUTCDay() === 0 && hour >= 18));
+  const sameCycle = startsOn === target && (date === startsOn || (new Date(date + 'T12:00:00Z').getUTCDay() === 0 && (hour >= 18 || earlyReleaseApproved === true && weightedLaunchApproved === true)));
   if (!sameCycle) return {status:'blocked',reason:'Hors du cycle dimanche 18 h – lundi'};
   // The owner explicitly approved the weighted launch. All per-release checks
   // and the Sunday/Monday window still apply; legacy mode keeps its two-week gate.

@@ -28,7 +28,7 @@ import { editionForCycle, publicationDecision, publicEdition, rollCandidates } f
 
 const root = fileURLToPath(new URL('../',import.meta.url));
 
-export async function privateCycle({mode = 'observe', env = process.env, now = new Date(), fetcher = fetch, providerWait} = {}) {
+export async function privateCycle({mode = 'observe', env = process.env, now = new Date(), fetcher = fetch, providerWait, approvedRelease} = {}) {
   if (!['collect','observe','publish'].includes(mode)) throw new Error('Mode inconnu.');
   const config = {url:env.SUPABASE_URL ?? '',publicKey:env.SUPABASE_PUBLISHABLE_KEY ?? ''};
   if (!env.BONNES_ONDES_RUNNER_TOKEN) throw new Error('Accès privé non configuré.');
@@ -41,6 +41,7 @@ export async function privateCycle({mode = 'observe', env = process.env, now = n
   const editions = readJson(publishedFile);
   const earlier = [legacyEdition,...editions];
   const startsOn = editionForCycle(now);
+  if(approvedRelease && (mode!=='publish' || approvedRelease.startsOn!==startsOn || !Array.isArray(approvedRelease.ids) || approvedRelease.ids.length!==10 || new Set(approvedRelease.ids).size!==10 || ![startsOn,new Date(Date.parse(startsOn)-86400000).toISOString().slice(0,10)].includes(parisDate(now)))) throw new Error('Autorisation de publication invalide.');
   const already = editions.find(edition => edition.startsOn === startsOn);
   if (mode === 'publish' && already) return {status:'noop',reason:'Édition déjà enregistrée'};
   const sources = readJson(new URL('../editorial/sources.json',import.meta.url));
@@ -205,7 +206,7 @@ export async function privateCycle({mode = 'observe', env = process.env, now = n
   const previewExcludedIds=new Set(env.BONNES_ONDES_PREVIEW_DIR
     ? String(env.BONNES_ONDES_PREVIEW_EXCLUDE_YOUTUBE_IDS??'').split(',').filter(id=>/^[a-zA-Z0-9_-]{11}$/.test(id))
     : []);
-  const rankedCandidates=candidates.filter(item=>!(item.mixKind==='curated-mix'
+  const rankedCandidates=candidates.filter(item=>!approvedRelease || approvedRelease.ids.includes(item.id)).filter(item=>!(item.mixKind==='curated-mix'
     && previewExcludedIds.has(item.embed?.id))).map(item=>liveById.get(item.id)??item);
   const weightedRelease=env.BONNES_ONDES_WEIGHTED_RELEASE==='true';
   const rankingOptions={optionalNova:weightedRelease,candidates:rankedCandidates,sources:collection.sources,profile,earlier,catalog:legacyItems,startsOn,now,seen:Object.fromEntries(previous.map(item=>[canonicalUrl(item.url),item.firstSeenAt]))};
@@ -304,6 +305,11 @@ export async function privateCycle({mode = 'observe', env = process.env, now = n
     return {...status,reason:'Source critique indisponible'};
   }
   const draft = publicEdition(report,earlier,legacyItems);
+  if(approvedRelease){
+    const actual=editionItems(draft).map(item=>item.id);
+    if(actual.length!==approvedRelease.ids.length||approvedRelease.ids.some(id=>!actual.includes(id)))throw new Error('Sélection validée non reproduite.');
+    draft.publishedAt=parisDate(now);
+  }
   for (const item of editionItems(draft)) {
     // Spotify embeds and YouTube videos have already passed their provider APIs;
     // NTS show pages and Nova episodes come from independently verified official
@@ -377,7 +383,7 @@ export default function PreviewEdition() {
     await writeReport('passed');
     const decision = publicationDecision({at:now,startsOn,editions,complete:true,
       enabled:mode === 'publish' ? env.AUTO_PUBLISH_ENABLED : 'false',observations:state.dryRuns,fingerprint,
-      weightedLaunchApproved:weightedRelease&&env.BONNES_ONDES_WEIGHTED_LAUNCH_APPROVED==='true'});
+      weightedLaunchApproved:weightedRelease&&env.BONNES_ONDES_WEIGHTED_LAUNCH_APPROVED==='true',earlyReleaseApproved:Boolean(approvedRelease)});
     if (mode === 'observe') {
       if (env.BONNES_ONDES_PREVIEW_DIR) {
         await readFile(join(staging,'out/previsualisation/2026-11-23/index.html'),'utf8');
