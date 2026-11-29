@@ -436,3 +436,12 @@ test('the optional verified FIP Tape survives public edition serialization', asy
   assert.equal(report.draft.mixes.length,4);
   assert.equal(publicEdition(report,readyOptions.earlier,readyOptions.catalog).mixes.length,4);
 });
+
+test('weekly playlist rotates curators when possible, but retains a verified fallback',()=>{
+  const previous={...legacyEdition,playlists:[item('Last playlist','Playlist',{creator:'KEXP',url:'https://open.spotify.com/playlist/60VayqPuLXaftoj2Wrqpti'})]};
+  const same=item('KEXP new','Playlist',{creator:'KEXP',url:'https://open.spotify.com/playlist/6n5Gu0jkgI6rHhs5PoF6jI',playlistOrigin:'publisher-discovered'});
+  const different=item('Mr Bongo weekly','Playlist',{creator:'Mr Bongo',url:'https://open.spotify.com/playlist/'+playlistId,playlistOrigin:'configured'});
+  const options={...readyOptions,earlier:[previous],profile:{...emptyTasteProfile(),favoritePublications:['KEXP']}};
+  assert.equal(weeklyShortlist({...options,candidates:[same,different]}).selected.playlists[0].item.id,different.id);
+  assert.equal(weeklyShortlist({...options,candidates:[same]}).selected.playlists[0].item.id,same.id);
+});

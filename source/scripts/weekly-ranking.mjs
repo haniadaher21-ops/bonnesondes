@@ -245,7 +245,10 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
       const adjusted = entry => entry.score
         - (group.name === 'albums' ? (weightedIndex&&weightedProfile.style_preferences?.length?8:38) : 18) * Number(localProviders.has(provider(entry)))
         - 6 * (providers.get(provider(entry)) ?? 0);
-      remaining.sort((a,b)=>adjusted(b)-adjusted(a));
+      // Rotate playlist curators between editions whenever a verified alternative exists.
+      const previousCurators = new Set((earlier.at(-1)?.playlists ?? []).map(item=>normalized(item.creator)).filter(Boolean));
+      const repeatedCurator = entry => group.name==='playlists' && previousCurators.has(normalized(entry.item.creator)) ? 1 : 0;
+      remaining.sort((a,b)=>repeatedCurator(a)-repeatedCurator(b)||adjusted(b)-adjusted(a));
       const entry = remaining[0];
       if (!entry) break;
       const { item } = entry;
