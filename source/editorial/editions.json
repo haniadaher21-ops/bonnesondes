@@ -263,5 +263,207 @@
       }
     ],
     "coverImageId": "disco-night"
+  },
+  {
+    "number": "003",
+    "startsOn": "2026-11-30",
+    "label": "semaine du 2026-11-30",
+    "albumWindowStart": "2026-11-16",
+    "featuredId": "nts-diana-ratsamee-25th-november-2026",
+    "mixPolicy": "nts-youtube-nova-optional-v2",
+    "albums": [
+      {
+        "id": "spotify-3f0hiMpMMUhGgko24BUlqn",
+        "title": "East Side Love Story",
+        "creator": "St. Panther",
+        "format": "Album",
+        "source": "Bandcamp Daily",
+        "url": "https://open.spotify.com/album/3f0hiMpMMUhGgko24BUlqn",
+        "sourceUrl": "https://stpanther.bandcamp.com/album/east-side-love-story",
+        "artwork": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02d47d415ff1969fb770835e0b",
+        "date": "2026-11-20",
+        "embed": {
+          "provider": "spotify",
+          "id": "3f0hiMpMMUhGgko24BUlqn"
+        },
+        "editorialSource": "Bandcamp Daily",
+        "editorialUrl": "https://daily.bandcamp.com/essential-releases/essential-releases-november-20-2026",
+        "editorialClaim": "Essential Releases",
+        "reason": "Sélection « Essential Releases » de Bandcamp Daily, sortie originale vérifiée (2026-11-20)."
+      },
+      {
+        "id": "spotify-5bKzQ05WOEEpPKx7f58NMx",
+        "title": "Star's Revenge II",
+        "creator": "Star's Revenge",
+        "format": "Album",
+        "source": "Star's Revenge",
+        "url": "https://open.spotify.com/album/5bKzQ05WOEEpPKx7f58NMx",
+        "sourceUrl": "https://starsrevenge.bandcamp.com/album/stars-revenge-ii",
+        "artwork": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e020c2d36f46be16dcd3dc22d52",
+        "date": "2026-11-27",
+        "embed": {
+          "provider": "spotify",
+          "id": "5bKzQ05WOEEpPKx7f58NMx"
+        },
+        "editorialSource": "Stereogum",
+        "editorialUrl": "https://stereogum.com/2520760/album-of-the-week-stars-revenge-stars-revenge-ii/reviews/album-of-the-week",
+        "editorialClaim": "Album of the Week",
+        "reason": "Sélection « Album of the Week » de Stereogum, sortie originale vérifiée (2026-11-27)."
+      },
+      {
+        "id": "spotify-4VPjkRkaJufOHPu5IDqEo1",
+        "title": "The Interdimensional Extraterrestrial Time Travelers Society",
+        "creator": "Danz CM",
+        "format": "Album",
+        "source": "Channel 9 Records",
+        "url": "https://open.spotify.com/album/4VPjkRkaJufOHPu5IDqEo1",
+        "sourceUrl": "https://danzcm.bandcamp.com/album/the-interdimensional-extraterrestrial-time-travelers-society",
+        "artwork": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e029318cca6baa0329b85c9049e",
+        "date": "2026-11-20",
+        "embed": {
+          "provider": "spotify",
+          "id": "4VPjkRkaJufOHPu5IDqEo1"
+        },
+        "editorialSource": "Stereogum",
+        "editorialUrl": "https://stereogum.com/2518002/album-of-the-week-danz-cm-the-interdimensional-extraterrestrial-time-travelers-society/reviews/album-of-the-week",
+        "editorialClaim": "Album of the Week",
+        "reason": "Sélection « Album of the Week » de Stereogum, sortie originale vérifiée (2026-11-20)."
+      }
+    ],
+    "mixes": [
+      {
+        "id": "nts-diana-ratsamee-25th-november-2026",
+        "title": "SEA to SEA w/ Diana Ratsamee",
+        "format": "Radio show",
+        "source": "NTS Radio",
+        "url": "https://www.nts.live/shows/diana-ratsamee/episodes/diana-ratsamee-25th-november-2026",
+        "sourceUrl": "https://www.nts.live/api/v2/shows/diana-ratsamee/episodes",
+        "artwork": "https://media.ntslive.co.uk/resize/400x400/8579db51-e636-48d5-a23c-950b6fcf0205_1795478400.jpeg",
+        "date": "2026-11-25",
+        "mixKind": "dj-set",
+        "sourceId": "nts-diana-ratsamee",
+        "reason": "DJ set musical diffusé le 2026-11-25 sur NTS."
+      },
+      {
+        "id": "youtube-nXI5XEAxEiE",
+        "title": "SOFT GIRL R&B MIX VOL. 2 | RnB, Neosoul, Soul | Snoh Aalegra, Summer Walker, Leon Thomas, Kehlani",
+        "creator": "FALLBACK",
+        "format": "Radio show",
+        "source": "YouTube · FALLBACK",
+        "url": "https://www.youtube.com/watch?v=nXI5XEAxEiE",
+        "sourceUrl": "https://www.youtube.com/channel/UCjErXlB3ev2a4Owp_VjH4pA",
+        "artwork": "https://i.ytimg.com/vi/nXI5XEAxEiE/hqdefault.jpg",
+        "date": "2026-05-11",
+        "minutes": 45.21666666666667,
+        "embed": {
+          "provider": "youtube",
+          "id": "nXI5XEAxEiE"
+        },
+        "officialVideo": true,
+        "videoSourceUrl": "https://www.youtube.com/watch?v=nXI5XEAxEiE",
+        "mixKind": "curated-mix",
+        "sourceId": "youtube-mix-UCjErXlB3ev2a4Owp_VjH4pA",
+        "audienceVerified": true,
+        "viewCount": 370207,
+        "subscriberCount": 15600,
+        "curatorEstablished": false,
+        "mixStyle": "rnb",
+        "mixStyleVerified": true,
+        "reason": "Mix R&B mis en ligne le 2026-05-11 sur YouTube ; 370 207 vues vérifiées."
+      },
+      {
+        "id": "fip-tape:/fip/podcasts/fip-tape/la-mixtape-de-leonard-cohen-2737170",
+        "title": "La mixtape de Leonard Cohen",
+        "format": "Radio show",
+        "source": "FIP · Fip Tape",
+        "url": "https://www.radiofrance.fr/fip/podcasts/fip-tape/la-mixtape-de-leonard-cohen-2737170",
+        "sourceUrl": "https://radiofrance-podcast.net/podcast09/35099478-7c72-4f9e-a6de-1b928400e9e5/podcast_6da709ab-470a-4054-97cd-b1241f9fedaa.xml",
+        "date": "2026-11-04",
+        "mixKind": "editorial-mixtape",
+        "sourceId": "fip-tape",
+        "reason": "Voyage musical thématique publié le 2026-11-04 par FIP."
+      }
+    ],
+    "playlists": [
+      {
+        "id": "spotify-64WCJyxoGnhFHdDe6LYwNG",
+        "title": "Mr Bongo Weekly Selections",
+        "creator": "Mr Bongo",
+        "format": "Playlist",
+        "source": "Spotify",
+        "url": "https://open.spotify.com/playlist/64WCJyxoGnhFHdDe6LYwNG",
+        "sourceUrl": "https://www.mrbongo.com/index",
+        "embed": {
+          "provider": "spotify",
+          "id": "64WCJyxoGnhFHdDe6LYwNG"
+        },
+        "sourceId": "mr-bongo-spotify",
+        "reason": "Playlist vérifiée sur Spotify."
+      }
+    ],
+    "live": [
+      {
+        "id": "youtube-ASQTI0EpYow",
+        "title": "Arlo Parks, live in Paris – ARTE Concert",
+        "creator": "Arlo Parks",
+        "format": "Live session",
+        "source": "ARTE Concert",
+        "url": "https://www.youtube.com/watch?v=ASQTI0EpYow",
+        "sourceUrl": "https://www.youtube.com/@arteconcert",
+        "artwork": "https://i.ytimg.com/vi/ASQTI0EpYow/hqdefault.jpg",
+        "date": "2026-11-07",
+        "minutes": 88.98333333333333,
+        "embed": {
+          "provider": "youtube",
+          "id": "ASQTI0EpYow"
+        },
+        "officialVideo": true,
+        "videoSourceUrl": "https://www.youtube.com/watch?v=ASQTI0EpYow",
+        "sourceId": "arte-concert",
+        "reason": "Performance publiée par une chaîne officielle, vidéo intégrable de 5339 secondes."
+      },
+      {
+        "id": "youtube-73wCQRQb7v0",
+        "title": "Jungle: Tiny Desk Concert",
+        "creator": "Jungle",
+        "format": "Live session",
+        "source": "NPR Music · Tiny Desk Concert",
+        "url": "https://www.youtube.com/watch?v=73wCQRQb7v0",
+        "sourceUrl": "https://www.youtube.com/@nprmusic",
+        "artwork": "https://i.ytimg.com/vi/73wCQRQb7v0/hqdefault.jpg",
+        "date": "2026-11-02",
+        "minutes": 18.216666666666665,
+        "embed": {
+          "provider": "youtube",
+          "id": "73wCQRQb7v0"
+        },
+        "officialVideo": true,
+        "videoSourceUrl": "https://www.youtube.com/watch?v=73wCQRQb7v0",
+        "sourceId": "npr-tiny-desk",
+        "reason": "Performance publiée par une chaîne officielle, vidéo intégrable de 1093 secondes."
+      },
+      {
+        "id": "youtube-fVKKri1HwjI",
+        "title": "Remi Wolf - Covered in Mud in the Live Lounge",
+        "creator": "Remi Wolf",
+        "format": "Live session",
+        "source": "BBC Radio 1 · Live Lounge (VEVO)",
+        "url": "https://www.youtube.com/watch?v=fVKKri1HwjI",
+        "sourceUrl": "https://www.youtube.com/@BBCRadio1VEVO",
+        "artwork": "https://i.ytimg.com/vi/fVKKri1HwjI/hqdefault.jpg",
+        "date": "2026-11-04",
+        "minutes": 3.8333333333333335,
+        "embed": {
+          "provider": "youtube",
+          "id": "fVKKri1HwjI"
+        },
+        "officialVideo": true,
+        "videoSourceUrl": "https://www.youtube.com/watch?v=fVKKri1HwjI",
+        "sourceId": "bbc-live-lounge-vevo",
+        "reason": "Performance publiée par une chaîne officielle, vidéo intégrable de 230 secondes."
+      }
+    ],
+    "coverImageId": "nice-day",
+    "publishedAt": "2026-11-29"
   }
 ]
