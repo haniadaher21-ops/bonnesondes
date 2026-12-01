@@ -6,7 +6,7 @@ import { excludesJazz, excludesElectronicMix, editorialEndorsement, isFreshMusic
 
 import {makeWeightedAffinity, weightedAffinity} from './weighted-affinity.mjs';
 import {editorialWorkScore} from './editorial-work-score.mjs';
-import {verifiedPlaylistArtists,playlistWorkScore,diversifyPlaylistRows} from './playlist-discovery.mjs';
+import {verifiedPlaylistArtists,playlistWorkScore,diversifyPlaylistRows,excludedPlaylistCurator} from './playlist-discovery.mjs';
 
 // Never treat a curator, channel or DJ as a recording artist.
 export function candidateArtistCredits(item,now){
@@ -143,6 +143,7 @@ function rank(item, profile, today, tasteWeight, previouslySeen, artistIndex, tr
 }
 
 function exclusion(item, today, startsOn) {
+  if(item.format==='Playlist'&&excludedPlaylistCurator(item))return 'Curateur explicitement exclu';
   if (!item.id || !item.title || !item.source || !sourceUrl(item.url) || !sourceUrl(item.sourceUrl)) return 'Lien ou provenance manquante';
   if (excludesJazz(item)) return 'Jazz exclu des recommandations';
   if (item.format==='Radio show' && (item.mixKind==='curated-mix' || isFipTape(item)) && excludesElectronicMix(item))
