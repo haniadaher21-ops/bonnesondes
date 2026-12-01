@@ -74,7 +74,7 @@ test('exclude Indiemono including cached entries and retain musical portraits of
 });
 
 test('artist playlists require a familiar selector, not merely a matching genre or incidental score',()=>{
- const index=makeWeightedAffinity({artists:[{artist:'Solange',score:25.62},{artist:'Qendresa',score:21.8},{artist:'Unfamiliar',score:7},{artist:'Blocked',score:90}],excluded_artists:['Blocked']});
+ const index=makeWeightedAffinity({artists:[{artist:'Solange',score:50},{artist:'Qendresa',score:90},{artist:'Unfamiliar',score:7},{artist:'Blocked',score:90}],excluded_artists:['Blocked']});
  const artist=creator=>({creator,playlistEditorialKind:'artist-selection',tags:['soul']});
  assert.equal(artistPlaylistEligibility(artist('Solange'),index),true);
  assert.equal(artistPlaylistEligibility(artist('Qendresa'),index),false);
