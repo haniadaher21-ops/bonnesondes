@@ -179,13 +179,13 @@ export function playlistWorkScore(item,{styles=[],affinity,index,metadata=new Ma
  // Give each curator one representative in a preview. Weekly selection applies
  // the same ordering and a strong recent-curator penalty.
 export function diversifyPlaylistRows(rows,{recentCurators=[],limit=5}={}){
-  const used=new Set(),recent=recentCurators.map(key);
+  const used=new Set(),recent=recentCurators.map(names=>(Array.isArray(names)?names:[names]).map(key));
   const result=[];
   const sorted=[...rows].filter(row=>!row.playlistWork?.jazz&&!excludedPlaylistCurator(row.item)).sort((a,b)=>{
     const score=row=>{
       const work=row.playlistWork??{};
       const curator=key(row.item.creator);
-      const penalty=recent.reduce((n,x,i)=>n+(x===curator?[24,14,8][i]??0:0),0);
+      const penalty=recent.reduce((n,x,i)=>n+(x.includes(curator)?[24,14,8][i]??0:0),0);
       return (work.points??row.score??0)+Number(Boolean(work.tasteSupported))*6+Number(row.item.playlistEditorialKind==='place-portrait')*3-penalty;
     };
     return score(b)-score(a)||String(a.item.id).localeCompare(String(b.item.id));
