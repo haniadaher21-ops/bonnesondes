@@ -3,6 +3,8 @@ import { normalized } from './weekly-evidence.mjs';
 import { nextEditionImageId } from '../editorial/edition-art.mjs';
 import { isFreshMusicMix, isNtsMix, isNovaMix, isYouTubeMix, isFipTape } from './recommendation-policy.mjs';
 
+import {publicMixTracklist} from './tracklist-affinity.mjs';
+import {musicalTags} from './style-affinity.mjs';
 const DAY = 86400000;
 const publicFields = ['id','title','creator','format','source','publisher','url','sourceUrl','artwork','date','minutes',
   'mood','season','genre','embed','officialVideo','videoSourceUrl','mixKind','sourceId','novaMixVerified',
@@ -72,6 +74,11 @@ export function publicEdition(report, earlier, catalog) {
       if (!entry?.publicReason) throw new Error('Justification publique absente.');
       const clean = Object.fromEntries(publicFields.filter(field => item[field] !== undefined).map(field => [field,item[field]]));
       clean.reason = entry.publicReason;
+      if(section==='mixes'){
+        Object.assign(clean,publicMixTracklist(item,new Date(report.generatedAt??new Date())));
+        const genres=musicalTags(item.tags);
+        if(genres.length)clean.mixGenres=genres.slice(0,5);
+      }
       if (!sourceUrl(clean.url) || !sourceUrl(clean.sourceUrl)) throw new Error('Liens invalides.');
       const artist = normalized(clean.creator);
       if (artist && clean.format !== 'Playlist') {
