@@ -822,6 +822,7 @@ export default function Journal() {
         {selected.creator && <p className="creator">{[selected.creator, selected.publisher].filter(Boolean).join(' · ')}</p>}
         {(selected.date || selected.minutes) && <p className="metadata">{[selected.date && dateLabel(selected.date), selected.minutes && displayMinutes(selected.minutes)].filter(Boolean).join(' · ')}</p>}
         {selected.note && <p>{selected.note}</p>}
+        {selected.format === 'Live session' && selected.liveDetailsUrl && <a className="text-link" href={selected.liveDetailsUrl} target="_blank" rel="noopener noreferrer">En savoir plus sur {selected.liveDetailsSource || 'la performance'} <ArrowUpRight size={13}/></a>}
         {selected.format === 'Album' ? (selected.editorialQuote || selected.editorialUrl) && <div className="why">
           {selected.editorialQuote && <><p className="eyebrow">CE QU’EN DIT LA PRESSE</p><p>« {selected.editorialQuote} »</p></>}
           {(selected.editorialQuoteUrl || selected.editorialUrl) && <a className="text-link" href={selected.editorialQuoteUrl || selected.editorialUrl} target="_blank" rel="noopener noreferrer">En savoir plus sur {selected.editorialQuoteSource || selected.editorialSource || 'le média'} <ArrowUpRight size={15} /></a>}
@@ -832,6 +833,7 @@ export default function Journal() {
         </div>}
         {(selected.format === 'Radio show' || selected.format === 'Live session') && <>
           {selected.mixGenres?.length ? <div className="mix-genres"><p className="eyebrow">UNIVERS MUSICAL</p><p>{selected.mixGenres.join(' · ')}</p></div> : null}
+          {selected.format === 'Live session' && selected.liveHighlights?.length ? <div className="mix-genres"><p className="eyebrow">À L’ÉCOUTE</p><p>{selected.liveHighlights.join(' · ')}</p></div> : null}
           {Array.isArray(selected.listeningTracks) && selected.listeningTracks.length > 0 && <div className="mix-tracks">
             <p className="eyebrow">{selected.format === 'Live session' ? 'SETLIST' : 'TRACKLIST'}</p>
             <ol>{selected.listeningTracks.slice(0,5).map((track,i)=><li key={i}><a href={'https://open.spotify.com/search/' + encodeURIComponent(track.artist+' '+track.title)} target="_blank" rel="noopener noreferrer"><strong>{track.artist}</strong> — {track.title}</a></li>)}</ol>

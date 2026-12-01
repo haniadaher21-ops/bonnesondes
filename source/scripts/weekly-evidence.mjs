@@ -4,6 +4,7 @@ import {listeningResolver} from './album-links.mjs';
 import { text } from './discovery-feeds.mjs';
 import { livePerformer } from './recommendation-policy.mjs';
 import {officialLiveGenres} from './live-style-evidence.mjs';
+import {liveMusicalDetails} from './live-musical-details.mjs';
 
 import { readPublicPage, albumListeningLink } from './album-catalogues.mjs';
 
@@ -133,6 +134,7 @@ export async function verifyLives(candidates, sources, key, fetcher = fetch) {
           videoSourceUrl:item.url,officialVideo:true,
           tags: [...new Set([...(item.tags ?? []), ...videoTags,...descriptionTags])],
           styleEvidence:{videoTags,descriptionTags,sourceUrl:item.url},
+          liveDetails:{...liveMusicalDetails(video.snippet?.description,creator,title,[...videoTags,...descriptionTags]),sourceUrl:item.url},
           ...(isoDate(date) && {date,dateKind:'published'}),
           minutes: duration / 60, verificationStatus: 'performance-verified' });
       }

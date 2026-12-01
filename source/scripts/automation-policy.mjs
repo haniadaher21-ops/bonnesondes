@@ -3,6 +3,7 @@ import { normalized } from './weekly-evidence.mjs';
 import { nextEditionImageId } from '../editorial/edition-art.mjs';
 import { isFreshMusicMix, isNtsMix, isNovaMix, isYouTubeMix, isFipTape } from './recommendation-policy.mjs';
 
+import {publicLiveDetails} from './live-musical-details.mjs';
 import {publicMixTracklist} from './tracklist-affinity.mjs';
 import {musicalTags} from './style-affinity.mjs';
 const DAY = 86400000;
@@ -79,6 +80,7 @@ export function publicEdition(report, earlier, catalog) {
         const genres=musicalTags(item.tags);
         if(genres.length)clean.mixGenres=genres.slice(0,5);
       }
+      if(section==='live')Object.assign(clean,publicLiveDetails(item));
       if (!sourceUrl(clean.url) || !sourceUrl(clean.sourceUrl)) throw new Error('Liens invalides.');
       const artist = normalized(clean.creator);
       if (artist && clean.format !== 'Playlist') {

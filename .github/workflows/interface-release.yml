@@ -19,6 +19,8 @@ on:
       - 'source/scripts/weekly-ranking.mjs'
       - 'source/scripts/tracklist-affinity.mjs'
       - 'source/scripts/automation-policy.mjs'
+      - 'source/scripts/live-musical-details.mjs'
+      - 'source/scripts/weekly-evidence.mjs'
       - 'source/scripts/playlist-discovery.mjs'
       - 'source/scripts/private-cycle.mjs'
       - 'source/public/**'

@@ -23,6 +23,9 @@ export interface Recommendation {
   listeningTracks?: { artist: string; title: string }[];
   tracklistUrl?: string;
   mixGenres?: string[];
+  liveHighlights?: string[];
+  liveDetailsUrl?: string;
+  liveDetailsSource?: string;
   date?: string;
   minutes?: number;
   mixStyle?: 'rnb'|'soul'|'blues'|'pop'|'light-house'|'funk';

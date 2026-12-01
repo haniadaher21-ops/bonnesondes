@@ -135,3 +135,9 @@ test('mix and live dialogs show musical credits rather than validation reasons',
  assert.ok(ui.includes('selected.listeningTracks.slice(5)'));
  assert.ok(ui.includes('selected.tracklistUrl'));
 });
+
+test('live details display documented listening highlights and editorial context',()=>{
+ assert.ok(ui.includes('selected.liveHighlights.join'));
+ assert.ok(ui.includes('selected.liveDetailsUrl'));
+ assert.ok(ui.includes('selected.listeningTracks'));
+});
