@@ -88,6 +88,19 @@ function explicitGenre(html,source){
 export function excludedPlaylistCurator(item){
   return [item?.creator,item?.provider,item?.source,item?.sourceId].some(s=>/\bindiemono\b/i.test(String(s??'')))||/^https:\/\/(?:www\.)?indiemono\.com(?:\/|$)/i.test(item?.sourceUrl??'');
 }
+// Artist-curated selections are interesting when the owner knows the selector,
+// not just when a generic description fits. Keep the threshold separate from
+// track affinity; explicit owner feedback overrides an incidental Spotify score.
+export function artistPlaylistEligibility(item,index,favoriteArtists=[]){
+  const archiveSelection=item.sourceId==='crack-selections'||(/^https:\/\/crackmagazine\.net\/article\//i.test(item.sourceUrl??'')&&key(item.creator)==='crack magazine');
+  if(item.playlistEditorialKind!=='artist-selection'&&!archiveSelection)return true;
+  const selector=archiveSelection?String(item.title??'').match(/^Selections:\s*(.+)$/i)?.[1]:item.creator;
+  const name=key(selector);
+  if(!name||name==='qendresa')return false;
+  if(index?.blocked?.has(name))return false;
+  return favoriteArtists.some(x=>key(x)===name)||(index?.weights?.get(name)??0)>=25;
+}
+
 export function publisherPageCandidates(html,page,source,now){
   let urls=publisherPlaylistLinks(articleContent(html));
   if(source.playlistGenreFormat==='indiemono'){
@@ -148,13 +161,13 @@ export function playlistWorkScore(item,{styles=[],affinity,index,metadata=new Ma
   // Source kinds are configured from verified editorial formats, not popularity.
   const generic=/\b(?:top\s+\d+|best (?:new )?(?:r&b|rnb|indie|pop|songs)|new (?:music|indie|alternative)|weekly|monthly|staff picks|bedroom pop|groovy vibes|retro music now|chill vibes|202[0-9] edition)\b/i.test(item.title??'');
   const kind=item.playlistEditorialKind;
-  const distinctive=['artist-selection','personal-portrait','place-portrait','historical-theme','radio-retrospective','record-collector'].includes(kind);
+  const distinctive=['artist-selection','collective-selection','personal-portrait','place-portrait','historical-theme','radio-retrospective','record-collector'].includes(kind);
   const quality=item.playlistEditorial===true
     ?(distinctive&&!generic?1:(kind==='music-discovery'||generic)?0.40:0.65)
     :(typeof item.creator==='string'&&item.creator.trim()?0.30:0);
   // A personal portrait or artist selection is a legitimate editorial discovery
   // even without credits; mark it as exploratory, never as proven musical fit.
-  const exploratory=['artist-selection','personal-portrait','place-portrait','radio-retrospective','record-collector'].includes(kind)&&!generic&&item.playlistEditorial===true&&!names.length&&!tagFit;
+  const exploratory=['artist-selection','collective-selection','personal-portrait','place-portrait','radio-retrospective','record-collector'].includes(kind)&&!generic&&item.playlistEditorial===true&&!names.length&&!tagFit;
 
   const age=(+now-Date.parse(item.playlistTracklist?.publishedOn))/DAY;
   const freshness=names.length?clamp(1-age/7):0;

@@ -6,7 +6,7 @@ import { excludesJazz, excludesElectronicMix, editorialEndorsement, isFreshMusic
 
 import {makeWeightedAffinity, weightedAffinity} from './weighted-affinity.mjs';
 import {editorialWorkScore} from './editorial-work-score.mjs';
-import {verifiedPlaylistArtists,playlistWorkScore,diversifyPlaylistRows,excludedPlaylistCurator} from './playlist-discovery.mjs';
+import {verifiedPlaylistArtists,playlistWorkScore,diversifyPlaylistRows,excludedPlaylistCurator,artistPlaylistEligibility} from './playlist-discovery.mjs';
 
 // Never treat a curator, channel or DJ as a recording artist.
 export function candidateArtistCredits(item,now){
@@ -184,6 +184,9 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
     if (why) {
       rejected.push({ id: item.id, title: item.title, format: item.format, url: item.url, reason: why });
       continue;
+    }
+    if(weightedIndex&&item.format==='Playlist'&&!artistPlaylistEligibility(item,weightedIndex,profile.favoriteArtists)){
+      rejected.push({id:item.id,title:item.title,format:item.format,url:item.url,reason:'Artiste curateur insuffisamment familier'});continue;
     }
     const previouslySeen = Object.hasOwn(seen, canonicalUrl(item.url));
     const row={...rank(item, profile, today, tasteWeight, previouslySeen, artistIndex, tracklistWeight, now, Boolean(weightedIndex?.weights.size)), previouslySeen};

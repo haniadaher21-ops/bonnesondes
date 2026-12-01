@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {archivePageLinks,publisherPlaylistLinks,publisherPageCandidates,verifiedPlaylistArtists,playlistWorkScore,diversifyPlaylistRows,excludedPlaylistCurator} from './playlist-discovery.mjs';
+import {archivePageLinks,publisherPlaylistLinks,publisherPageCandidates,verifiedPlaylistArtists,playlistWorkScore,diversifyPlaylistRows,excludedPlaylistCurator,artistPlaylistEligibility} from './playlist-discovery.mjs';
 import {makeWeightedAffinity,weightedAffinity} from './weighted-affinity.mjs';
 const date=new Date('2026-12-01T10:00:00Z'),page='https://pitchfork.com/story/test-pitchfork-selects-playlist/';
 const id='abcdefghijklmnopqrstuv',url='https://open.spotify.com/playlist/'+id;
@@ -71,4 +71,19 @@ test('exclude Indiemono including cached entries and retain musical portraits of
  const blocked={...item,id:'blocked',creator:'Indiemono'};
  assert.equal(diversifyPlaylistRows([{item:other,playlistWork:work},{item,playlistWork:work},{item:blocked,playlistWork:{points:100}}])[0].item.playlistEditorialKind,'place-portrait');
  assert.equal(diversifyPlaylistRows([{item:blocked,playlistWork:{points:100}}]).length,0);
+});
+
+test('artist playlists require a familiar selector, not merely a matching genre or incidental score',()=>{
+ const index=makeWeightedAffinity({artists:[{artist:'Solange',score:50},{artist:'Qendresa',score:90},{artist:'Unfamiliar',score:7},{artist:'Blocked',score:90}],excluded_artists:['Blocked']});
+ const artist=creator=>({creator,playlistEditorialKind:'artist-selection',tags:['soul']});
+ assert.equal(artistPlaylistEligibility(artist('Solange'),index),true);
+ assert.equal(artistPlaylistEligibility(artist('Qendresa'),index),false);
+ assert.equal(artistPlaylistEligibility(artist('Unfamiliar'),index),false);
+ assert.equal(artistPlaylistEligibility(artist('Unknown'),index),false);
+ assert.equal(artistPlaylistEligibility(artist('Manual favourite'),index,['Manual favourite']),true);
+ assert.equal(artistPlaylistEligibility(artist('Blocked'),index,['Blocked']),false);
+ assert.equal(artistPlaylistEligibility({...artist('Qendresa'),creator:'Crack Magazine',sourceId:'crack-selections',title:'Selections: Qendresa'},index),false);
+ assert.equal(artistPlaylistEligibility({...artist('Solange'),creator:'Crack Magazine',sourceId:'crack-selections',title:'Selections: Solange'},index),true);
+ assert.equal(artistPlaylistEligibility({creator:'Joe Kay / Soulection',playlistEditorialKind:'collective-selection'},index),true);
+ assert.equal(artistPlaylistEligibility({creator:'flesh',playlistEditorialKind:'place-portrait'},index),true);
 });

@@ -750,18 +750,6 @@
     ]
   },
   {
-    "id": "crack-qendresa",
-    "name": "Qendresa · Playlists",
-    "provider": "Qendresa",
-    "curator": "Qendresa",
-    "format": "Playlist",
-    "mode": "automatic",
-    "method": "curator-editorial-page",
-    "url": "https://crackmagazine.net/article/long-reads/selections-qendresa/",
-    "playlistEditorialKind": "artist-selection",
-    "playlistTags": []
-  },
-  {
     "id": "crack-soulection",
     "name": "Joe Kay / Soulection · Playlists",
     "provider": "Joe Kay / Soulection",
@@ -770,7 +758,7 @@
     "mode": "automatic",
     "method": "curator-editorial-page",
     "url": "https://crackmagazine.net/article/long-reads/soulection-selections-playlist/",
-    "playlistEditorialKind": "artist-selection",
+    "playlistEditorialKind": "collective-selection",
     "playlistTags": [
       "soul"
     ]
