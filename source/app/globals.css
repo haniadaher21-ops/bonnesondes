@@ -410,3 +410,9 @@ input[type=checkbox] { accent-color: var(--accent); }
 
 .station-cover.station-logo { object-fit: contain; background: #101010; }
 .station-cover.station-logo[alt="Logo NTS"] { background: #fff; }
+
+.sounds-like { margin: 4px 0 8px; }
+.sounds-like .eyebrow { margin-bottom: 7px; }
+.sounds-like-artists { display: flex; flex-wrap: wrap; gap: 7px; }
+.sounds-like-artists a { display: inline-flex; align-items: center; gap: 5px; border: 1px solid currentColor; border-radius: 20px; padding: 5px 10px; font-size: 12px; color: var(--accent); text-decoration: none; }
+.sounds-like-artists a:hover { text-decoration: underline; }

@@ -5,6 +5,8 @@ on:
       - 'source/app/content.ts'
       - 'source/app/journal.tsx'
       - 'source/scripts/album-review-quotes*'
+      - 'source/scripts/album-sounds-like*'
+      - 'source/app/globals.css'
       - 'source/scripts/private-cycle.mjs'
       - 'source/editorial/editions.json'
       - '.github/workflows/album-review-preview.yml'
