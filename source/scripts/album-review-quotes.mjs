@@ -2,7 +2,6 @@
 // No generated quotations, full review storage, paywall workarounds, or
 // reliance on generic page descriptions. A missing quote is entirely normal.
 import {sourceUrl,canonicalUrl} from '../editorial/edition.mjs';
-import {editorialEndorsement} from './recommendation-policy.mjs';
 import {readPublicPage} from './album-catalogues.mjs';
 const plain=s=>String(s??'').replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|#160);/g,' ').replace(/&amp;/g,'&').replace(/&(?:quot|ldquo|rdquo);/g,'"').replace(/&(?:apos|lsquo|rsquo|#39|#8217);/g,"'").replace(/&#(x[\da-f]+|\d+);/gi,(_,n)=>{const v=n[0].toLowerCase()==='x'?parseInt(n.slice(1),16):Number(n);return v>0&&v<=0x10ffff&&!(v>=0xd800&&v<=0xdfff)?String.fromCodePoint(v):' ';}).replace(/\s+/g,' ').trim();
 const key=s=>plain(s).normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
