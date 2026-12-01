@@ -10,7 +10,7 @@ const artistKey=name=>String(name??'').normalize('NFKC').toLowerCase().trim().re
 // Explicitly pass public, independently collected candidates. Round-robin
 // across candidates so one long tracklist cannot consume the lookup budget.
 export function publicArtistQueue(rows,now){
-  const groups=['Album','Live session','Radio show'].map(format=>rows.filter(({item})=>item.format===format));
+  const groups=['Album','Live session','Radio show','Playlist'].map(format=>rows.filter(({item})=>item.format===format));
   const ordered=[];
   for(let i=0;i<Math.max(0,...groups.map(g=>g.length));i++)for(const g of groups)if(g[i])ordered.push(g[i]);
   const lists=ordered.map(({item})=>candidateArtistCredits(item,now));
@@ -56,7 +56,8 @@ export async function refreshPublicMetadata({options,publicCandidates,cache=new 
   const now=options.now??new Date();
   const neutral=weeklyShortlist({...options,candidates:publicCandidates,profile:emptyTasteProfile(),weightedProfile:undefined,weightedWeight:0,now});
   const diagnostics={};
-  const metadata=await enrichPublicArtists(publicArtistQueue(neutral.rankings,now),{cache,backoff,fetcher,limit,styleLimit,diagnostics,...(pause&&{pause})});
+  const playlistRows=neutral.rankings.filter(row=>row.item.format==='Playlist'&&candidateArtistCredits(row.item,now).length);
+  const metadata=await enrichPublicArtists(publicArtistQueue(neutral.rankings,now),{cache,backoff,fetcher,limit:limit+(playlistRows.length?4:0),styleLimit,diagnostics,...(pause&&{pause})});
   await mergePublicStyleEvidence(metadata,publicCandidates,{fetcher,cache,now});
   return {metadata,coverage:{publicStyleArtists:[...metadata.values()].filter(x=>x.styleSourceUrl).length,eligible:neutral.rankings.length,lookups:metadata.size,verified:[...metadata.values()].filter(x=>x.status==='verified').length,related:[...metadata.values()].filter(x=>x.neighbors?.length).length,...diagnostics}};
 }
