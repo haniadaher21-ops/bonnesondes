@@ -66,7 +66,20 @@ function explicitRows(html,format){
   }
   return normalizeTracks(rows);
 }
+// On Indiemono the public page lists sample artists under a dedicated heading,
+// independently of Spotify. They are partial artist credits, not full tracks.
+function indiemonoEvidence(html){
+  const area=String(html);
+  const start=area.search(/<h[2-4]\b[^>]*>\s*Artists in this playlist\s*<\/h[2-4]>/i);
+  if(start<0)return [];
+  const block=area.slice(start).replace(/^.*?<\/h[2-4]>/is,'').split(/<h[1-4]\b|More playlists like this/i)[0].slice(0,20000);
+  return [...new Set([...block.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)].map(m=>clean(m[1])).filter(s=>s.length>0&&s.length<=100&&!/https?:\/\//i.test(s)))].slice(0,20);
+}
 function explicitGenre(html,source){
+  if(source.playlistGenreFormat==='indiemono'){
+    const block=String(html).match(/TAGS IN PLAYLIST\s*<\/[^>]+>([\s\S]{0,8000}?)(?:TAGS IN PLAYLIST|<h[1-4]\b|Tracklist)/i)?.[1]??'';
+    return musicalTags([...block.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)].map(m=>clean(m[1])));
+  }
   if(source.playlistGenreFormat!=='numero')return [];
   const section=articleContent(html);
   const match=clean(section).match(/Genre\s*:\s*(.{1,70}?)\s+Mood\s*:/i);
@@ -85,11 +98,19 @@ export function publisherPageCandidates(html,page,source,now){
   const tracks=age>=0&&age<=7?explicitRows(html,source.playlistTrackFormat):[];
   const evidence=tracks.length>=5?{status:'available',method:'publisher-article',sourceUrl:page,playlistId:item.embed.id,publishedOn:date,checkedAt:now.toISOString(),tracks}:null;
   const tags=[...new Set([...musicalTags(source.playlistTags),...explicitGenre(html,source)])];
-  return [{...item,playlistTracklist:evidence,tags,playlistEditorial:true}];
+  const artistSample=source.playlistGenreFormat==='indiemono'?indiemonoEvidence(html):[];
+  return [{...item,playlistTracklist:evidence,tags,playlistEditorial:true,
+    playlistArtistSample:artistSample.length>=5?{method:'publisher-artist-list',sourceUrl:page,playlistId:item.embed.id,checkedAt:now.toISOString(),artists:artistSample}:null}];
 }
 export function verifiedPlaylistArtists(item,now){
   const e=item.playlistTracklist;
-  if(item.format!=='Playlist'||item.verificationStatus!=='source-verified'||item.playlistEditorial!==true||e?.method!=='publisher-article'||e.status!=='available')return [];
+  if(item.format!=='Playlist'||item.verificationStatus!=='source-verified'||item.playlistEditorial!==true )return [];
+  if(e?.method!=='publisher-article'||e.status!=='available'){
+    const sample=item.playlistArtistSample, age=(+now-Date.parse(sample?.checkedAt))/DAY;
+    if(sample?.method!=='publisher-artist-list'||!sourceUrl(sample.sourceUrl)||canonicalUrl(sample.sourceUrl)!==canonicalUrl(item.sourceUrl)||spotifyPlaylistId(item.url)!==sample.playlistId||!Number.isFinite(age)||age<0||age>7||!Array.isArray(sample.artists))return [];
+    const names=[...new Set(sample.artists.filter(x=>typeof x==='string'&&x.trim()&&x.length<=100))];
+    return names.length>=5?names:[];
+  }
   if(!sourceUrl(e.sourceUrl)||canonicalUrl(e.sourceUrl)!==canonicalUrl(item.sourceUrl)||spotifyPlaylistId(item.url)!==e.playlistId)return [];
   const age=(+now-Date.parse(e.publishedOn))/DAY, checked=(+now-Date.parse(e.checkedAt))/DAY;
   if(!isoDate(e.publishedOn)||!Number.isFinite(age)||age<0||age>7||!Number.isFinite(checked)||checked<0||checked>7)return [];
@@ -105,9 +126,10 @@ export function playlistWorkScore(item,{styles=[],affinity,index,metadata=new Ma
   const fits=names.map(n=>albumStyleFit(metadata.get(n)?.tags??[],styles));
   const trackFit=fits.reduce((a,b)=>a+b,0)/Math.max(1,names.length);
   const styleFit=names.length?Math.max(tagFit*.7,trackFit):tagFit*.65;
-  const affinityFit=names.length?clamp((affinity?.points??0)/30)*Math.min(1,((affinity?.matches??0)+(affinity?.related??0))/Math.min(4,names.length)):0;
+  const sampleConfidence=item.playlistTracklist?.status==='available'?1:.7;
+  const affinityFit=names.length?sampleConfidence*clamp((affinity?.points??0)/30)*Math.min(1,((affinity?.matches??0)+(affinity?.related??0))/Math.min(4,names.length)):0;
   const newFraction=names.length&&index?.known?.size?names.filter((n,i)=>!index.known.has(n)&&fits[i]>=.33).length/names.length:0;
-  const novelty=clamp(newFraction+(affinity?.discoveries??0)/Math.max(1,names.length));
+  const novelty=sampleConfidence*clamp(newFraction+(affinity?.discoveries??0)/Math.max(1,names.length));
   const quality=item.playlistEditorial===true?1:typeof item.creator==='string'&&item.creator.trim()?0.45:0;
   const age=(+now-Date.parse(item.playlistTracklist?.publishedOn))/DAY;
   const freshness=names.length?clamp(1-age/7):0;
