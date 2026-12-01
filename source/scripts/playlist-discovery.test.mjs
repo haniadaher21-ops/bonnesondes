@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {archivePageLinks,publisherPlaylistLinks,publisherPageCandidates,verifiedPlaylistArtists,playlistWorkScore,diversifyPlaylistRows} from './playlist-discovery.mjs';
+import {archivePageLinks,publisherPlaylistLinks,publisherPageCandidates,verifiedPlaylistArtists,playlistWorkScore,diversifyPlaylistRows,excludedPlaylistCurator} from './playlist-discovery.mjs';
 import {makeWeightedAffinity,weightedAffinity} from './weighted-affinity.mjs';
 const date=new Date('2026-12-01T10:00:00Z'),page='https://pitchfork.com/story/test-pitchfork-selects-playlist/';
 const id='abcdefghijklmnopqrstuv',url='https://open.spotify.com/playlist/'+id;
@@ -55,4 +55,20 @@ test('legacy Spotify links are canonicalized and thematic selection beats generi
  assert.equal(diversifyPlaylistRows(rows).length,3);
  assert.equal(diversifyPlaylistRows(rows)[0].item.creator,'Numero Group');
  assert.equal(diversifyPlaylistRows(rows,{recentCurators:['Numero Group']})[0].item.creator,'flesh');
+});
+
+test('exclude Indiemono including cached entries and retain musical portraits of places',()=>{
+ assert.equal(excludedPlaylistCurator({creator:'Indiemono'}),true);
+ assert.equal(excludedPlaylistCurator({sourceUrl:'https://indiemono.com/playlist/a/'}),true);
+ assert.equal(excludedPlaylistCurator({creator:'flesh'}),false);
+ const page='https://www.fleshplaylists.com/lintimite-musicale-du-cafe-ovni/';
+ const [place]=publisherPageCandidates(html,page,{playlistEditorialKind:'personal-portrait'},date);
+ assert.equal(place.playlistEditorialKind,'place-portrait');
+ const item={...place,creator:'flesh',verificationStatus:'source-verified',title:'ovni x flesh.'};
+ const work=playlistWorkScore(item,{now:date});
+ assert.equal(work.exploratory,true);
+ const other={...item,id:'other',playlistEditorialKind:'personal-portrait'};
+ const blocked={...item,id:'blocked',creator:'Indiemono'};
+ assert.equal(diversifyPlaylistRows([{item:other,playlistWork:work},{item,playlistWork:work},{item:blocked,playlistWork:{points:100}}])[0].item.playlistEditorialKind,'place-portrait');
+ assert.equal(diversifyPlaylistRows([{item:blocked,playlistWork:{points:100}}]).length,0);
 });
