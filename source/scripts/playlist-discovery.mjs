@@ -108,7 +108,7 @@ export function playlistWorkScore(item,{styles=[],affinity,index,metadata=new Ma
   const affinityFit=names.length?clamp((affinity?.points??0)/30)*Math.min(1,((affinity?.matches??0)+(affinity?.related??0))/Math.min(4,names.length)):0;
   const newFraction=names.length&&index?.known?.size?names.filter((n,i)=>!index.known.has(n)&&fits[i]>=.33).length/names.length:0;
   const novelty=clamp(newFraction+(affinity?.discoveries??0)/Math.max(1,names.length));
-  const quality=item.playlistEditorial===true?1:item.creator?.trim()?.length?.valueOf()?0.45:0;
+  const quality=item.playlistEditorial===true?1:typeof item.creator==='string'&&item.creator.trim()?0.45:0;
   const age=(+now-Date.parse(item.playlistTracklist?.publishedOn))/DAY;
   const freshness=names.length?clamp(1-age/7):0;
   const points=35*affinityFit+25*styleFit+20*novelty+15*quality+5*freshness;
