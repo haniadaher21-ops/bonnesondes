@@ -85,6 +85,9 @@ function explicitGenre(html,source){
   const match=clean(section).match(/Genre\s*:\s*(.{1,70}?)\s+Mood\s*:/i);
   return match?musicalTags(match[1].split(/[,/]/)): [];
 }
+export function excludedPlaylistCurator(item){
+  return [item?.creator,item?.provider,item?.source,item?.sourceId].some(s=>/\bindiemono\b/i.test(String(s??'')))||/^https:\/\/(?:www\.)?indiemono\.com(?:\/|$)/i.test(item?.sourceUrl??'');
+}
 export function publisherPageCandidates(html,page,source,now){
   let urls=publisherPlaylistLinks(articleContent(html));
   if(source.playlistGenreFormat==='indiemono'){
@@ -108,7 +111,8 @@ export function publisherPageCandidates(html,page,source,now){
   const evidence=tracks.length>=5?{status:'available',method:'publisher-article',sourceUrl:page,playlistId:item.embed.id,publishedOn:date,checkedAt:now.toISOString(),tracks}:null;
   const tags=[...new Set([...musicalTags(source.playlistTags),...explicitGenre(html,source)])];
   const artistSample=source.playlistGenreFormat==='indiemono'?indiemonoEvidence(html):[];
-  const kind=source.playlistEditorialKind??(/(?:le-meilleur-des-novatunes|playlist-novatunes)-/i.test(page)&&source.provider==='Radio Nova'?'radio-retrospective':'editorial');
+  const kind=source.playlistEditorialKind==='personal-portrait'&&/\/lintimite-musicale-(?:du-cafe|de-la-librairie|du-disquaire|du-restaurant|du-bar|du-lieu|de-la-galerie)(?:-|\/)/i.test(page)
+    ?'place-portrait':source.playlistEditorialKind??(/(?:le-meilleur-des-novatunes|playlist-novatunes)-/i.test(page)&&source.provider==='Radio Nova'?'radio-retrospective':'editorial');
   return [{...item,playlistTracklist:evidence,tags,playlistEditorial:true,playlistEditorialKind:kind,
     playlistArtistSample:artistSample.length>=5?{method:'publisher-artist-list',sourceUrl:page,playlistId:item.embed.id,checkedAt:now.toISOString(),artists:artistSample}:null}];
 }
@@ -144,13 +148,13 @@ export function playlistWorkScore(item,{styles=[],affinity,index,metadata=new Ma
   // Source kinds are configured from verified editorial formats, not popularity.
   const generic=/\b(?:top\s+\d+|best (?:new )?(?:r&b|rnb|indie|pop|songs)|new (?:music|indie|alternative)|weekly|monthly|staff picks|bedroom pop|groovy vibes|retro music now|chill vibes|202[0-9] edition)\b/i.test(item.title??'');
   const kind=item.playlistEditorialKind;
-  const distinctive=['artist-selection','personal-portrait','historical-theme','radio-retrospective','record-collector'].includes(kind);
+  const distinctive=['artist-selection','personal-portrait','place-portrait','historical-theme','radio-retrospective','record-collector'].includes(kind);
   const quality=item.playlistEditorial===true
     ?(distinctive&&!generic?1:(kind==='music-discovery'||generic)?0.40:0.65)
     :(typeof item.creator==='string'&&item.creator.trim()?0.30:0);
   // A personal portrait or artist selection is a legitimate editorial discovery
   // even without credits; mark it as exploratory, never as proven musical fit.
-  const exploratory=['artist-selection','personal-portrait','radio-retrospective','record-collector'].includes(kind)&&!generic&&item.playlistEditorial===true&&!names.length&&!tagFit;
+  const exploratory=['artist-selection','personal-portrait','place-portrait','radio-retrospective','record-collector'].includes(kind)&&!generic&&item.playlistEditorial===true&&!names.length&&!tagFit;
 
   const age=(+now-Date.parse(item.playlistTracklist?.publishedOn))/DAY;
   const freshness=names.length?clamp(1-age/7):0;
@@ -164,12 +168,12 @@ export function playlistWorkScore(item,{styles=[],affinity,index,metadata=new Ma
 export function diversifyPlaylistRows(rows,{recentCurators=[],limit=5}={}){
   const used=new Set(),recent=recentCurators.map(key);
   const result=[];
-  const sorted=[...rows].filter(row=>!row.playlistWork?.jazz).sort((a,b)=>{
+  const sorted=[...rows].filter(row=>!row.playlistWork?.jazz&&!excludedPlaylistCurator(row.item)).sort((a,b)=>{
     const score=row=>{
       const work=row.playlistWork??{};
       const curator=key(row.item.creator);
       const penalty=recent.reduce((n,x,i)=>n+(x===curator?[24,14,8][i]??0:0),0);
-      return (work.points??row.score??0)+Number(Boolean(work.tasteSupported))*6-penalty;
+      return (work.points??row.score??0)+Number(Boolean(work.tasteSupported))*6+Number(row.item.playlistEditorialKind==='place-portrait')*3-penalty;
     };
     return score(b)-score(a)||String(a.item.id).localeCompare(String(b.item.id));
   });
