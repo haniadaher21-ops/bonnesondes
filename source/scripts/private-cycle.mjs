@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { canonicalUrl, editionItems, parisDate } from '../editorial/edition.mjs';
+import { canonicalUrl, editionItems, parisDate, playlistQuota } from '../editorial/edition.mjs';
 import { emptyTasteProfile, normalizeTasteProfile } from '../editorial/taste-profile.mjs';
 import { readRunnerProfile, syncRpc } from '../private-sync/client.mjs';
 import { collectAlbumCatalogues, readPublicPage } from './album-catalogues.mjs';
@@ -43,7 +43,7 @@ export async function privateCycle({mode = 'observe', env = process.env, now = n
   const editions = readJson(publishedFile);
   const earlier = [legacyEdition,...editions];
   const startsOn = editionForCycle(now);
-  if(approvedRelease && (mode!=='publish' || approvedRelease.startsOn!==startsOn || !Array.isArray(approvedRelease.ids) || approvedRelease.ids.length!==10 || new Set(approvedRelease.ids).size!==10 || ![startsOn,new Date(Date.parse(startsOn)-86400000).toISOString().slice(0,10)].includes(parisDate(now)))) throw new Error('Autorisation de publication invalide.');
+  if(approvedRelease && (mode!=='publish' || approvedRelease.startsOn!==startsOn || !Array.isArray(approvedRelease.ids) || approvedRelease.ids.length!==9+playlistQuota(startsOn) || new Set(approvedRelease.ids).size!==approvedRelease.ids.length || ![startsOn,new Date(Date.parse(startsOn)-86400000).toISOString().slice(0,10)].includes(parisDate(now)))) throw new Error('Autorisation de publication invalide.');
   const already = editions.find(edition => edition.startsOn === startsOn);
   if (mode === 'publish' && already) return {status:'noop',reason:'Édition déjà enregistrée'};
   const sources = readJson(new URL('../editorial/sources.json',import.meta.url));
