@@ -14,7 +14,7 @@ export function publisherPlaylistLinks(html){
   return [...new Set([...String(html).matchAll(attr)].flatMap(m=>{
     const u=sourceUrl(m[1].replace(/&amp;/g,'&'));
     if(!u||u.port||!['open.spotify.com','play.spotify.com'].includes(u.hostname))return [];
-    const id=u.pathname.match(/^\/(?:embed\/)?playlist\/([a-zA-Z0-9]{22})\/?$/)?.[1];
+    const id=u.pathname.match(/^\/(?:embed\/|user\/[^/]+\/)?playlist\/([a-zA-Z0-9]{22})\/?$/)?.[1];
     return id?['https://open.spotify.com/playlist/'+id]:[];
   }))];
 }
@@ -108,7 +108,7 @@ export function publisherPageCandidates(html,page,source,now){
   const evidence=tracks.length>=5?{status:'available',method:'publisher-article',sourceUrl:page,playlistId:item.embed.id,publishedOn:date,checkedAt:now.toISOString(),tracks}:null;
   const tags=[...new Set([...musicalTags(source.playlistTags),...explicitGenre(html,source)])];
   const artistSample=source.playlistGenreFormat==='indiemono'?indiemonoEvidence(html):[];
-  return [{...item,playlistTracklist:evidence,tags,playlistEditorial:true,
+  return [{...item,playlistTracklist:evidence,tags,playlistEditorial:true,playlistEditorialKind:source.playlistEditorialKind??'editorial',
     playlistArtistSample:artistSample.length>=5?{method:'publisher-artist-list',sourceUrl:page,playlistId:item.embed.id,checkedAt:now.toISOString(),artists:artistSample}:null}];
 }
 export function verifiedPlaylistArtists(item,now){
@@ -139,10 +139,44 @@ export function playlistWorkScore(item,{styles=[],affinity,index,metadata=new Ma
   const affinityFit=names.length?sampleConfidence*clamp((affinity?.points??0)/30)*Math.min(1,((affinity?.matches??0)+(affinity?.related??0))/Math.min(4,names.length)):0;
   const newFraction=names.length&&index?.known?.size?names.filter((n,i)=>!index.known.has(n)&&fits[i]>=.33).length/names.length:0;
   const novelty=sampleConfidence*clamp(newFraction+(affinity?.discoveries??0)/Math.max(1,names.length));
-  const quality=item.playlistEditorial===true?1:typeof item.creator==='string'&&item.creator.trim()?0.45:0;
+  // Evaluate the intent behind the selection independently of data coverage.
+  // Source kinds are configured from verified editorial formats, not popularity.
+  const generic=/\b(?:best (?:new )?(?:r&b|rnb|indie|pop|songs)|new (?:music|indie|alternative)|weekly|monthly|staff picks|bedroom pop|groovy vibes|retro music now|chill vibes|202[0-9] edition)\b/i.test(item.title??'');
+  const kind=item.playlistEditorialKind;
+  const distinctive=['artist-selection','personal-portrait','historical-theme','radio-retrospective','record-collector'].includes(kind);
+  const quality=item.playlistEditorial===true
+    ?(distinctive&&!generic?1:(kind==='music-discovery'||generic)?0.40:0.65)
+    :(typeof item.creator==='string'&&item.creator.trim()?0.30:0);
+  // A personal portrait or artist selection is a legitimate editorial discovery
+  // even without credits; mark it as exploratory, never as proven musical fit.
+  const exploratory=distinctive&&!generic&&item.playlistEditorial===true&&!names.length&&!tagFit;
+
   const age=(+now-Date.parse(item.playlistTracklist?.publishedOn))/DAY;
   const freshness=names.length?clamp(1-age/7):0;
-  const points=35*affinityFit+25*styleFit+20*novelty+15*quality+5*freshness;
+  const points=20*affinityFit+25*styleFit+10*novelty+45*quality;
   const jazz=bad.test(item.title??'')||(item.tags??[]).some(t=>/\bjazz\b/i.test(t));
-  return {points:Math.round(points*100)/100,artists:names.length,affinityFit,styleFit,novelty,quality,freshness,jazz,tasteSupported:!jazz&&(affinityFit>=.15||styleFit>=.18)};
+  return {points:Math.round(points*100)/100,artists:names.length,affinityFit,styleFit,novelty,quality,freshness,jazz,exploratory,tasteSupported:!jazz&&(affinityFit>=.15||styleFit>=.18)};
+}
+
+ // Give each curator one representative in a preview. Weekly selection applies
+ // the same ordering and a strong recent-curator penalty.
+export function diversifyPlaylistRows(rows,{recentCurators=[],limit=5}={}){
+  const used=new Set(),recent=recentCurators.map(key);
+  const result=[];
+  const sorted=[...rows].filter(row=>!row.playlistWork?.jazz).sort((a,b)=>{
+    const score=row=>{
+      const work=row.playlistWork??{};
+      const curator=key(row.item.creator);
+      const penalty=recent.reduce((n,x,i)=>n+(x===curator?[24,14,8][i]??0:0),0);
+      return (work.points??row.score??0)+Number(Boolean(work.tasteSupported))*6-penalty;
+    };
+    return score(b)-score(a)||String(a.item.id).localeCompare(String(b.item.id));
+  });
+  for(const row of sorted){
+    const curator=key(row.item.creator);
+    if(!curator||used.has(curator))continue;
+    used.add(curator);result.push(row);
+    if(result.length>=limit)break;
+  }
+  return result;
 }
