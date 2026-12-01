@@ -5,6 +5,7 @@ import { linkedReleaseSources } from './weekly-evidence.mjs';
 import { livePerformer } from './recommendation-policy.mjs';
 import {tracklistEvidence} from './mix-tracklists.mjs';
 import { bandcampLinks } from './bandcamp-albums.mjs';
+import {archivePageLinks,publisherPageCandidates} from './playlist-discovery.mjs';
 
 const formats = ['Album', 'Radio show', 'Playlist', 'Live session'];
 const label = value => text(value).normalize('NFC').toLowerCase();
@@ -218,6 +219,30 @@ async function collect(source, request, collectedAt) {
       case 'nts-episodes': items = ntsCandidates(await (await request(feed)).json(), source); break;
       case 'youtube-atom': items = youtubeCandidates(await (await request(feed)).text(), source); break;
       case 'spotify-playlist': items = [spotifyCandidate(source.url, source.provenance ?? feed)].filter(Boolean); break;
+      case 'curator-editorial-page':
+      case 'curator-archive': {
+        const response=await request(feed);
+        if(response.url && new URL(response.url).origin!==new URL(feed).origin){
+          await response.body?.cancel();throw new Error('Page éditoriale redirigée hors source.');
+        }
+        const html=await response.text();
+        if(source.method==='curator-editorial-page'){
+          items=publisherPageCandidates(html,feed,source,new Date(collectedAt));
+          break;
+        }
+        items=[];
+        const pages=archivePageLinks(html,feed,source.playlistPagePattern,source.playlistPageLimit);
+        for(const page of pages){
+          try{
+            const res=await request(page);
+            if(res.url&&new URL(res.url).origin!==new URL(page).origin){
+              await res.body?.cancel();continue;
+            }
+            items.push(...publisherPageCandidates(await res.text(),page,source,new Date(collectedAt)));
+          }catch(error){outcome.errors.push(error.message);}
+        }
+        break;
+      }
       case 'curator-page': {
         const response = await request(feed);
         if (response.url && new URL(response.url).origin !== new URL(feed).origin) {
@@ -243,7 +268,7 @@ async function collect(source, request, collectedAt) {
       }
       default: throw new Error('Connecteur inconnu.');
     }
-    for (const item of items.slice(0, source.method === 'youtube-atom' ? 15 : 8)) {
+    for (const item of items.slice(0, source.method === 'youtube-atom' ? 15 : source.method==='curator-archive'?16:8)) {
       let verified = item;
       try {
         verified = await verifyCandidate(item, source, request);
