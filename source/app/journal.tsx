@@ -822,7 +822,10 @@ export default function Journal() {
         {selected.creator && <p className="creator">{[selected.creator, selected.publisher].filter(Boolean).join(' · ')}</p>}
         {(selected.date || selected.minutes) && <p className="metadata">{[selected.date && dateLabel(selected.date), selected.minutes && displayMinutes(selected.minutes)].filter(Boolean).join(' · ')}</p>}
         {selected.note && <p>{selected.note}</p>}
-        {selected.reason && <div className="why"><p className="eyebrow">POURQUOI ON L’A CHOISI</p><p>{selected.reason}</p></div>}
+        {selected.format === 'Album' ? (selected.editorialQuote || selected.editorialUrl) && <div className="why">
+          {selected.editorialQuote && <><p className="eyebrow">CE QU’EN DIT LA PRESSE</p><p>« {selected.editorialQuote} »</p>{selected.editorialSource && <p className="metadata">— {selected.editorialSource}</p>}</>}
+          {selected.editorialUrl && <a className="text-link" href={selected.editorialUrl} target="_blank" rel="noopener noreferrer">En savoir plus sur {selected.editorialSource || 'le média'} <ArrowUpRight size={15} /></a>}
+        </div> : selected.reason && <div className="why"><p className="eyebrow">POURQUOI ON L’A CHOISI</p><p>{selected.reason}</p></div>}
         {selected.audio
           ? <button className="primary" type="button" onClick={() => startMix(selected)}><Play size={15} fill="currentColor" /> Écouter ici</button>
           : selected.embed?.provider === 'youtube'
@@ -831,7 +834,6 @@ export default function Journal() {
             </button>
           : <Player item={selected} />}
         <div className="dialog-actions"><SourceLink item={selected}>{selected.format === 'Track' ? 'Rechercher sur Spotify' : selected.format === 'Album' ? 'Écouter sur Spotify' : (selected.embed ? 'Ouvrir sur ' : 'Écouter sur ') + selected.source}</SourceLink>
-          {selected.format === 'Album' && selected.editorialUrl && <a className="text-link" href={selected.editorialUrl} target="_blank" rel="noopener noreferrer">Lire la recommandation {selected.editorialSource ? '('+selected.editorialSource+')' : ''} <ArrowUpRight size={15} /></a>}
           {saveButton(selected)}</div>
         <div className="feedback">
           <div className="dialog-reactions"><span>Ton avis</span>{reactionButtons(selected)}</div>
