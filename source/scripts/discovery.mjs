@@ -218,7 +218,7 @@ async function collect(source, request, collectedAt) {
     switch (source.method) {
       case 'nts-episodes': items = ntsCandidates(await (await request(feed)).json(), source); break;
       case 'youtube-atom': items = youtubeCandidates(await (await request(feed)).text(), source); break;
-      case 'spotify-playlist': items = [spotifyCandidate(source.url, source.provenance ?? feed)].filter(Boolean); break;
+      case 'spotify-playlist': items = [spotifyCandidate(source.url, source.provenance ?? feed)].filter(Boolean).map(item=>source.playlistEditorialKind&&source.provenance?{...item,playlistEditorial:true,playlistEditorialKind:source.playlistEditorialKind,tags:source.playlistTags??[]}:item); break;
       case 'curator-editorial-page':
       case 'curator-archive': {
         const response=await request(feed);
