@@ -128,3 +128,10 @@ test('bookmarks retain full cards from previous editions in the personal collect
   assert.match(ui,/library\.savedItems/);
   assert.match(ui,/off-frequency\.library\.v1|libraryStorageKey/);
 });
+
+test('mix and live dialogs show musical credits rather than validation reasons',()=>{
+ assert.ok(ui.includes("selected.format !== 'Radio show' && selected.format !== 'Live session' && selected.reason"));
+ assert.ok(ui.includes('selected.listeningTracks.slice(0,5)'));
+ assert.ok(ui.includes('selected.listeningTracks.slice(5)'));
+ assert.ok(ui.includes('selected.tracklistUrl'));
+});
