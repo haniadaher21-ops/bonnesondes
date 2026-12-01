@@ -440,6 +440,21 @@
         },
         "sourceId": "flesh-intimite",
         "reason": "Une immersion dans l’univers musical du café indépendant OVNI, à Biarritz, proposée par flesh."
+      },
+      {
+        "id": "spotify-6wYbtFyEKFgSR56AnluiU8",
+        "title": "Eccentric Disco",
+        "creator": "Numero Group",
+        "format": "Playlist",
+        "source": "Numero Group",
+        "url": "https://open.spotify.com/playlist/6wYbtFyEKFgSR56AnluiU8",
+        "sourceUrl": "https://numerogroup.com/blogs/stream/eccentric-disco-come-boogie-with-us",
+        "embed": {
+          "provider": "spotify",
+          "id": "6wYbtFyEKFgSR56AnluiU8"
+        },
+        "sourceId": "numero-stream",
+        "reason": "Une sélection de raretés disco, soul et funk par le label Numero Group."
       }
     ],
     "live": [
@@ -505,6 +520,7 @@
       }
     ],
     "coverImageId": "nice-day",
-    "publishedAt": "2026-11-29"
+    "publishedAt": "2026-11-29",
+    "playlistPolicy": "two-curators-v1"
   }
 ]

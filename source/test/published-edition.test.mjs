@@ -71,3 +71,13 @@ test('weighted edition can omit Nova without accepting arbitrary mixes or losing
  const strict={...copy,mixPolicy:'nts-nova-youtube-v1'};
  assert.match(validateEdition(strict,[legacyEdition],legacyItems).join('\n'),/Radio Nova/);
 });
+
+test('edition 003 has two distinct editorial playlists; the previous archive is unchanged',()=>{
+ const previous=editions.find(x=>x.number==='002'),current=editions.find(x=>x.number==='003');
+ assert.equal(previous.playlists.length,1);
+ assert.equal(current.playlists.length,2);
+ assert.deepEqual(current.playlists.map(x=>x.creator),['flesh','Numero Group']);
+ assert.deepEqual(validateEdition(current,[legacyEdition,previous],legacyItems),[]);
+ const copy=structuredClone(current);copy.playlists[1].creator=copy.playlists[0].creator;
+ assert.match(validateEdition(copy,[legacyEdition,previous],legacyItems).join('\n'),/curateurs/);
+});

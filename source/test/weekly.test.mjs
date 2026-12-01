@@ -445,3 +445,17 @@ test('weekly playlist rotates curators when possible, but retains a verified fal
   assert.equal(weeklyShortlist({...options,candidates:[same,different]}).selected.playlists[0].item.id,different.id);
   assert.equal(weeklyShortlist({...options,candidates:[same]}).selected.playlists[0].item.id,same.id);
 });
+
+test('from December 7 select two different playlist curators and report missing quota',()=>{
+ const options={...readyOptions,startsOn:'2026-12-07',now:new Date('2026-12-06T17:00:00Z'),profile:emptyTasteProfile()};
+ const playlist=(id,creator,spotify)=>item(id,'Playlist',{creator,url:'https://open.spotify.com/playlist/'+spotify,playlistOrigin:'publisher-discovered'});
+ const a=playlist('A','Same curator','AAAAAAAAAAAAAAAAAAAAAA');
+ const b=playlist('B','Same curator','BBBBBBBBBBBBBBBBBBBBBB');
+ const c=playlist('C','Other curator','CCCCCCCCCCCCCCCCCCCCCC');
+ const result=weeklyShortlist({...options,candidates:[a,b,c]});
+ assert.equal(result.draft.playlists.length,2);
+ assert.equal(new Set(result.draft.playlists.map(x=>x.creator)).size,2);
+ const incomplete=weeklyShortlist({...options,candidates:[a,b]});
+ assert.equal(incomplete.gaps.playlists,1);
+ assert.equal(incomplete.complete,false);
+});
