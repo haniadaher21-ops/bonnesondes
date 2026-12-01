@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {archivePageLinks,publisherPlaylistLinks,publisherPageCandidates,verifiedPlaylistArtists,playlistWorkScore} from './playlist-discovery.mjs';
+import {archivePageLinks,publisherPlaylistLinks,publisherPageCandidates,verifiedPlaylistArtists,playlistWorkScore,diversifyPlaylistRows} from './playlist-discovery.mjs';
 import {makeWeightedAffinity,weightedAffinity} from './weighted-affinity.mjs';
 const date=new Date('2026-12-01T10:00:00Z'),page='https://pitchfork.com/story/test-pitchfork-selects-playlist/';
 const id='abcdefghijklmnopqrstuv',url='https://open.spotify.com/playlist/'+id;
@@ -37,4 +37,22 @@ test('verified matching tracks beat link-only curation, jazz is excluded',()=>{
  assert.ok(score.points>fallback.points);
  assert.equal(score.tasteSupported,true);
  assert.equal(playlistWorkScore({...item,title:'Smooth jazz'},options).jazz,true);
+});
+
+test('legacy Spotify links are canonicalized and thematic selection beats generic catalog',()=>{
+ assert.deepEqual(publisherPlaylistLinks('<a href="https://open.spotify.com/user/thefader/playlist/'+id+'">listen</a>'),[url]);
+ const [base]=publisherPageCandidates(html,page,source,date);
+ const item={...base,verificationStatus:'source-verified',creator:'Generic curator',title:'New Indie & Alternative',playlistEditorialKind:'music-discovery'};
+ const index=makeWeightedAffinity({artists:[{artist:'Erika de Casier',score:100},{artist:'Kelela',score:90},{artist:'Sampha',score:80}],known_artist_names:['Erika de Casier','Kelela','Sampha']});
+ const affinity=weightedAffinity(verifiedPlaylistArtists(item,date),index,new Map(),{tracklist:true});
+ const options={styles:[{tag:'soul',score:100}],affinity,index,metadata:new Map(),now:date};
+ const theme={...item,title:'Eccentric Street Soul',creator:'Numero Group',playlistEditorialKind:'historical-theme',playlistTracklist:null,tags:['soul']};
+ const portrait={...theme,creator:'flesh',title:'ovni x flesh.',playlistEditorialKind:'personal-portrait',tags:[]};
+ const g=playlistWorkScore(item,options),h=playlistWorkScore(theme,options),p=playlistWorkScore(portrait,options);
+ assert.ok(h.points>g.points);
+ assert.equal(p.exploratory,true);assert.equal(p.tasteSupported,false);
+ const rows=[{item,playlistWork:g},{item:{...item,id:'generic-2'},playlistWork:g},{item:theme,playlistWork:h},{item:portrait,playlistWork:p}];
+ assert.equal(diversifyPlaylistRows(rows).length,3);
+ assert.equal(diversifyPlaylistRows(rows)[0].item.creator,'Numero Group');
+ assert.equal(diversifyPlaylistRows(rows,{recentCurators:['Numero Group']})[0].item.creator,'flesh');
 });
