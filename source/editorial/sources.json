@@ -482,7 +482,7 @@
     "format": "Playlist",
     "mode": "automatic",
     "method": "curator-archive",
-    "url": "https://numerogroup.com/blogs/stream",
+    "url": "https://numerogroup.com/blogs/stream/tagged/soul",
     "playlistPagePattern": "^/blogs/stream/(?!tagged/)[a-z0-9-]+/?$",
     "playlistGenreFormat": "numero",
     "playlistPageLimit": 16
@@ -534,8 +534,9 @@
     "mode": "automatic",
     "method": "curator-archive",
     "url": "https://indiemono.com/playlist/",
-    "playlistPagePattern": "^/playlist/[a-z0-9-]*(?:indie|alternative|bedroom-pop|funk|groovy|undiscovered|folk|rnb|soul)[a-z0-9-]*/?$",
-    "playlistPageLimit": 16
+    "playlistPagePattern": "^/playlist/[^/]+/?$",
+    "playlistPageLimit": 16,
+    "playlistGenreFormat": "indiemono"
   },
   {
     "id": "nova-playlists-archive",
