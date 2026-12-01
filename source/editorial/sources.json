@@ -530,20 +530,6 @@
     "playlistEditorialKind": "music-discovery"
   },
   {
-    "id": "indiemono-editorial-playlists",
-    "name": "Indiemono · Playlists",
-    "provider": "Indiemono",
-    "curator": "Indiemono",
-    "format": "Playlist",
-    "mode": "automatic",
-    "method": "curator-archive",
-    "url": "https://indiemono.com/playlist/",
-    "playlistPagePattern": "^/playlist/[^/]+/?$",
-    "playlistPageLimit": 16,
-    "playlistGenreFormat": "indiemono",
-    "playlistEditorialKind": "music-discovery"
-  },
-  {
     "id": "nova-playlists-archive",
     "name": "Radio Nova · Playlists",
     "provider": "Radio Nova",
@@ -667,90 +653,6 @@
     "method": "curator-editorial-page",
     "url": "https://www.nova.fr/musique/playlist-le-meilleur-des-novatunes-269490-04-06-2024/",
     "playlistEditorialKind": "radio-retrospective"
-  },
-  {
-    "id": "indiemono-new-indie-alternative-monthly-indiemono",
-    "name": "Indiemono · new-indie-alternative-monthly-indiemono",
-    "provider": "Indiemono",
-    "curator": "Indiemono",
-    "format": "Playlist",
-    "mode": "automatic",
-    "method": "curator-editorial-page",
-    "url": "https://indiemono.com/playlist/new-indie-alternative-monthly-indiemono/",
-    "playlistGenreFormat": "indiemono",
-    "playlistEditorialKind": "music-discovery"
-  },
-  {
-    "id": "indiemono-bedroom-pop",
-    "name": "Indiemono · bedroom-pop",
-    "provider": "Indiemono",
-    "curator": "Indiemono",
-    "format": "Playlist",
-    "mode": "automatic",
-    "method": "curator-editorial-page",
-    "url": "https://indiemono.com/playlist/bedroom-pop/",
-    "playlistGenreFormat": "indiemono",
-    "playlistEditorialKind": "music-discovery"
-  },
-  {
-    "id": "indiemono-undiscovered-brilliant",
-    "name": "Indiemono · undiscovered-brilliant",
-    "provider": "Indiemono",
-    "curator": "Indiemono",
-    "format": "Playlist",
-    "mode": "automatic",
-    "method": "curator-editorial-page",
-    "url": "https://indiemono.com/playlist/undiscovered-brilliant/",
-    "playlistGenreFormat": "indiemono",
-    "playlistEditorialKind": "music-discovery"
-  },
-  {
-    "id": "indiemono-groovy-vibes",
-    "name": "Indiemono · groovy-vibes",
-    "provider": "Indiemono",
-    "curator": "Indiemono",
-    "format": "Playlist",
-    "mode": "automatic",
-    "method": "curator-editorial-page",
-    "url": "https://indiemono.com/playlist/groovy-vibes/",
-    "playlistGenreFormat": "indiemono",
-    "playlistEditorialKind": "music-discovery"
-  },
-  {
-    "id": "indiemono-new-alternative-updated-weekly",
-    "name": "Indiemono · new-alternative-updated-weekly",
-    "provider": "Indiemono",
-    "curator": "Indiemono",
-    "format": "Playlist",
-    "mode": "automatic",
-    "method": "curator-editorial-page",
-    "url": "https://indiemono.com/playlist/new-alternative-updated-weekly/",
-    "playlistGenreFormat": "indiemono",
-    "playlistEditorialKind": "music-discovery"
-  },
-  {
-    "id": "indiemono-undiscovered-mellow",
-    "name": "Indiemono · undiscovered-mellow",
-    "provider": "Indiemono",
-    "curator": "Indiemono",
-    "format": "Playlist",
-    "mode": "automatic",
-    "method": "curator-editorial-page",
-    "url": "https://indiemono.com/playlist/undiscovered-mellow/",
-    "playlistGenreFormat": "indiemono",
-    "playlistEditorialKind": "music-discovery"
-  },
-  {
-    "id": "indiemono-rnb-mixtape",
-    "name": "Indiemono · rnb-mixtape",
-    "provider": "Indiemono",
-    "curator": "Indiemono",
-    "format": "Playlist",
-    "mode": "automatic",
-    "method": "curator-editorial-page",
-    "url": "https://indiemono.com/playlist/rnb-mixtape/",
-    "playlistGenreFormat": "indiemono",
-    "playlistEditorialKind": "music-discovery"
   },
   {
     "id": "numero-street-soul",
