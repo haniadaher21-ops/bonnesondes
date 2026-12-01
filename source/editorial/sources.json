@@ -846,5 +846,125 @@
       "alternative r&b",
       "rnb"
     ]
+  },
+  {
+    "id": "crack-qendresa",
+    "name": "Qendresa · Playlists",
+    "provider": "Qendresa",
+    "curator": "Qendresa",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://crackmagazine.net/article/long-reads/selections-qendresa/",
+    "playlistEditorialKind": "artist-selection",
+    "playlistTags": []
+  },
+  {
+    "id": "crack-soulection",
+    "name": "Joe Kay / Soulection · Playlists",
+    "provider": "Joe Kay / Soulection",
+    "curator": "Joe Kay / Soulection",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://crackmagazine.net/article/long-reads/soulection-selections-playlist/",
+    "playlistEditorialKind": "artist-selection",
+    "playlistTags": [
+      "soul"
+    ]
+  },
+  {
+    "id": "crack-fabiana",
+    "name": "Fabiana Palladino · Playlists",
+    "provider": "Fabiana Palladino",
+    "curator": "Fabiana Palladino",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://crackmagazine.net/article/playlists/selections-fabiana-palladino/",
+    "playlistEditorialKind": "artist-selection",
+    "playlistTags": [
+      "pop",
+      "funk",
+      "rnb",
+      "soul"
+    ]
+  },
+  {
+    "id": "crack-rachel",
+    "name": "Rachel Chinouriri · Playlists",
+    "provider": "Rachel Chinouriri",
+    "curator": "Rachel Chinouriri",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://crackmagazine.net/article/playlists/selections-rachel-chinouriri/",
+    "playlistEditorialKind": "artist-selection",
+    "playlistTags": [
+      "alternative r&b",
+      "pop",
+      "hip hop"
+    ]
+  },
+  {
+    "id": "crack-mairo",
+    "name": "Mairo Nawaz · Playlists",
+    "provider": "Mairo Nawaz",
+    "curator": "Mairo Nawaz",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://crackmagazine.net/article/playlists/selections-mairo-nawaz/",
+    "playlistEditorialKind": "artist-selection",
+    "playlistTags": [
+      "rnb",
+      "funk",
+      "disco"
+    ]
+  },
+  {
+    "id": "crack-the-internet",
+    "name": "The Internet · Playlists",
+    "provider": "The Internet",
+    "curator": "The Internet",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://crackmagazine.net/article/playlists/selections-the-internet/",
+    "playlistEditorialKind": "artist-selection",
+    "playlistTags": [
+      "hip hop",
+      "indie pop"
+    ]
+  },
+  {
+    "id": "vinyl-factory-chez-baldwin",
+    "name": "Ikechúkwú Onyewuenyi · Playlists",
+    "provider": "Ikechúkwú Onyewuenyi",
+    "curator": "Ikechúkwú Onyewuenyi",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://www.thevinylfactory.com/news/explore-james-baldwin-record-collection-new-playlist",
+    "playlistEditorialKind": "personal-portrait",
+    "playlistTags": [
+      "soul",
+      "funk",
+      "blues"
+    ]
+  },
+  {
+    "id": "crack-selections",
+    "name": "Crack Magazine · Playlists",
+    "provider": "Crack Magazine",
+    "curator": "Crack Magazine",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-archive",
+    "url": "https://crackmagazine.net/tag/selections/",
+    "playlistEditorialKind": "editorial",
+    "playlistTags": [],
+    "playlistPagePattern": "^/article/(?:playlists|long-reads)/(?:selections-[a-z0-9-]+|[a-z0-9-]+-selections-playlist)/?$",
+    "playlistPageLimit": 12
   }
 ]
