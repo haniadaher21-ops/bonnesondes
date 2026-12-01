@@ -485,7 +485,8 @@
     "url": "https://numerogroup.com/blogs/stream/tagged/soul",
     "playlistPagePattern": "^/blogs/stream/(?!tagged/)[a-z0-9-]+/?$",
     "playlistGenreFormat": "numero",
-    "playlistPageLimit": 16
+    "playlistPageLimit": 16,
+    "playlistEditorialKind": "historical-theme"
   },
   {
     "id": "flesh-intimite",
@@ -497,7 +498,8 @@
     "method": "curator-archive",
     "url": "https://www.fleshplaylists.com/tag/intimite-musicale/",
     "playlistPagePattern": "^/lintimite-musicale-[a-z0-9-]+/?$",
-    "playlistPageLimit": 12
+    "playlistPageLimit": 12,
+    "playlistEditorialKind": "personal-portrait"
   },
   {
     "id": "pitchfork-selects-playlists",
@@ -510,7 +512,8 @@
     "url": "https://pitchfork.com/tags/pitchfork-selects/",
     "playlistPagePattern": "^/story/[a-z0-9-]*pitchfork-selects-playlist/?$",
     "playlistTrackFormat": "pitchfork",
-    "playlistPageLimit": 2
+    "playlistPageLimit": 2,
+    "playlistEditorialKind": "music-discovery"
   },
   {
     "id": "bestfit-playlist-archive",
@@ -523,7 +526,8 @@
     "url": "https://www.thelineofbestfit.com/tags/playlists",
     "playlistPagePattern": "^/news/new-music-discovery-playlist-[a-z0-9-]+/?$",
     "playlistTrackFormat": "bestfit",
-    "playlistPageLimit": 2
+    "playlistPageLimit": 2,
+    "playlistEditorialKind": "music-discovery"
   },
   {
     "id": "indiemono-editorial-playlists",
@@ -536,7 +540,8 @@
     "url": "https://indiemono.com/playlist/",
     "playlistPagePattern": "^/playlist/[^/]+/?$",
     "playlistPageLimit": 16,
-    "playlistGenreFormat": "indiemono"
+    "playlistGenreFormat": "indiemono",
+    "playlistEditorialKind": "music-discovery"
   },
   {
     "id": "nova-playlists-archive",
@@ -563,7 +568,8 @@
       "alternative r&b",
       "soul",
       "pop"
-    ]
+    ],
+    "playlistEditorialKind": "artist-selection"
   },
   {
     "id": "lorde-fader-selects",
@@ -573,7 +579,8 @@
     "format": "Playlist",
     "mode": "automatic",
     "method": "curator-editorial-page",
-    "url": "https://www.thefader.com/2017/04/29/lorde-playlist-homemade-dynamite"
+    "url": "https://www.thefader.com/2017/04/29/lorde-playlist-homemade-dynamite",
+    "playlistEditorialKind": "artist-selection"
   },
   {
     "id": "bangalter-bestfit-selects",
@@ -588,7 +595,8 @@
       "funk",
       "disco",
       "indie pop"
-    ]
+    ],
+    "playlistEditorialKind": "artist-selection"
   },
   {
     "id": "beck-bestfit-selects",
@@ -603,7 +611,8 @@
       "indie",
       "folk",
       "rock"
-    ]
+    ],
+    "playlistEditorialKind": "artist-selection"
   },
   {
     "id": "mrbongo-best-2025",
@@ -613,7 +622,8 @@
     "format": "Playlist",
     "mode": "automatic",
     "method": "curator-editorial-page",
-    "url": "https://www.mrbongo.com/blogs/news/mr-bongos-best-of-the-year-2025"
+    "url": "https://www.mrbongo.com/blogs/news/mr-bongos-best-of-the-year-2025",
+    "playlistEditorialKind": "record-collector"
   },
   {
     "id": "monolith-monthly-september",
@@ -644,7 +654,8 @@
     "format": "Playlist",
     "mode": "automatic",
     "method": "curator-editorial-page",
-    "url": "https://www.nova.fr/musique/playlist-novatunes-269499-04-06-2024/"
+    "url": "https://www.nova.fr/musique/playlist-novatunes-269499-04-06-2024/",
+    "playlistEditorialKind": "radio-retrospective"
   },
   {
     "id": "nova-best-novatunes-playlist",
@@ -654,7 +665,8 @@
     "format": "Playlist",
     "mode": "automatic",
     "method": "curator-editorial-page",
-    "url": "https://www.nova.fr/musique/playlist-le-meilleur-des-novatunes-269490-04-06-2024/"
+    "url": "https://www.nova.fr/musique/playlist-le-meilleur-des-novatunes-269490-04-06-2024/",
+    "playlistEditorialKind": "radio-retrospective"
   },
   {
     "id": "indiemono-new-indie-alternative-monthly-indiemono",
@@ -665,7 +677,8 @@
     "mode": "automatic",
     "method": "curator-editorial-page",
     "url": "https://indiemono.com/playlist/new-indie-alternative-monthly-indiemono/",
-    "playlistGenreFormat": "indiemono"
+    "playlistGenreFormat": "indiemono",
+    "playlistEditorialKind": "music-discovery"
   },
   {
     "id": "indiemono-bedroom-pop",
@@ -676,7 +689,8 @@
     "mode": "automatic",
     "method": "curator-editorial-page",
     "url": "https://indiemono.com/playlist/bedroom-pop/",
-    "playlistGenreFormat": "indiemono"
+    "playlistGenreFormat": "indiemono",
+    "playlistEditorialKind": "music-discovery"
   },
   {
     "id": "indiemono-undiscovered-brilliant",
@@ -687,7 +701,8 @@
     "mode": "automatic",
     "method": "curator-editorial-page",
     "url": "https://indiemono.com/playlist/undiscovered-brilliant/",
-    "playlistGenreFormat": "indiemono"
+    "playlistGenreFormat": "indiemono",
+    "playlistEditorialKind": "music-discovery"
   },
   {
     "id": "indiemono-groovy-vibes",
@@ -698,7 +713,8 @@
     "mode": "automatic",
     "method": "curator-editorial-page",
     "url": "https://indiemono.com/playlist/groovy-vibes/",
-    "playlistGenreFormat": "indiemono"
+    "playlistGenreFormat": "indiemono",
+    "playlistEditorialKind": "music-discovery"
   },
   {
     "id": "indiemono-new-alternative-updated-weekly",
@@ -709,7 +725,8 @@
     "mode": "automatic",
     "method": "curator-editorial-page",
     "url": "https://indiemono.com/playlist/new-alternative-updated-weekly/",
-    "playlistGenreFormat": "indiemono"
+    "playlistGenreFormat": "indiemono",
+    "playlistEditorialKind": "music-discovery"
   },
   {
     "id": "indiemono-undiscovered-mellow",
@@ -720,7 +737,8 @@
     "mode": "automatic",
     "method": "curator-editorial-page",
     "url": "https://indiemono.com/playlist/undiscovered-mellow/",
-    "playlistGenreFormat": "indiemono"
+    "playlistGenreFormat": "indiemono",
+    "playlistEditorialKind": "music-discovery"
   },
   {
     "id": "indiemono-rnb-mixtape",
@@ -731,6 +749,86 @@
     "mode": "automatic",
     "method": "curator-editorial-page",
     "url": "https://indiemono.com/playlist/rnb-mixtape/",
-    "playlistGenreFormat": "indiemono"
+    "playlistGenreFormat": "indiemono",
+    "playlistEditorialKind": "music-discovery"
+  },
+  {
+    "id": "numero-street-soul",
+    "name": "Numero Group · Playlists",
+    "provider": "Numero Group",
+    "curator": "Numero Group",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://numerogroup.com/blogs/stream/lovers-walk-the-numero-guide-to-street-soul",
+    "playlistEditorialKind": "historical-theme",
+    "playlistTags": [
+      "soul",
+      "new jack swing",
+      "rnb"
+    ]
+  },
+  {
+    "id": "mrbongo-nordic-soul",
+    "name": "Mr Bongo · Playlists",
+    "provider": "Mr Bongo",
+    "curator": "Mr Bongo",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://www.mrbongo.com/blogs/news/7169560-gareths-nordic-soul-nuggets",
+    "playlistEditorialKind": "record-collector",
+    "playlistTags": [
+      "soul",
+      "funk",
+      "disco"
+    ]
+  },
+  {
+    "id": "mrbongo-sampled-one",
+    "name": "Mr Bongo · Playlists",
+    "provider": "Mr Bongo",
+    "curator": "Mr Bongo",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://www.mrbongo.com/blogs/news/20252993-mr-bongo-sampled-part-1",
+    "playlistEditorialKind": "record-collector",
+    "playlistTags": [
+      "hip hop",
+      "soul",
+      "funk"
+    ]
+  },
+  {
+    "id": "mrbongo-sampled-two",
+    "name": "Mr Bongo · Playlists",
+    "provider": "Mr Bongo",
+    "curator": "Mr Bongo",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://www.mrbongo.com/blogs/news/24776129-mr-bongo-sampled-part-2",
+    "playlistEditorialKind": "record-collector",
+    "playlistTags": [
+      "hip hop",
+      "soul",
+      "funk"
+    ]
+  },
+  {
+    "id": "cardi-b-saint-heron",
+    "name": "Cardi B · Playlists",
+    "provider": "Cardi B",
+    "curator": "Cardi B",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://www.thefader.com/2016/12/23/cardi-b-saint-heron-playlist-madonna",
+    "playlistEditorialKind": "artist-selection",
+    "playlistTags": [
+      "pop",
+      "dance pop"
+    ]
   }
 ]
