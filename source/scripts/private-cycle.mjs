@@ -227,6 +227,7 @@ export async function privateCycle({mode = 'observe', env = process.env, now = n
       state.weightedObservation={at:date,startsOn,profileRevision:remote.revision,coverage:comparison.coverage,
         before:Object.fromEntries(Object.entries(comparison.before.selected).map(([k,rows])=>[k,rows.map(row=>({id:row.item.id,title:row.item.title}))])),
         after:Object.fromEntries(Object.entries(comparison.after.selected).map(([k,rows])=>[k,rows.map(row=>({id:row.item.id,title:row.item.title,score:row.score,editorialWork:row.editorialWork,weightedAffinity:row.weightedAffinity,creator:row.item.creator,url:row.item.url,tags:row.item.tags}))])),
+        playlistAudit:comparison.after.rankings.filter(row=>row.item.format==='Playlist').map(row=>({id:row.item.id,title:row.item.title,creator:row.item.creator,url:row.item.url,score:row.score,playlistWork:row.playlistWork,weightedAffinity:row.weightedAffinity,verifiedTrackCount:row.item.playlistTracklist?.tracks?.length??0})).slice(0,60),
         albumAudit:comparison.after.rankings.filter(row=>row.item.format==='Album').map(row=>({id:row.item.id,title:row.item.title,score:row.score,editorialWork:row.editorialWork,weightedAffinity:row.weightedAffinity})).slice(0,40),
         albumRejected:comparison.after.rejected.filter(row=>row.format==='Album').map(({id,title,reason})=>({id,title,reason})).slice(0,50),
         recentLives:{count:recentLives.items.length,status:recentLives.status,sources:recentLives.sources},
