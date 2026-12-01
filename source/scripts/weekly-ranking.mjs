@@ -6,7 +6,7 @@ import { excludesJazz, excludesElectronicMix, editorialEndorsement, isFreshMusic
 
 import {makeWeightedAffinity, weightedAffinity} from './weighted-affinity.mjs';
 import {editorialWorkScore} from './editorial-work-score.mjs';
-import {verifiedPlaylistArtists,playlistWorkScore} from './playlist-discovery.mjs';
+import {verifiedPlaylistArtists,playlistWorkScore,diversifyPlaylistRows} from './playlist-discovery.mjs';
 
 // Never treat a curator, channel or DJ as a recording artist.
 export function candidateArtistCredits(item,now){
@@ -223,7 +223,7 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
         }
         // Keep a small fallback for editorial sources without enough content
         // evidence; they cannot outrank a genuinely taste-supported playlist.
-        row.score=Math.round((row.playlistWork.points+Number(row.playlistWork.tasteSupported)*40+Math.min(5,row.score/20))*100)/100;
+        row.score=Math.round((row.playlistWork.points+Number(row.playlistWork.tasteSupported)*6)*100)/100;
       }
       // Do not write private scores or artist matches into item/reason/publicReason.
     }
@@ -263,8 +263,14 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
       // Rotate playlist curators between editions whenever a verified alternative exists.
       const previousCurators = new Set((earlier.at(-1)?.playlists ?? []).map(item=>normalized(item.creator)).filter(Boolean));
       const repeatedCurator = entry => group.name==='playlists' && previousCurators.has(normalized(entry.item.creator)) ? 1 : 0;
-      remaining.sort((a,b)=>group.name==='playlists'&&weightedIndex ? Number(Boolean(b.playlistWork?.tasteSupported))-Number(Boolean(a.playlistWork?.tasteSupported))|| (adjusted(b)-2*repeatedCurator(b))-(adjusted(a)-2*repeatedCurator(a)) : repeatedCurator(a)-repeatedCurator(b)||adjusted(b)-adjusted(a));
-      const entry = remaining[0];
+      const recentCurators=earlier.slice(-3).reverse().map(edition=>edition.playlists?.[0]?.creator??'');
+      const eligibleEditorial=remaining.filter(row=>row.playlistWork?.tasteSupported||row.playlistWork?.exploratory);
+      // Avoid publishing a playlist without any musical or meaningful editorial
+      // evidence when such evidence exists elsewhere in the candidate pool.
+      const editorialOrder=group.name==='playlists'&&weightedIndex
+        ?diversifyPlaylistRows(eligibleEditorial.length?eligibleEditorial:remaining,{recentCurators,limit:1}):null;
+      remaining.sort((a,b)=>repeatedCurator(a)-repeatedCurator(b)||adjusted(b)-adjusted(a));
+      const entry = editorialOrder?.[0]??remaining[0];
       if (!entry) break;
       const { item } = entry;
       chosen.push(entry);
