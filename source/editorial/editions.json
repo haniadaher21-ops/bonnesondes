@@ -427,19 +427,19 @@
     ],
     "playlists": [
       {
-        "id": "spotify-64WCJyxoGnhFHdDe6LYwNG",
-        "title": "Mr Bongo Weekly Selections",
-        "creator": "Mr Bongo",
+        "id": "spotify-23fW65fHonLAVImy23PoT0",
+        "title": "ovni x flesh.",
+        "creator": "flesh",
         "format": "Playlist",
-        "source": "Spotify",
-        "url": "https://open.spotify.com/playlist/64WCJyxoGnhFHdDe6LYwNG",
-        "sourceUrl": "https://www.mrbongo.com/index",
+        "source": "flesh",
+        "url": "https://open.spotify.com/playlist/23fW65fHonLAVImy23PoT0",
+        "sourceUrl": "https://www.fleshplaylists.com/lintimite-musicale-du-cafe-ovni/",
         "embed": {
           "provider": "spotify",
-          "id": "64WCJyxoGnhFHdDe6LYwNG"
+          "id": "23fW65fHonLAVImy23PoT0"
         },
-        "sourceId": "mr-bongo-spotify",
-        "reason": "Playlist vérifiée sur Spotify."
+        "sourceId": "flesh-intimite",
+        "reason": "Une immersion dans l’univers musical du café indépendant OVNI, à Biarritz, proposée par flesh."
       }
     ],
     "live": [
