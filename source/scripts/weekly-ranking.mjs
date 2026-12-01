@@ -1,4 +1,4 @@
-import { canonicalUrl, editionItems, isoDate, parisDate, sourceUrl, validateEdition } from '../editorial/edition.mjs';
+import { canonicalUrl, editionItems, isoDate, parisDate, sourceUrl, validateEdition, playlistQuota } from '../editorial/edition.mjs';
 import { buildArtistAffinity, mixTracklistAffinity, verifiedTracklistArtists } from './tracklist-affinity.mjs';
 import { spotifyPlaylistId } from './discovery-feeds.mjs';
 import { normalized } from './weekly-evidence.mjs';
@@ -17,7 +17,7 @@ export function candidateArtistCredits(item,now){
 }
 const DAY = 86400000;
 const addDays = (date, days) => new Date(Date.parse(date) + days * DAY).toISOString().slice(0, 10);
-const groups = [
+const baseGroups = [
   { name: 'albums', count: 3, max: 3, match: item => item.format === 'Album' },
   { name: 'nts', count: 1, max: 1, match: isNtsMix },
   { name: 'nova', count: 1, max: 1, match: isNovaMix },
@@ -170,6 +170,7 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
   if(!Number.isFinite(weightedWeight)||weightedWeight<0||weightedWeight>1)throw new Error('Poids affinitaire invalide.');
   const weightedIndex=weightedProfile&&weightedWeight>0?makeWeightedAffinity(weightedProfile):null;
   const allowMissingNova=optionalNova===true&&weightedIndex&&weightedWeight===1&&weightedProfile.style_preferences?.length>0;
+  const groups=baseGroups.map(group=>group.name==='playlists'?{...group,count:playlistQuota(startsOn),max:playlistQuota(startsOn)}:group);
   const today = parisDate(now);
   const albumWindowStart = addDays(startsOn, -14);
   const known = [...catalog, ...earlier.flatMap(editionItems)];
@@ -253,6 +254,7 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
         // For live discoveries, each pick must use a different format/studio.
         // For DJ sets, two episodes from the same series aren't diverse enough.
         if (group.name==='live' && localProviders.has(provider(entry))) return false;
+        if(group.name==='playlists'&&chosen.some(row=>normalized(row.item.creator)===normalized(item.creator)))return false;
         if (['nts','nova','youtube'].includes(group.name) && item.sourceId && usedMixPrograms.has(item.sourceId)) return false;
         if (chosen.length >= group.count && localProviders.has(provider(entry))) return false;
         const key = canonicalUrl(item.url);
@@ -267,7 +269,7 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
       // Rotate playlist curators between editions whenever a verified alternative exists.
       const previousCurators = new Set((earlier.at(-1)?.playlists ?? []).map(item=>normalized(item.creator)).filter(Boolean));
       const repeatedCurator = entry => group.name==='playlists' && previousCurators.has(normalized(entry.item.creator)) ? 1 : 0;
-      const recentCurators=earlier.slice(-3).reverse().map(edition=>edition.playlists?.[0]?.creator??'');
+      const recentCurators=earlier.slice(-3).reverse().map(edition=>(edition.playlists??[]).map(item=>item.creator));
       const eligibleEditorial=remaining.filter(row=>row.playlistWork?.tasteSupported||row.playlistWork?.exploratory);
       // Avoid publishing a playlist without any musical or meaningful editorial
       // evidence when such evidence exists elsewhere in the candidate pool.
