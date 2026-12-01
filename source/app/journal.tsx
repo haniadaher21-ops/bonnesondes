@@ -834,7 +834,7 @@ export default function Journal() {
         {(selected.format === 'Radio show' || selected.format === 'Live session') && <>
           {selected.mixGenres?.length ? <div className="mix-genres"><p className="eyebrow">UNIVERS MUSICAL</p><p>{selected.mixGenres.join(' · ')}</p></div> : null}
           {selected.format === 'Live session' && selected.liveHighlights?.length ? <div className="mix-genres"><p className="eyebrow">À L’ÉCOUTE</p><p>{selected.liveHighlights.join(' · ')}</p></div> : null}
-          {Array.isArray(selected.listeningTracks) && selected.listeningTracks.length > 0 && <div className="mix-tracks">
+          {Array.isArray(selected.listeningTracks) && selected.listeningTracks.length >= (selected.format === 'Live session' ? 2 : 1) && <div className="mix-tracks">
             <p className="eyebrow">{selected.format === 'Live session' ? 'SETLIST' : 'TRACKLIST'}</p>
             <ol>{selected.listeningTracks.slice(0,5).map((track,i)=><li key={i}><a href={'https://open.spotify.com/search/' + encodeURIComponent(track.artist+' '+track.title)} target="_blank" rel="noopener noreferrer"><strong>{track.artist}</strong> — {track.title}</a></li>)}</ol>
             {selected.listeningTracks.length > 5 && <details><summary className="text-link">Voir les {selected.listeningTracks.length} morceaux</summary><ol start={6}>{selected.listeningTracks.slice(5).map((track,i)=><li key={i}><a href={'https://open.spotify.com/search/' + encodeURIComponent(track.artist+' '+track.title)} target="_blank" rel="noopener noreferrer"><strong>{track.artist}</strong> — {track.title}</a></li>)}</ol></details>}
