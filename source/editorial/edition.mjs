@@ -39,6 +39,11 @@ const text = value => typeof value === 'string' && value.trim().length > 0;
 const isNts = url => !!url && ['www.nts.live', 'nts.live'].includes(url.hostname)
   && /^\/shows\/[^/]+\/episodes\/[^/]+\/?$/.test(url.pathname);
 
+// The first two published editions keep their original one-playlist format.
+export function playlistQuota(startsOn, policy) {
+  return policy==='two-curators-v1'||startsOn>='2026-12-07'?2:1;
+}
+
 export function validateEdition(edition, earlier = [], catalog = []) {
   if (!edition || typeof edition !== 'object') return ['Édition manquante.'];
   const errors = [];
@@ -74,8 +79,12 @@ export function validateEdition(edition, earlier = [], catalog = []) {
     }
     const strictMixLineup=edition.mixPolicy==='nts-nova-youtube-v1';
     const optionalNovaLineup=edition.mixPolicy==='nts-youtube-nova-optional-v2';
-    const [min, max] = { albums: [3, 3], mixes: strictMixLineup ? [3,5] : optionalNovaLineup?[2,4]:[2, Infinity], playlists: [1, 1], live: [3, Infinity] }[group];
+    const [min, max] = { albums: [3, 3], mixes: strictMixLineup ? [3,5] : optionalNovaLineup?[2,4]:[2, Infinity], playlists: [playlistQuota(startsOn,edition.playlistPolicy),playlistQuota(startsOn,edition.playlistPolicy)], live: [3, Infinity] }[group];
     if (items.length < min || items.length > max) errors.push('Quota non respecté pour ' + group + '.');
+    if(group==='playlists'&&min===2){
+      const curators=items.map(item=>String(item?.creator??'').normalize('NFKC').toLowerCase().trim().replace(/\s+/gu,' '));
+      if(curators.some(x=>!x)||new Set(curators).size!==curators.length)errors.push('Deux curateurs de playlists distincts requis.');
+    }
     for (const item of items) {
       if (!item || item.format !== format || !text(item.id) || !text(item.title) || !text(item.source) || !text(item.reason)) {
         errors.push('Métadonnées ou raison d’écoute invalides dans ' + group + '.');
