@@ -825,11 +825,20 @@ export default function Journal() {
         {selected.format === 'Album' ? (selected.editorialQuote || selected.editorialUrl) && <div className="why">
           {selected.editorialQuote && <><p className="eyebrow">CE QU’EN DIT LA PRESSE</p><p>« {selected.editorialQuote} »</p></>}
           {(selected.editorialQuoteUrl || selected.editorialUrl) && <a className="text-link" href={selected.editorialQuoteUrl || selected.editorialUrl} target="_blank" rel="noopener noreferrer">En savoir plus sur {selected.editorialQuoteSource || selected.editorialSource || 'le média'} <ArrowUpRight size={15} /></a>}
-        </div> : selected.reason && <div className="why"><p className="eyebrow">POURQUOI ON L’A CHOISI</p><p>{selected.reason}</p></div>}
+        </div> : selected.format !== 'Radio show' && selected.format !== 'Live session' && selected.reason && <div className="why"><p className="eyebrow">POURQUOI ON L’A CHOISI</p><p>{selected.reason}</p></div>}
         {selected.format === 'Album' && Array.isArray(selected.soundsLike) && selected.soundsLike.length > 0 && <div className="sounds-like">
           <p className="eyebrow">SOUNDS LIKE</p>
           <div className="sounds-like-artists">{selected.soundsLike.map(artist => <a key={artist.name} href={'https://open.spotify.com/search/' + encodeURIComponent(artist.name)} target="_blank" rel="noopener noreferrer" title={'Rechercher ' + artist.name + ' sur Spotify'}>{artist.name}<ArrowUpRight size={12}/></a>)}</div>
         </div>}
+        {(selected.format === 'Radio show' || selected.format === 'Live session') && <>
+          {selected.mixGenres?.length ? <div className="mix-genres"><p className="eyebrow">UNIVERS MUSICAL</p><p>{selected.mixGenres.join(' · ')}</p></div> : null}
+          {Array.isArray(selected.listeningTracks) && selected.listeningTracks.length > 0 && <div className="mix-tracks">
+            <p className="eyebrow">{selected.format === 'Live session' ? 'SETLIST' : 'TRACKLIST'}</p>
+            <ol>{selected.listeningTracks.slice(0,5).map((track,i)=><li key={i}><a href={'https://open.spotify.com/search/' + encodeURIComponent(track.artist+' '+track.title)} target="_blank" rel="noopener noreferrer"><strong>{track.artist}</strong> — {track.title}</a></li>)}</ol>
+            {selected.listeningTracks.length > 5 && <details><summary className="text-link">Voir les {selected.listeningTracks.length} morceaux</summary><ol start={6}>{selected.listeningTracks.slice(5).map((track,i)=><li key={i}><a href={'https://open.spotify.com/search/' + encodeURIComponent(track.artist+' '+track.title)} target="_blank" rel="noopener noreferrer"><strong>{track.artist}</strong> — {track.title}</a></li>)}</ol></details>}
+            {selected.tracklistUrl && <a className="text-link" href={selected.tracklistUrl} target="_blank" rel="noopener noreferrer">Voir la source <ArrowUpRight size={13}/></a>}
+          </div>}
+        </>}
         {selected.audio
           ? <button className="primary" type="button" onClick={() => startMix(selected)}><Play size={15} fill="currentColor" /> Écouter ici</button>
           : selected.embed?.provider === 'youtube'
