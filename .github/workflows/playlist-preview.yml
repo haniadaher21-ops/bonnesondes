@@ -37,6 +37,7 @@ jobs:
           const result=await discover({sources,now});
           const candidates=result.candidates.map(item=>({...item,verifiedArtists:verifiedPlaylistArtists(item,now)}));
           console.log(JSON.stringify({total:candidates.length,withTracks:candidates.filter(x=>x.verifiedArtists.length).length,sources:result.sources.map(({sourceId,status,count})=>({sourceId,status,count}))}));
+          console.log('PUBLIC_CANDIDATES '+JSON.stringify(candidates.map(({id,title,creator,url,sourceUrl,tags,playlistEditorial,playlistTracklist,playlistArtistSample,verifiedArtists})=>({id,title,creator,url,sourceUrl,tags,playlistEditorial,playlistTracklist:playlistTracklist?{publishedOn:playlistTracklist.publishedOn,checkedAt:playlistTracklist.checkedAt}:null,playlistArtistSample:playlistArtistSample?{checkedAt:playlistArtistSample.checkedAt}:null,verifiedArtists}))));
           await writeFile('playlist-preview.json',JSON.stringify({candidates,sources:result.sources},null,2));
           JS
       - uses: actions/upload-artifact@v4
