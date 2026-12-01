@@ -473,5 +473,186 @@
     "url": "https://www.nts.live/shows/club-coco-coco-maria",
     "feed": "https://www.nts.live/api/v2/shows/club-coco-coco-maria/episodes",
     "mixKind": "dj-set"
+  },
+  {
+    "id": "numero-stream",
+    "name": "Numero Group · Playlists",
+    "provider": "Numero Group",
+    "curator": "Numero Group",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-archive",
+    "url": "https://numerogroup.com/blogs/stream",
+    "playlistPagePattern": "^/blogs/stream/(?!tagged/)[a-z0-9-]+/?$",
+    "playlistGenreFormat": "numero",
+    "playlistPageLimit": 16
+  },
+  {
+    "id": "flesh-intimite",
+    "name": "flesh · Playlists",
+    "provider": "flesh",
+    "curator": "flesh",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-archive",
+    "url": "https://www.fleshplaylists.com/tag/intimite-musicale/",
+    "playlistPagePattern": "^/lintimite-musicale-[a-z0-9-]+/?$",
+    "playlistPageLimit": 12
+  },
+  {
+    "id": "pitchfork-selects-playlists",
+    "name": "Pitchfork · Playlists",
+    "provider": "Pitchfork",
+    "curator": "Pitchfork",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-archive",
+    "url": "https://pitchfork.com/tags/pitchfork-selects/",
+    "playlistPagePattern": "^/story/[a-z0-9-]*pitchfork-selects-playlist/?$",
+    "playlistTrackFormat": "pitchfork",
+    "playlistPageLimit": 2
+  },
+  {
+    "id": "bestfit-playlist-archive",
+    "name": "The Line of Best Fit · Playlists",
+    "provider": "The Line of Best Fit",
+    "curator": "The Line of Best Fit",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-archive",
+    "url": "https://www.thelineofbestfit.com/tags/playlists",
+    "playlistPagePattern": "^/news/new-music-discovery-playlist-[a-z0-9-]+/?$",
+    "playlistTrackFormat": "bestfit",
+    "playlistPageLimit": 2
+  },
+  {
+    "id": "indiemono-editorial-playlists",
+    "name": "Indiemono · Playlists",
+    "provider": "Indiemono",
+    "curator": "Indiemono",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-archive",
+    "url": "https://indiemono.com/playlist/",
+    "playlistPagePattern": "^/playlist/[a-z0-9-]*(?:indie|alternative|bedroom-pop|funk|groovy|undiscovered|folk|rnb|soul)[a-z0-9-]*/?$",
+    "playlistPageLimit": 16
+  },
+  {
+    "id": "nova-playlists-archive",
+    "name": "Radio Nova · Playlists",
+    "provider": "Radio Nova",
+    "curator": "Radio Nova",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-archive",
+    "url": "https://www.nova.fr/tag/playlist/",
+    "playlistPagePattern": "^/(?:news|musique)/playlist-[a-z0-9-]+/?$",
+    "playlistPageLimit": 10
+  },
+  {
+    "id": "solange-fader-selects",
+    "name": "Solange · Playlists",
+    "provider": "Solange",
+    "curator": "Solange",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://www.thefader.com/2013/11/14/solange-selects-hear-the-first-in-a-new-series-of-spotify-playlists",
+    "playlistTags": [
+      "alternative r&b",
+      "soul",
+      "pop"
+    ]
+  },
+  {
+    "id": "lorde-fader-selects",
+    "name": "Lorde · Playlists",
+    "provider": "Lorde",
+    "curator": "Lorde",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://www.thefader.com/2017/04/29/lorde-playlist-homemade-dynamite"
+  },
+  {
+    "id": "bangalter-bestfit-selects",
+    "name": "Thomas Bangalter · Playlists",
+    "provider": "Thomas Bangalter",
+    "curator": "Thomas Bangalter",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://www.thelineofbestfit.com/news/latest-news/daft-punk-curate-their-own-spotify-playlist-135769",
+    "playlistTags": [
+      "funk",
+      "disco",
+      "indie pop"
+    ]
+  },
+  {
+    "id": "beck-bestfit-selects",
+    "name": "Beck · Playlists",
+    "provider": "Beck",
+    "curator": "Beck",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://www.thelineofbestfit.com/news/latest-news/beck-curates-spotify-playlist-featuring-bowie-wilco-laura-marling-more-140826",
+    "playlistTags": [
+      "indie",
+      "folk",
+      "rock"
+    ]
+  },
+  {
+    "id": "mrbongo-best-2025",
+    "name": "Mr Bongo · Playlists",
+    "provider": "Mr Bongo",
+    "curator": "Mr Bongo",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://www.mrbongo.com/blogs/news/mr-bongos-best-of-the-year-2025"
+  },
+  {
+    "id": "monolith-monthly-september",
+    "name": "Monolith Cocktail · Playlists",
+    "provider": "Monolith Cocktail",
+    "curator": "Monolith Cocktail",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://monolithcocktail.com/2026/09/29/the-end-of-the-month-playlist-for-september-2026/",
+    "playlistTrackFormat": "monolith"
+  },
+  {
+    "id": "nova-selecta-playlist",
+    "name": "Radio Nova · Playlists",
+    "provider": "Radio Nova",
+    "curator": "Radio Nova",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://www.nova.fr/news/playlist-nova-selecta-359589-05-12-2024/"
+  },
+  {
+    "id": "nova-novatunes-playlist",
+    "name": "Radio Nova · Playlists",
+    "provider": "Radio Nova",
+    "curator": "Radio Nova",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://www.nova.fr/musique/playlist-novatunes-269499-04-06-2024/"
+  },
+  {
+    "id": "nova-best-novatunes-playlist",
+    "name": "Radio Nova · Playlists",
+    "provider": "Radio Nova",
+    "curator": "Radio Nova",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-editorial-page",
+    "url": "https://www.nova.fr/musique/playlist-le-meilleur-des-novatunes-269490-04-06-2024/"
   }
 ]
