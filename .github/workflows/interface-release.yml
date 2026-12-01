@@ -17,6 +17,8 @@ on:
       - 'source/editorial/editions.json'
       - 'source/editorial/edition.mjs'
       - 'source/scripts/weekly-ranking.mjs'
+      - 'source/scripts/tracklist-affinity.mjs'
+      - 'source/scripts/automation-policy.mjs'
       - 'source/scripts/playlist-discovery.mjs'
       - 'source/scripts/private-cycle.mjs'
       - 'source/public/**'

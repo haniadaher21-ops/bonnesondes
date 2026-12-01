@@ -20,6 +20,9 @@ export interface Recommendation {
   editorialQuoteSource?: string;
   editorialQuoteUrl?: string;
   soundsLike?: { name: string; url: string }[];
+  listeningTracks?: { artist: string; title: string }[];
+  tracklistUrl?: string;
+  mixGenres?: string[];
   date?: string;
   minutes?: number;
   mixStyle?: 'rnb'|'soul'|'blues'|'pop'|'light-house'|'funk';

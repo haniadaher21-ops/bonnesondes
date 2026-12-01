@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {emptyTasteProfile} from '../editorial/taste-profile.mjs';
-import {buildArtistAffinity,mixTracklistAffinity} from '../scripts/tracklist-affinity.mjs';
+import {buildArtistAffinity,mixTracklistAffinity,publicMixTracklist} from '../scripts/tracklist-affinity.mjs';
 import {weeklyShortlist} from '../scripts/weekly-ranking.mjs';
 
 const now=new Date('2026-11-25T09:00:00Z');
@@ -61,4 +61,11 @@ test('a tracklist cannot override eligibility gates',()=>{
  const result=weeklyShortlist({candidates:[rejected],profile,earlier:[],catalog:[],startsOn:'2026-11-30',now});
  assert.equal(result.rankings.length,0);
  assert.equal(result.rejected.length,1);
+});
+
+test('publish only source-verified credits, no private scores and no unrelated tracklist',()=>{
+ const item=mix('test',[track('Artist A','Song A'),track('Artist B','Song B')]);
+ assert.deepEqual(publicMixTracklist(item,now),{listeningTracks:item.tracklist.tracks,tracklistUrl:item.url});
+ assert.deepEqual(publicMixTracklist({...item,tracklist:{...item.tracklist,sourceUrl:'https://example.com/other'}},now),{});
+ assert.deepEqual(publicMixTracklist(item,new Date('2027-01-10')),{}); 
 });
