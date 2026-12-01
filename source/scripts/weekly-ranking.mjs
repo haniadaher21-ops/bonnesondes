@@ -6,12 +6,14 @@ import { excludesJazz, excludesElectronicMix, editorialEndorsement, isFreshMusic
 
 import {makeWeightedAffinity, weightedAffinity} from './weighted-affinity.mjs';
 import {editorialWorkScore} from './editorial-work-score.mjs';
+import {verifiedPlaylistArtists,playlistWorkScore} from './playlist-discovery.mjs';
 
 // Never treat a curator, channel or DJ as a recording artist.
 export function candidateArtistCredits(item,now){
   if(['Album','Live session'].includes(item.format))return [item.creator,...(item.artistCredits??[])].filter(x=>typeof x==='string'&&x.trim());
   if(item.format==='Radio show')return verifiedTracklistArtists(item,now);
-  return []; // no verified playlist track evidence yet
+  if(item.format==='Playlist')return verifiedPlaylistArtists(item,now);
+  return [];
 }
 const DAY = 86400000;
 const addDays = (date, days) => new Date(Date.parse(date) + days * DAY).toISOString().slice(0, 10);
@@ -188,7 +190,7 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
       if(weightedWeight===1&&item.format==='Live session'&&(!isoDate(item.date)||item.date<addDays(today,-90))){
         rejected.push({id:item.id,title:item.title,format:item.format,url:item.url,reason:'Performance hors fenêtre des 90 jours'});continue;
       }
-      const match=weightedAffinity(candidateArtistCredits(item,now),weightedIndex,artistMetadata,{tracklist:item.format==='Radio show'});
+      const match=weightedAffinity(candidateArtistCredits(item,now),weightedIndex,artistMetadata,{tracklist:['Radio show','Playlist'].includes(item.format)});
       if(match.excluded){
         rejected.push({id:item.id,title:item.title,format:item.format,url:item.url,reason:'Exclusion du profil privé'});
         continue;
@@ -209,6 +211,19 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
         }
         const workPoints=row.editorialWork.points+adjustment;
         row.score=Math.round((row.score*(1-weightedWeight)+workPoints*weightedWeight)*100)/100;
+      }
+      if(item.format==='Playlist'&&weightedProfile.style_preferences?.length){
+        row.playlistWork=playlistWorkScore(item,{styles:weightedProfile.style_preferences,affinity:match,index:weightedIndex,metadata:artistMetadata,now});
+        if(row.playlistWork.jazz){
+          rejected.push({id:item.id,title:item.title,format:item.format,url:item.url,reason:'Style exclu'});continue;
+        }
+        const reaction=profile.signals.items.find(entry=>entry.id===item.id)?.reaction;
+        if(reaction==='Not for me'){
+          rejected.push({id:item.id,title:item.title,format:item.format,url:item.url,reason:'Préférence négative explicite'});continue;
+        }
+        // Keep a small fallback for editorial sources without enough content
+        // evidence; they cannot outrank a genuinely taste-supported playlist.
+        row.score=Math.round((row.playlistWork.points+Number(row.playlistWork.tasteSupported)*40+Math.min(5,row.score/20))*100)/100;
       }
       // Do not write private scores or artist matches into item/reason/publicReason.
     }
@@ -248,7 +263,7 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
       // Rotate playlist curators between editions whenever a verified alternative exists.
       const previousCurators = new Set((earlier.at(-1)?.playlists ?? []).map(item=>normalized(item.creator)).filter(Boolean));
       const repeatedCurator = entry => group.name==='playlists' && previousCurators.has(normalized(entry.item.creator)) ? 1 : 0;
-      remaining.sort((a,b)=>repeatedCurator(a)-repeatedCurator(b)||adjusted(b)-adjusted(a));
+      remaining.sort((a,b)=>group.name==='playlists'&&weightedIndex ? Number(Boolean(b.playlistWork?.tasteSupported))-Number(Boolean(a.playlistWork?.tasteSupported))|| (adjusted(b)-2*repeatedCurator(b))-(adjusted(a)-2*repeatedCurator(a)) : repeatedCurator(a)-repeatedCurator(b)||adjusted(b)-adjusted(a));
       const entry = remaining[0];
       if (!entry) break;
       const { item } = entry;
