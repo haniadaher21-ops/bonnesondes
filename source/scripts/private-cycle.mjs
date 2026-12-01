@@ -12,6 +12,7 @@ import { collectAlbumCatalogues, readPublicPage } from './album-catalogues.mjs';
 import {enrichRadioTracklists} from './mix-tracklists.mjs';
 import { collectYouTubeMixes } from './youtube-mixes.mjs';
 import {collectRecentLives} from './recent-lives.mjs';
+import { enrichAlbumSoundsLike } from './album-sounds-like.mjs';
 import { enrichAlbumReviews } from './album-review-quotes.mjs';
 import { collectEditorialEndorsements } from './editorial-endorsements.mjs';
 import { collectMusicPress, matchMusicPress } from './music-press.mjs';
@@ -308,6 +309,7 @@ export async function privateCycle({mode = 'observe', env = process.env, now = n
   }
   const draft = publicEdition(report,earlier,legacyItems);
   await enrichAlbumReviews(draft.albums,{fetcher});
+  enrichAlbumSoundsLike(draft.albums,artistCache,now);
   if(approvedRelease){
     const actual=editionItems(draft).map(item=>item.id);
     if(actual.length!==approvedRelease.ids.length||approvedRelease.ids.some(id=>!actual.includes(id)))throw new Error('Sélection validée non reproduite.');
