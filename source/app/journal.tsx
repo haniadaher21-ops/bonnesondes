@@ -823,8 +823,8 @@ export default function Journal() {
         {(selected.date || selected.minutes) && <p className="metadata">{[selected.date && dateLabel(selected.date), selected.minutes && displayMinutes(selected.minutes)].filter(Boolean).join(' · ')}</p>}
         {selected.note && <p>{selected.note}</p>}
         {selected.format === 'Album' ? (selected.editorialQuote || selected.editorialUrl) && <div className="why">
-          {selected.editorialQuote && <><p className="eyebrow">CE QU’EN DIT LA PRESSE</p><p>« {selected.editorialQuote} »</p>{selected.editorialSource && <p className="metadata">— {selected.editorialSource}</p>}</>}
-          {selected.editorialUrl && <a className="text-link" href={selected.editorialUrl} target="_blank" rel="noopener noreferrer">En savoir plus sur {selected.editorialSource || 'le média'} <ArrowUpRight size={15} /></a>}
+          {selected.editorialQuote && <><p className="eyebrow">CE QU’EN DIT LA PRESSE</p><p>« {selected.editorialQuote} »</p>{(selected.editorialQuoteSource || selected.editorialSource) && <p className="metadata">— {selected.editorialQuoteSource || selected.editorialSource}</p>}</>}
+          {(selected.editorialQuoteUrl || selected.editorialUrl) && <a className="text-link" href={selected.editorialQuoteUrl || selected.editorialUrl} target="_blank" rel="noopener noreferrer">En savoir plus sur {selected.editorialQuoteSource || selected.editorialSource || 'le média'} <ArrowUpRight size={15} /></a>}
         </div> : selected.reason && <div className="why"><p className="eyebrow">POURQUOI ON L’A CHOISI</p><p>{selected.reason}</p></div>}
         {selected.audio
           ? <button className="primary" type="button" onClick={() => startMix(selected)}><Play size={15} fill="currentColor" /> Écouter ici</button>
