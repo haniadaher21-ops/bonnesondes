@@ -826,6 +826,10 @@ export default function Journal() {
           {selected.editorialQuote && <><p className="eyebrow">CE QU’EN DIT LA PRESSE</p><p>« {selected.editorialQuote} »</p>{(selected.editorialQuoteSource || selected.editorialSource) && <p className="metadata">— {selected.editorialQuoteSource || selected.editorialSource}</p>}</>}
           {(selected.editorialQuoteUrl || selected.editorialUrl) && <a className="text-link" href={selected.editorialQuoteUrl || selected.editorialUrl} target="_blank" rel="noopener noreferrer">En savoir plus sur {selected.editorialQuoteSource || selected.editorialSource || 'le média'} <ArrowUpRight size={15} /></a>}
         </div> : selected.reason && <div className="why"><p className="eyebrow">POURQUOI ON L’A CHOISI</p><p>{selected.reason}</p></div>}
+        {selected.format === 'Album' && Array.isArray(selected.soundsLike) && selected.soundsLike.length > 0 && <div className="sounds-like">
+          <p className="eyebrow">SOUNDS LIKE</p>
+          <div className="sounds-like-artists">{selected.soundsLike.map(artist => <a key={artist.name} href={'https://open.spotify.com/search/' + encodeURIComponent(artist.name)} target="_blank" rel="noopener noreferrer" title={'Rechercher ' + artist.name + ' sur Spotify'}>{artist.name}<ArrowUpRight size={12}/></a>)}</div>
+        </div>}
         {selected.audio
           ? <button className="primary" type="button" onClick={() => startMix(selected)}><Play size={15} fill="currentColor" /> Écouter ici</button>
           : selected.embed?.provider === 'youtube'
