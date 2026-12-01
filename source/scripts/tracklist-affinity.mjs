@@ -35,6 +35,13 @@ function validEvidence(item,now){
     &&url.pathname==='/watch'&&/^[\w-]{11}$/.test(url.searchParams.get('v')??'')&&canonicalUrl(url.href)===canonicalUrl(proof.href);
   return false;
 }
+// Publish only source-verified credits, never affinity scores or private data.
+export function publicMixTracklist(item,now){
+  if(!validEvidence(item,now))return {};
+  const tracks=normalizeTracks(item.tracklist.tracks).filter(row=>!/^non identifi[eé]$/i.test(row.artist));
+  if(tracks.length<2)return {};
+  return {listeningTracks:tracks,tracklistUrl:item.tracklist.method==='nts-api'?item.url:item.tracklist.sourceUrl};
+}
 // Share the exact same verification gate with the weighted engine.
 export function verifiedTracklistArtists(item,now){
   if(!validEvidence(item,now))return [];
