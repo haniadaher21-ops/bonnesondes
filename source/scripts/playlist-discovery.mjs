@@ -8,7 +8,7 @@ import {albumStyleFit} from './editorial-work-score.mjs';
 const DAY=86400000;
 const clean=s=>String(s??'').replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&quot;|&#34;/g,'"').replace(/&#39;|&apos;|&#8217;/g,"'").replace(/&nbsp;|&#160;/g,' ').replace(/\s+/g,' ').trim();
 const key=s=>String(s??'').normalize('NFKC').toLowerCase().trim().replace(/\s+/g,' ');
-const bad=/\b(?:jazz|bebop|techno|hardstyle|dubstep|edm|trance|viral hits|top charts|sleep sounds|white noise)\b/i;
+const bad=/\b(?:jazz|bebop|techno|hardstyle|dubstep|edm|trance|viral hits|top charts|sleep sounds|sleep with|meditation|white noise)\b/i;
 const attr=/(?:^|\s)(?:href|src|data-src)\s*=\s*["']([^"']+)["']/gi;
 export function publisherPlaylistLinks(html){
   return [...new Set([...String(html).matchAll(attr)].flatMap(m=>{
@@ -108,7 +108,8 @@ export function publisherPageCandidates(html,page,source,now){
   const evidence=tracks.length>=5?{status:'available',method:'publisher-article',sourceUrl:page,playlistId:item.embed.id,publishedOn:date,checkedAt:now.toISOString(),tracks}:null;
   const tags=[...new Set([...musicalTags(source.playlistTags),...explicitGenre(html,source)])];
   const artistSample=source.playlistGenreFormat==='indiemono'?indiemonoEvidence(html):[];
-  return [{...item,playlistTracklist:evidence,tags,playlistEditorial:true,playlistEditorialKind:source.playlistEditorialKind??'editorial',
+  const kind=source.playlistEditorialKind??(/(?:le-meilleur-des-novatunes|playlist-novatunes)-/i.test(page)&&source.provider==='Radio Nova'?'radio-retrospective':'editorial');
+  return [{...item,playlistTracklist:evidence,tags,playlistEditorial:true,playlistEditorialKind:kind,
     playlistArtistSample:artistSample.length>=5?{method:'publisher-artist-list',sourceUrl:page,playlistId:item.embed.id,checkedAt:now.toISOString(),artists:artistSample}:null}];
 }
 export function verifiedPlaylistArtists(item,now){
@@ -141,7 +142,7 @@ export function playlistWorkScore(item,{styles=[],affinity,index,metadata=new Ma
   const novelty=sampleConfidence*clamp(newFraction+(affinity?.discoveries??0)/Math.max(1,names.length));
   // Evaluate the intent behind the selection independently of data coverage.
   // Source kinds are configured from verified editorial formats, not popularity.
-  const generic=/\b(?:best (?:new )?(?:r&b|rnb|indie|pop|songs)|new (?:music|indie|alternative)|weekly|monthly|staff picks|bedroom pop|groovy vibes|retro music now|chill vibes|202[0-9] edition)\b/i.test(item.title??'');
+  const generic=/\b(?:top\s+\d+|best (?:new )?(?:r&b|rnb|indie|pop|songs)|new (?:music|indie|alternative)|weekly|monthly|staff picks|bedroom pop|groovy vibes|retro music now|chill vibes|202[0-9] edition)\b/i.test(item.title??'');
   const kind=item.playlistEditorialKind;
   const distinctive=['artist-selection','personal-portrait','historical-theme','radio-retrospective','record-collector'].includes(kind);
   const quality=item.playlistEditorial===true
@@ -149,7 +150,7 @@ export function playlistWorkScore(item,{styles=[],affinity,index,metadata=new Ma
     :(typeof item.creator==='string'&&item.creator.trim()?0.30:0);
   // A personal portrait or artist selection is a legitimate editorial discovery
   // even without credits; mark it as exploratory, never as proven musical fit.
-  const exploratory=distinctive&&!generic&&item.playlistEditorial===true&&!names.length&&!tagFit;
+  const exploratory=['artist-selection','personal-portrait','radio-retrospective','record-collector'].includes(kind)&&!generic&&item.playlistEditorial===true&&!names.length&&!tagFit;
 
   const age=(+now-Date.parse(item.playlistTracklist?.publishedOn))/DAY;
   const freshness=names.length?clamp(1-age/7):0;
