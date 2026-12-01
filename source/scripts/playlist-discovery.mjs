@@ -86,7 +86,16 @@ function explicitGenre(html,source){
   return match?musicalTags(match[1].split(/[,/]/)): [];
 }
 export function publisherPageCandidates(html,page,source,now){
-  const urls=publisherPlaylistLinks(articleContent(html));
+  let urls=publisherPlaylistLinks(articleContent(html));
+  if(source.playlistGenreFormat==='indiemono'){
+    // The archive link in the introductory description is not the selected
+    // playlist. Use the explicitly labelled listening link where unique.
+    const area=String(html);
+    const matches=[...area.matchAll(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)]
+      .filter(m=>/^spotify$/i.test(clean(m[2])));
+    const primary=[...new Set(matches.flatMap(m=>publisherPlaylistLinks('<a href="'+m[1]+'">Spotify</a>')))];
+    if(primary.length===1)urls=primary;
+  }
   // One playlist per editorial article: no accidental attribution of a track
   // list to the wrong embed. Multi-playlist directories are leads, not proof.
   if(urls.length!==1)return [];
