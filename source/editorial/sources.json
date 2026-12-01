@@ -830,5 +830,21 @@
       "pop",
       "dance pop"
     ]
+  },
+  {
+    "id": "solange-selects-direct",
+    "name": "Solange · The FADER",
+    "provider": "Solange",
+    "curator": "Solange",
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "spotify-playlist",
+    "url": "https://open.spotify.com/playlist/71gfil2enu4RrK8l7H7Vij",
+    "provenance": "https://www.thefader.com/2013/11/14/solange-selects-hear-the-first-in-a-new-series-of-spotify-playlists",
+    "playlistEditorialKind": "artist-selection",
+    "playlistTags": [
+      "alternative r&b",
+      "rnb"
+    ]
   }
 ]
