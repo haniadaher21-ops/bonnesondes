@@ -1,4 +1,4 @@
 :HL["/bonnesondes/_next/static/chunks/0fsycu7h9vabh.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"ZACEYZa3fqUL-28PKmzWH","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"0nK9m7mOijHj83pI_86h6","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
