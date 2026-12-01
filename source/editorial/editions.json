@@ -383,7 +383,84 @@
         "date": "2026-11-25",
         "mixKind": "dj-set",
         "sourceId": "nts-diana-ratsamee",
-        "reason": "DJ set musical diffusé le 2026-11-25 sur NTS."
+        "reason": "DJ set musical diffusé le 2026-11-25 sur NTS.",
+        "listeningTracks": [
+          {
+            "title": "Mekong",
+            "artist": "Claude Larson"
+          },
+          {
+            "title": "Wan Mai",
+            "artist": "Wathuchai"
+          },
+          {
+            "title": "Sung Bang Fai",
+            "artist": "Apichat Pakwan, อภิชาติ ปากหวาน"
+          },
+          {
+            "title": "I Will Marry You",
+            "artist": "Ros Srey Sothea"
+          },
+          {
+            "title": "Kenangan Asmara",
+            "artist": "Grace Simon"
+          },
+          {
+            "title": "Cong Cong Balicong",
+            "artist": "Benyamin S"
+          },
+          {
+            "title": "Teluk Bayur",
+            "artist": "Dina Mariana, Sandra Dewi"
+          },
+          {
+            "title": "โหนรถเมล์ (Hon Rot Me)",
+            "artist": "วงอาเธอร์"
+          },
+          {
+            "title": "Pu Yai Lee (Chief Lee)",
+            "artist": "Louis Kennedy"
+          },
+          {
+            "title": "Mao (Drunk)",
+            "artist": "Don Sornrabiab"
+          },
+          {
+            "title": "Kuingin Dekatmu",
+            "artist": "Marini And The Steps"
+          },
+          {
+            "title": "Gumising Ka, Magbago Ka",
+            "artist": "Black Opinion"
+          },
+          {
+            "title": "Khun Paw Yann",
+            "artist": "Sequence 3"
+          },
+          {
+            "title": "That Shocking Shaking Day",
+            "artist": "Ivo's Group"
+          },
+          {
+            "title": "Sapunjere Perat Simpaj",
+            "artist": "Yanti Bersuadara"
+          },
+          {
+            "title": "Phu Thai JP",
+            "artist": "Khun Narin"
+          },
+          {
+            "title": "The Gulf Of Knowledge",
+            "artist": "Tam Phong"
+          }
+        ],
+        "tracklistUrl": "https://www.nts.live/shows/diana-ratsamee/episodes/diana-ratsamee-25th-november-2026",
+        "mixGenres": [
+          "Rock psychédélique",
+          "Molam",
+          "Funk"
+        ],
+        "note": "Une traversée des sonorités d’Asie du Sud-Est, entre molam, funk et rock psychédélique."
       },
       {
         "id": "youtube-nXI5XEAxEiE",
@@ -410,7 +487,112 @@
         "curatorEstablished": false,
         "mixStyle": "rnb",
         "mixStyleVerified": true,
-        "reason": "Mix R&B mis en ligne le 2026-05-11 sur YouTube ; 370 207 vues vérifiées."
+        "reason": "Mix R&B mis en ligne le 2026-05-11 sur YouTube ; 370 207 vues vérifiées.",
+        "listeningTracks": [
+          {
+            "title": "I Want You Around",
+            "artist": "Snoh Aalegra"
+          },
+          {
+            "title": "2AM",
+            "artist": "SZA"
+          },
+          {
+            "title": "Playing Tricks",
+            "artist": "thuy"
+          },
+          {
+            "title": "Forfeit",
+            "artist": "Kiana Ledé"
+          },
+          {
+            "title": "Is It A Crime",
+            "artist": "Mariah the Scientist, Kali Uchis"
+          },
+          {
+            "title": "Kiss It Better",
+            "artist": "Rihanna"
+          },
+          {
+            "title": "Stretch You Out (feat. A Boogie Wit da Hoodie)",
+            "artist": "Summer Walker"
+          },
+          {
+            "title": "all the girls",
+            "artist": "kwn"
+          },
+          {
+            "title": "Triggered (Freestyle)",
+            "artist": "Jhené Aiko"
+          },
+          {
+            "title": "Castle in the Sky",
+            "artist": "HALES"
+          },
+          {
+            "title": "Evergreen",
+            "artist": "Omar Apollo"
+          },
+          {
+            "title": "Breaking Point",
+            "artist": "Leon Thomas"
+          },
+          {
+            "title": "Let It Go",
+            "artist": "Summer Walker"
+          },
+          {
+            "title": "Can I",
+            "artist": "Kehlani"
+          },
+          {
+            "title": "All That Matters",
+            "artist": "Justin Bieber"
+          },
+          {
+            "title": "Honeymoon Avenue",
+            "artist": "Ariana Grande"
+          },
+          {
+            "title": "Love Language",
+            "artist": "SZA"
+          },
+          {
+            "title": "Ruined Me",
+            "artist": "Muni Long"
+          },
+          {
+            "title": "WHY",
+            "artist": "Sasha Keable"
+          },
+          {
+            "title": "Say So",
+            "artist": "PJ Morton & JoJo"
+          },
+          {
+            "title": "Frozen",
+            "artist": "Sabrina Claudio"
+          },
+          {
+            "title": "Sycamore Tree",
+            "artist": "Khamari"
+          },
+          {
+            "title": "Nights",
+            "artist": "Frank Ocean"
+          },
+          {
+            "title": "Higher",
+            "artist": "Madison Ryann Ward"
+          }
+        ],
+        "tracklistUrl": "https://www.youtube.com/watch?v=nXI5XEAxEiE",
+        "mixGenres": [
+          "R&B",
+          "Neo soul",
+          "Soul"
+        ],
+        "note": "Un mix de R&B et de neo soul, avec Snoh Aalegra, SZA, Rihanna et Frank Ocean."
       },
       {
         "id": "fip-tape:/fip/podcasts/fip-tape/la-mixtape-de-leonard-cohen-2737170",
@@ -422,7 +604,159 @@
         "date": "2026-11-04",
         "mixKind": "editorial-mixtape",
         "sourceId": "fip-tape",
-        "reason": "Voyage musical thématique publié le 2026-11-04 par FIP."
+        "reason": "Voyage musical thématique publié le 2026-11-04 par FIP.",
+        "listeningTracks": [
+          {
+            "title": "Suzanne",
+            "artist": "Aretha Franklin"
+          },
+          {
+            "title": "Bird on the wire",
+            "artist": "Bill Frisell"
+          },
+          {
+            "title": "So long, Marianne",
+            "artist": "Leonard Cohen"
+          },
+          {
+            "title": "Sisters of mercy",
+            "artist": "Judy Collins"
+          },
+          {
+            "title": "Anthem",
+            "artist": "Charles Lloyd & The Marvels"
+          },
+          {
+            "title": "I'll be your mirror",
+            "artist": "The Velvet Underground And Nico"
+          },
+          {
+            "title": "Take this longing",
+            "artist": "Leonard Cohen"
+          },
+          {
+            "title": "The gallery",
+            "artist": "Joni Mitchell"
+          },
+          {
+            "title": "Take this waltz",
+            "artist": "Helene Labarriere"
+          },
+          {
+            "title": "El silencio",
+            "artist": "Violeta Ferrer"
+          },
+          {
+            "title": "Sacerdotes (Priest)",
+            "artist": "ENRIQUE MORENTE"
+          },
+          {
+            "title": "Want to fly",
+            "artist": "Wendy Sutter"
+          },
+          {
+            "title": "I left a woman waiting",
+            "artist": "LEONARD COHEN"
+          },
+          {
+            "title": "Always",
+            "artist": "Patsy Cline"
+          },
+          {
+            "title": "Hey, that's no way to say goodbye",
+            "artist": "Roberta Flack"
+          },
+          {
+            "title": "Take these chains from my heart",
+            "artist": "Ray Charles"
+          },
+          {
+            "title": "Katmial",
+            "artist": "Garth Knox"
+          },
+          {
+            "title": "Az der rebbe zingt",
+            "artist": "Theodore Bikel"
+          },
+          {
+            "title": "Dance me to the end of love",
+            "artist": "Leonard Cohen"
+          },
+          {
+            "title": "The partisan",
+            "artist": "Leonard Cohen"
+          },
+          {
+            "title": "Famous blue raincoat",
+            "artist": "Milos Karadaglic"
+          },
+          {
+            "title": "Le chasseur de l'hotel",
+            "artist": "EDITH PIAF"
+          },
+          {
+            "title": "CHELSEA HOTEL",
+            "artist": "LANA DEL REY"
+          },
+          {
+            "title": "Ain't no cure for love",
+            "artist": "Jennifer Warnes"
+          },
+          {
+            "title": "Hallelujah",
+            "artist": "Kalle Kalima"
+          },
+          {
+            "title": "Hallelujah (Radio Edit Inédit)",
+            "artist": "Jeff Buckley"
+          },
+          {
+            "title": "Tangled up in blue",
+            "artist": "Bob Dylan"
+          },
+          {
+            "title": "Never on sunday",
+            "artist": "The Fantastic Strings Orchestra"
+          },
+          {
+            "title": "Alexandra leaving",
+            "artist": "Leonard Cohen"
+          },
+          {
+            "title": "Travelling Light",
+            "artist": "LEONARD COHEN"
+          },
+          {
+            "title": "Death of love",
+            "artist": "James Blake"
+          },
+          {
+            "title": "Field 4",
+            "artist": "Hovhanness Tarpinian"
+          },
+          {
+            "title": "AVALANCHE IV",
+            "artist": "JEAN LOUIS MURAT"
+          },
+          {
+            "title": "I'm your man",
+            "artist": "Nick Cave"
+          },
+          {
+            "title": "Vrindavana Sanchara",
+            "artist": "Alice Coltrane"
+          },
+          {
+            "title": "If it be your will",
+            "artist": "LEONARD COHEN"
+          },
+          {
+            "title": "Bird on a wire (live with orchestra)",
+            "artist": "Johnny Cash"
+          }
+        ],
+        "tracklistUrl": "https://www.radiofrance.fr/fip/podcasts/fip-tape/la-mixtape-de-leonard-cohen-2737170",
+        "note": "Un voyage dans le répertoire de Leonard Cohen, entre reprises, influences et échos musicaux : Aretha Franklin, Joni Mitchell, Roberta Flack ou Jeff Buckley."
       }
     ],
     "playlists": [
@@ -476,7 +810,8 @@
         "officialVideo": true,
         "videoSourceUrl": "https://www.youtube.com/watch?v=ASQTI0EpYow",
         "sourceId": "arte-concert",
-        "reason": "Performance publiée par une chaîne officielle, vidéo intégrable de 5339 secondes."
+        "reason": "Performance publiée par une chaîne officielle, vidéo intégrable de 5339 secondes.",
+        "note": "Concert enregistré à la Gaîté Lyrique à Paris, le 7 novembre 2026."
       },
       {
         "id": "youtube-73wCQRQb7v0",
@@ -496,7 +831,39 @@
         "officialVideo": true,
         "videoSourceUrl": "https://www.youtube.com/watch?v=73wCQRQb7v0",
         "sourceId": "npr-tiny-desk",
-        "reason": "Performance publiée par une chaîne officielle, vidéo intégrable de 1093 secondes."
+        "reason": "Performance publiée par une chaîne officielle, vidéo intégrable de 1093 secondes.",
+        "note": "Sept titres enchaînés dans un même groove, des morceaux de Sunshine aux titres de Volcano et For Ever.",
+        "listeningTracks": [
+          {
+            "artist": "Jungle",
+            "title": "Someday, Somewhere"
+          },
+          {
+            "artist": "Jungle",
+            "title": "Beat 54 (All Good Now)"
+          },
+          {
+            "artist": "Jungle",
+            "title": "Dominoes"
+          },
+          {
+            "artist": "Jungle",
+            "title": "The Wave"
+          },
+          {
+            "artist": "Jungle",
+            "title": "Keep Me Satisfied"
+          },
+          {
+            "artist": "Jungle",
+            "title": "Casio"
+          },
+          {
+            "artist": "Jungle",
+            "title": "Back on 74"
+          }
+        ],
+        "tracklistUrl": "https://www.youtube.com/watch?v=73wCQRQb7v0"
       },
       {
         "id": "youtube-fVKKri1HwjI",
@@ -516,7 +883,15 @@
         "officialVideo": true,
         "videoSourceUrl": "https://www.youtube.com/watch?v=fVKKri1HwjI",
         "sourceId": "bbc-live-lounge-vevo",
-        "reason": "Performance publiée par une chaîne officielle, vidéo intégrable de 230 secondes."
+        "reason": "Performance publiée par une chaîne officielle, vidéo intégrable de 230 secondes.",
+        "note": "Version live de « Covered in Mud », extrait de son album Mud, pour le Live Lounge de BBC Radio 1.",
+        "listeningTracks": [
+          {
+            "artist": "Remi Wolf",
+            "title": "Covered in Mud"
+          }
+        ],
+        "tracklistUrl": "https://www.youtube.com/watch?v=fVKKri1HwjI"
       }
     ],
     "coverImageId": "nice-day",
