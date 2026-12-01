@@ -1,0 +1,46 @@
+name: Playlist preview (public data only)
+on:
+  pull_request:
+    paths:
+      - 'source/scripts/playlist-discovery*'
+      - 'source/scripts/discovery.mjs'
+      - 'source/scripts/weekly-ranking.mjs'
+      - 'source/editorial/sources.json'
+      - '.github/workflows/playlist-preview.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - run: npm ci
+      - run: node --test scripts/playlist-discovery.test.mjs
+      - run: npm test
+      - name: Observe public playlist sources only
+        run: |
+          node --input-type=module <<'JS'
+          import {readFile,writeFile} from 'node:fs/promises';
+          import {discover} from './scripts/discovery.mjs';
+          import {verifiedPlaylistArtists} from './scripts/playlist-discovery.mjs';
+          const sources=JSON.parse(await readFile('./editorial/sources.json','utf8')).filter(x=>x.format==='Playlist');
+          const now=new Date();
+          const result=await discover({sources,now});
+          const candidates=result.candidates.map(item=>({...item,verifiedArtists:verifiedPlaylistArtists(item,now)}));
+          console.log(JSON.stringify({total:candidates.length,withTracks:candidates.filter(x=>x.verifiedArtists.length).length,sources:result.sources.map(({sourceId,status,count})=>({sourceId,status,count}))}));
+          await writeFile('playlist-preview.json',JSON.stringify({candidates,sources:result.sources},null,2));
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-playlist-preview
+          path: source/playlist-preview.json
+          retention-days: 3
