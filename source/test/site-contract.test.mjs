@@ -73,7 +73,7 @@ test('album covers and titles open Spotify, while curator citations remain secon
   assert.match(ui,/item\.format === 'Album' && item\.url\.startsWith\('https:\/\/open\.spotify\.com\/album\/'\)/);
   assert.match(ui,/className="album-cover-link"/);
   assert.match(ui,/Écouter sur Spotify/);
-  assert.match(ui,/Lire la recommandation/);
+  assert.match(ui,/En savoir plus sur/);
   assert.match(ui,/selected\.editorialUrl/);
   assert.doesNotMatch(ui,/\(selected\.format === 'Album' \|\| !selected\.embed \? 'Écouter sur '\)/);
 });

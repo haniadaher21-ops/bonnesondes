@@ -1,0 +1,38 @@
+name: Album review preview
+on:
+  pull_request:
+    paths:
+      - 'source/app/content.ts'
+      - 'source/app/journal.tsx'
+      - 'source/scripts/album-review-quotes*'
+      - 'source/scripts/private-cycle.mjs'
+      - 'source/editorial/editions.json'
+      - '.github/workflows/album-review-preview.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Check extraction against current public reviews
+        run: |
+          node --input-type=module <<'JS'
+          import {readFile} from 'node:fs/promises';
+          import {enrichAlbumReviews} from './scripts/album-review-quotes.mjs';
+          const albums=JSON.parse(await readFile('./editorial/editions.json','utf8')).at(-1).albums.map(({editorialQuote,...item})=>item);
+          await enrichAlbumReviews(albums);
+          console.log(JSON.stringify(albums.map(({title,editorialSource,editorialQuote})=>({title,editorialSource,hasQuote:Boolean(editorialQuote)}))));
+          JS

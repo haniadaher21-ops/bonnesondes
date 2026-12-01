@@ -289,7 +289,8 @@
         "editorialSource": "Bandcamp Daily",
         "editorialUrl": "https://daily.bandcamp.com/essential-releases/essential-releases-november-20-2026",
         "editorialClaim": "Essential Releases",
-        "reason": "Sélection « Essential Releases » de Bandcamp Daily, sortie originale vérifiée (2026-11-20)."
+        "reason": "Sélection « Essential Releases » de Bandcamp Daily, sortie originale vérifiée (2026-11-20).",
+        "editorialQuote": "one of the year’s most swoon-worthy debuts"
       },
       {
         "id": "spotify-5bKzQ05WOEEpPKx7f58NMx",
@@ -308,7 +309,10 @@
         "editorialSource": "Stereogum",
         "editorialUrl": "https://stereogum.com/2520760/album-of-the-week-stars-revenge-stars-revenge-ii/reviews/album-of-the-week",
         "editorialClaim": "Album of the Week",
-        "reason": "Sélection « Album of the Week » de Stereogum, sortie originale vérifiée (2026-11-27)."
+        "reason": "Sélection « Album of the Week » de Stereogum, sortie originale vérifiée (2026-11-27).",
+        "editorialQuote": "a liberated, playful record that wears its bruised, belligerent heart on its sleeve",
+        "editorialQuoteSource": "NME",
+        "editorialQuoteUrl": "https://www.nme.com/reviews/album/stars-revenge-stars-revenge-ii-review-3976985"
       },
       {
         "id": "spotify-4VPjkRkaJufOHPu5IDqEo1",
@@ -327,7 +331,10 @@
         "editorialSource": "Stereogum",
         "editorialUrl": "https://stereogum.com/2518002/album-of-the-week-danz-cm-the-interdimensional-extraterrestrial-time-travelers-society/reviews/album-of-the-week",
         "editorialClaim": "Album of the Week",
-        "reason": "Sélection « Album of the Week » de Stereogum, sortie originale vérifiée (2026-11-20)."
+        "reason": "Sélection « Album of the Week » de Stereogum, sortie originale vérifiée (2026-11-20).",
+        "editorialQuote": "un périple à la fois cosmique et ludique",
+        "editorialQuoteSource": "Les Oreilles Curieuses",
+        "editorialQuoteUrl": "https://lesoreillescurieuses.com/2026/11/22/danz-cm-the-interdimensional-extraterrestrial-time-travelers-society/"
       }
     ],
     "mixes": [

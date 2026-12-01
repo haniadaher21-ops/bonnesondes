@@ -16,6 +16,9 @@ export interface Recommendation {
   artwork?: string;
   editorialSource?: string;
   editorialUrl?: string;
+  editorialQuote?: string;
+  editorialQuoteSource?: string;
+  editorialQuoteUrl?: string;
   date?: string;
   minutes?: number;
   mixStyle?: 'rnb'|'soul'|'blues'|'pop'|'light-house'|'funk';
