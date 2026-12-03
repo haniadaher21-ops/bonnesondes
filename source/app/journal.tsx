@@ -457,6 +457,18 @@ export default function Journal() {
     setRadioOpen(true);
   };
 
+  const toggleRadioPlayback = () => {
+    const audio = radioAudioRef.current;
+    if (radioPlaying && audio) { audio.pause(); return; }
+    if (radioOpen && audio && audio.src && !audioError) {
+      void audio.play().catch(() => setAudioError(true));
+    } else tune(station);
+  };
+  const changeRadioVolume = (volume: number) => {
+    setRadioVolume(volume);
+    if (radioAudioRef.current) radioAudioRef.current.volume = volume;
+  };
+
   const saveButton = (item: Recommendation, className = 'icon-button', showTrackLabel = false) => {
     const saved = !!library.entries[item.id]?.saved;
     return <button type="button" className={className} onClick={() => save(item)}
@@ -571,19 +583,9 @@ export default function Journal() {
     <div className="on-air-player" aria-label="Lecteur radio horizontal">
       <div className="on-air-inner on-air-player-inner">
         <button className="on-air-play" type="button" aria-label={(radioPlaying ? 'Mettre en pause ' : 'Écouter ') + station.name}
-          onClick={() => {
-            const audio = radioAudioRef.current;
-            if (radioPlaying && audio) { audio.pause(); return; }
-            if (radioOpen && audio && audio.src && !audioError) {
-              void audio.play().catch(() => setAudioError(true));
-            } else tune(station);
-          }}>{radioPlaying ? 'Ⅱ' : '▶'} {station.name}</button>
+          onClick={toggleRadioPlayback}>{radioPlaying ? 'Ⅱ' : '▶'} {station.name}</button>
         <input type="range" min="0" max="1" step=".01" value={radioVolume}
-          aria-label="Volume de la radio" onChange={event => {
-            const volume = Number(event.target.value);
-            setRadioVolume(volume);
-            if (radioAudioRef.current) radioAudioRef.current.volume = volume;
-          }} />
+          aria-label="Volume de la radio" onChange={event => changeRadioVolume(Number(event.target.value))} />
         <div className="on-air-now">
           <span className="on-air-prefix">À L’ANTENNE | </span>
           {station.metadata ? <RadioTrack key={station.name} metadata={station.metadata} inline saveTrack={() => null} /> : <span>Informations indisponibles</span>}
@@ -853,11 +855,14 @@ export default function Journal() {
     <aside className={'radio-dock' + ((activeVideo || activeMix) ? ' radio-dock-with-video' : '')} aria-label="Lecteur radio">
       <div className="dock-expanded" hidden={!radioOpen}>
         {radioOpen && <>
-          <div className="flex gap-2 items-center justify-between"><strong>{station.name}</strong><button className="icon-button" onClick={stopRadio} aria-label="Fermer le lecteur radio"><X size={18} /></button></div>
-          <label className="filter">Station<select value={station.name} onChange={event => {
-            const next = stations.find(item => item.name === event.target.value);
-            if (next) tune(next);
-          }}>{stations.map(item => <option key={item.name}>{item.name}</option>)}</select></label>
+          <div className="dock-radio-header">
+            <span className="dock-live-label"><span className="on-air-square" aria-hidden="true" /> DIRECT</span>
+            <select className="dock-station-select" aria-label="Choisir une station" value={station.name} onChange={event => {
+              const next = stations.find(item => item.name === event.target.value);
+              if (next) tune(next);
+            }}>{stations.map(item => <option key={item.name}>{item.name}</option>)}</select>
+            <button type="button" className="dock-close" onClick={stopRadio} aria-label="Fermer le lecteur radio"><X size={18} /></button>
+          </div>
           {station.metadata && <RadioTrack key={station.name} metadata={station.metadata}
             saveTrack={track => saveButton(currentRadioTrack(track, station.name), 'text-link radio-save', true)} />}
         </>}
@@ -866,14 +871,23 @@ export default function Journal() {
           onVolumeChange={event => setRadioVolume(event.currentTarget.volume)}
           onError={() => { setRadioPlaying(false); setAudioError(true); }} />
         {radioOpen && <>
+          {station.stream && <div className="dock-custom-controls">
+            <button type="button" className="dock-play" onClick={toggleRadioPlayback}
+              aria-label={(radioPlaying ? 'Mettre en pause ' : 'Écouter ') + station.name}>
+              {radioPlaying ? <span className="dock-pause-symbol" aria-hidden="true" /> : <Play size={17} fill="currentColor" aria-hidden="true" />}
+            </button>
+            <label className="dock-volume"><span>VOLUME</span><input type="range" min="0" max="1" step=".01"
+              value={radioVolume} aria-label="Volume du lecteur radio" onChange={event => changeRadioVolume(Number(event.target.value))} /></label>
+            <span className="dock-stream-status">{radioPlaying ? 'EN DIRECT' : 'EN PAUSE'}</span>
+          </div>}
           {!station.stream && station.embed && <iframe className="radio-frame" title={station.name + ' en direct'} src={station.embed} allow="autoplay" />}
           {audioError && <p role="status">{isHlsStream(station.stream)
             ? 'Le direct FIP ne peut pas démarrer dans ce navigateur. Essaie Play ou ouvre le site de FIP.'
             : 'Le flux n’a pas démarré. Utilise Play dans le lecteur ou essaie le site de la station.'}</p>}
-          <SourceLink item={station}>Ouvrir le site de la radio</SourceLink>
+          <div className="dock-source"><SourceLink item={station}>Site de la radio</SourceLink></div>
         </>}
       </div>
-      {!radioOpen && <button className="dock-toggle" onClick={() => tune(station)}><Headphones size={18} /> Lecteur radio <Plus size={15} /></button>}
+      {!radioOpen && <button className="dock-toggle" onClick={() => tune(station)}><span className="on-air-square" aria-hidden="true" /> <span>LECTEUR RADIO</span><Headphones size={17} aria-hidden="true" /><Plus size={14} aria-hidden="true" /></button>}
     </aside>
 
     <dialog ref={modal} onClose={() => setSelected(null)} onClick={event => {

@@ -456,3 +456,38 @@ input[type=checkbox] { accent-color: var(--accent); }
   .on-air-play { font-size: 22px; }
 }
 @media (max-width: 480px) { .on-air-player-inner { grid-template-columns: auto 1fr; } .on-air-now { grid-column: 1/-1; border: 0; padding-left: 0; } .on-air-player input { max-width: 140px; } }
+
+/* Lecteur flottant : même palette et mêmes repères que Sur les ondes. */
+.radio-dock .dock-toggle { background: var(--accent); color: var(--paper); min-height: 36px; gap: 9px; padding: 8px 11px; font: 20px/1 var(--display); box-shadow: none; }
+.radio-dock .dock-toggle:hover { background: #812719; }
+.radio-dock .dock-toggle .on-air-square { width: 8px; height: 8px; }
+.radio-dock .dock-expanded { width: min(328px, calc(100vw - 36px)); min-width: 0; max-width: none; padding: 0; gap: 0; background: var(--paper); box-shadow: 0 4px 14px #17151218; }
+.dock-radio-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; background: var(--accent); color: var(--paper); }
+.dock-live-label { font: 500 10px/1 var(--mono); display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; }
+.dock-live-label .on-air-square { width: 7px; height: 7px; }
+.dock-station-select { width: 100%; min-width: 0; color: var(--paper); background: transparent; border: 0; padding: 0 2px; font: 24px/1 var(--display); cursor: pointer; }
+.dock-station-select option { background: var(--paper); color: var(--ink); font: 14px/1.5 var(--sans); }
+.dock-close { display: grid; place-items: center; min-width: 24px; min-height: 26px; }
+.dock-close:hover { opacity: .7; }
+.radio-dock .radio-track { padding: 13px 12px 11px; margin: 0; border-top: 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: minmax(0,1fr); gap: 7px; }
+.radio-dock .radio-track .eyebrow { font-size: 10px; margin: 0; letter-spacing: .09em; }
+.radio-dock .station-track-layout { align-items: center; gap: 11px; }
+.radio-dock .station-cover,.radio-dock .station-cover-placeholder { width: 64px; height: 64px; }
+.radio-dock .station-track-copy { overflow-wrap: anywhere; }
+.radio-dock .station-track-copy strong { font: 24px/1.05 var(--display); display: block; }
+.radio-dock .station-track-copy p { font: 12px/1.45 var(--sans); margin-top: 4px; }
+.radio-dock .radio-track > .radio-save,.radio-dock .radio-track > .radio-spotify-link { display: inline-flex; align-items: center; gap: 6px; justify-self: start; font: 500 12px/1.4 var(--sans); margin: 0; min-height: 22px; white-space: normal; text-align: left; }
+.radio-dock .radio-track > .radio-save { margin-top: 4px; }
+.radio-dock .radio-save svg { width: 15px; height: 15px; flex: none; }
+.radio-dock .radio-track > .text-link { font-size: 10px; font-weight: 400; }
+.radio-dock .dock-expanded > audio { display: none; }
+.dock-custom-controls { display: grid; grid-template-columns: 35px minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 12px; }
+.dock-play { background: var(--accent); color: var(--paper); width: 35px; height: 35px; display: grid; place-items: center; }
+.dock-play:hover { background: #812719; }
+.dock-pause-symbol { width: 12px; height: 15px; border-left: 4px solid currentColor; border-right: 4px solid currentColor; }
+.dock-volume { display: grid; gap: 3px; font: 500 9px/1 var(--mono); color: var(--muted); }
+.dock-volume input { width: 100%; accent-color: var(--accent); cursor: pointer; }
+.dock-stream-status { font: 500 9px/1 var(--mono); color: var(--muted); white-space: nowrap; }
+.dock-source { padding: 0 12px 12px; }
+.dock-source .text-link { font-size: 11px; font-weight: 500; }
+.radio-dock .dock-expanded > p[role="status"] { padding: 0 12px 10px; font-size: 11px; color: var(--accent); }
