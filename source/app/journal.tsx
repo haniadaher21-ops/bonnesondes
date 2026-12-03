@@ -204,7 +204,7 @@ export default function Journal() {
   const [activeVideo, setActiveVideo] = useState<Recommendation | null>(null);
   const [activeMix, setActiveMix] = useState<Recommendation | null>(null);
   const [videoExpanded, setVideoExpanded] = useState(false);
-  const [station, setStation] = useState(stations.find(item => item.name === 'Radio Nova') ?? stations[0]);
+  const [station, setStation] = useState(stations.find(item => item.name === 'FIP') ?? stations[0]);
   const [radioPlaying, setRadioPlaying] = useState(false);
   const [radioVolume, setRadioVolume] = useState(0.65);
   const [stationOrder, setStationOrder] = useState<string[]>(defaultStationNames);
