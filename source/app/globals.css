@@ -465,7 +465,12 @@ input[type=checkbox] { accent-color: var(--accent); }
 .dock-radio-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; background: var(--accent); color: var(--paper); }
 .dock-live-label { font: 500 10px/1 var(--mono); display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; }
 .dock-live-label .on-air-square { width: 7px; height: 7px; }
-.dock-station-select { width: 100%; min-width: 0; color: var(--paper); background: transparent; border: 0; padding: 0 2px; font: 500 14px/1.5 var(--sans); cursor: pointer; }
+.dock-station-picker { position: relative; display: inline-flex; align-items: center; justify-self: start; gap: 5px; max-width: 100%; min-width: 0; color: var(--paper); font: 500 14px/1.5 var(--sans); cursor: pointer; }
+.dock-station-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dock-station-chevron { flex: none; }
+.dock-station-picker:focus-within { outline: 2px solid currentColor; outline-offset: 3px; }
+.dock-station-picker:hover .dock-station-name { text-decoration: underline; text-underline-offset: 3px; }
+.dock-station-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; color: var(--ink); background: var(--paper); border: 0; font: 500 14px/1.5 var(--sans); cursor: pointer; }
 .dock-station-select option { background: var(--paper); color: var(--ink); font: 14px/1.5 var(--sans); }
 .dock-close { display: grid; place-items: center; min-width: 24px; min-height: 26px; }
 .dock-close:hover { opacity: .7; }

@@ -857,10 +857,14 @@ export default function Journal() {
         {radioOpen && <>
           <div className="dock-radio-header">
             <span className="dock-live-label"><span className="on-air-square" aria-hidden="true" /> DIRECT</span>
-            <select className="dock-station-select" aria-label="Choisir une station" value={station.name} onChange={event => {
-              const next = stations.find(item => item.name === event.target.value);
-              if (next) tune(next);
-            }}>{stations.map(item => <option key={item.name}>{item.name}</option>)}</select>
+            <div className="dock-station-picker">
+              <span className="dock-station-name" aria-hidden="true">{station.name}</span>
+              <svg className="dock-station-chevron" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <select className="dock-station-select" aria-label="Choisir une station" value={station.name} onChange={event => {
+                const next = stations.find(item => item.name === event.target.value);
+                if (next) tune(next);
+              }}>{stations.map(item => <option key={item.name}>{item.name}</option>)}</select>
+            </div>
             <button type="button" className="dock-close" onClick={stopRadio} aria-label="Fermer le lecteur radio"><X size={18} /></button>
           </div>
           {station.metadata && <RadioTrack key={station.name} metadata={station.metadata}
