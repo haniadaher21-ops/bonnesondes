@@ -425,3 +425,34 @@ input[type=checkbox] { accent-color: var(--accent); }
 .mix-tracks li a:hover { text-decoration: underline; }
 .mix-tracks summary { cursor: pointer; display: list-item; margin: 7px 0; }
 .mix-tracks > a { margin-top: 5px; }
+
+/* Bandeaux radio validés : aucune modification des rubriques éditoriales. */
+.on-air-banner { background: var(--accent); color: var(--paper); }
+.on-air-inner { width: min(1216px, calc(100% - 104px)); margin-inline: auto; display: flex; align-items: center; gap: 18px; min-height: 37px; }
+.on-air-label { display: inline-flex; gap: 7px; align-items: center; font: 23px/1 var(--display); white-space: nowrap; flex: none; }
+.on-air-square { width: 10px; height: 10px; background: currentColor; display: inline-block; flex: none; }
+.on-air-stations { display: flex; align-items: center; gap: 15px; border-left: 1px solid #efe6d388; padding-left: 17px; font: 12px/1.3 var(--mono); min-width: 0; overflow-x: auto; white-space: nowrap; }
+.on-air-stations button { flex: none; }
+.on-air-stations button:hover, .on-air-selected { text-decoration: underline; text-underline-offset: 3px; }
+.on-air-clock { margin-left: auto; white-space: nowrap; flex: none; font: 500 12px/1 var(--mono); font-variant-numeric: tabular-nums; }
+.on-air-player { background: var(--paper); border-bottom: 1px solid var(--line); }
+.on-air-player-inner { display: grid; grid-template-columns: auto minmax(60px,135px) minmax(0,1fr) auto; gap: 17px; min-height: 43px; padding-block: 8px; }
+.on-air-play { color: var(--accent); font: 24px/1 var(--display); white-space: nowrap; }
+.on-air-player input { width: 100%; accent-color: var(--accent); }
+.on-air-now { border-left: 1px solid var(--line); padding-left: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px/1.4 var(--mono); }
+.on-air-source { font-size: 11px; color: var(--accent); white-space: nowrap; }
+.on-air-source:hover { text-decoration: underline; }
+.on-air-error { width: min(1216px, calc(100% - 104px)); margin: 0 auto 6px; color: var(--accent); font-size: 12px; }
+@media (max-width: 960px) { .on-air-inner,.on-air-error { width: calc(100% - 56px); } }
+@media (max-width: 780px) {
+  .on-air-inner,.on-air-error { width: calc(100% - 36px); }
+  .on-air-banner .on-air-inner { gap: 8px 12px; flex-wrap: wrap; padding-block: 7px; }
+  .on-air-label { font-size: 21px; }
+  .on-air-clock { font-size: 11px; }
+  .on-air-stations { order: 3; flex-basis: 100%; border-left: 0; padding-left: 0; gap: 12px; font-size: 11px; }
+  .on-air-player-inner { gap: 8px; grid-template-columns: auto minmax(55px,100px) minmax(0,1fr); }
+  .on-air-player .on-air-source { display: none; }
+  .on-air-now { padding-left: 8px; font-size: 10px; }
+  .on-air-play { font-size: 22px; }
+}
+@media (max-width: 480px) { .on-air-player-inner { grid-template-columns: auto 1fr; } .on-air-now { grid-column: 1/-1; border: 0; padding-left: 0; } .on-air-player input { max-width: 140px; } }

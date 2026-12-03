@@ -76,8 +76,8 @@ function BroadcastArtwork({ artwork, title, isNts, onFailure }: {
     width={88} height={88} loading="lazy" referrerPolicy="no-referrer" onError={() => { setFailed(true); onFailure?.(); }} />;
 }
 
-export default function RadioTrack({ metadata, saveTrack, compact = false }: {
-  metadata?: RadioMetadata; saveTrack: (track: OnAir) => ReactNode; compact?: boolean;
+export default function RadioTrack({ metadata, saveTrack, compact = false, inline = false }: {
+  metadata?: RadioMetadata; saveTrack: (track: OnAir) => ReactNode; compact?: boolean; inline?: boolean;
 }) {
   const [track, setTrack] = useState<OnAir | null>(null);
   const [loading, setLoading] = useState(true);
@@ -163,13 +163,19 @@ export default function RadioTrack({ metadata, saveTrack, compact = false }: {
   // A new image is only searched for if Nova has no usable official cover,
   // or if the official image fails to load in the browser.
   useEffect(() => {
-    if ((!isNova && !isCampusSource) || !track?.artist || directArtwork || catalogueArtwork?.key === artKey) return;
+    if (inline || (!isNova && !isCampusSource) || !track?.artist || directArtwork || catalogueArtwork?.key === artKey) return;
     let mounted = true;
     void findNovaCatalogueArtwork(track.artist, track.title).then(result => {
       if (mounted) setCatalogueArtwork({ key: artKey, result });
     });
     return () => { mounted = false; };
-  }, [isNova, isCampusSource, track?.artist, track?.title, directArtwork, artKey, catalogueArtwork?.key]);
+  }, [inline, isNova, isCampusSource, track?.artist, track?.title, directArtwork, artKey, catalogueArtwork?.key]);
+
+  if (inline) {
+    const title = track ? [isShow ? '' : track.artist, track.title].filter(Boolean).join(' · ') : '';
+    const display = track ? title + (track.kind === 'scheduled-show' ? ' (selon la grille)' : isNova || track.kind === 'last-confirmed' ? ' (dernier titre identifié)' : '') : loading ? 'Chargement…' : 'Informations momentanément indisponibles';
+    return <span className="on-air-track" title={display}>{display}</span>;
+  }
 
   const markArtworkFailed = () => {
     if (!displayedArtwork) return;

@@ -26,6 +26,22 @@ const radioMoodGroups = [
   { title: 'Radios anglaises', names: ['Worldwide FM', 'NTS 1', 'NTS 2'] },
 ];
 const featuredStationNames = radioMoodGroups.flatMap(group => group.names);
+const topRadioNames = ['FIP', 'Radio Nova', 'NTS 1', 'Worldwide FM', 'Radio La Belle Aventure'];
+function ParisClock() {
+  const [stamp, setStamp] = useState('');
+  useEffect(() => {
+    const update = () => {
+      const now = new Date();
+      const date = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric' }).format(now);
+      const time = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(now);
+      setStamp(date + ' · ' + time);
+    };
+    update();
+    const timer = setInterval(update, 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <time className="on-air-clock" aria-label="Date et heure de Paris">{stamp || '--/--/---- · --:--:--'}</time>;
+}
 const defaultStationNames = [...featuredStationNames, ...stations.map(item => item.name).filter(name => !featuredStationNames.includes(name))];
 // Keep the previous campus/thematic order while applying the requested order of
 // the two featured groups once. Subsequent changes remain browser-local.
@@ -188,7 +204,9 @@ export default function Journal() {
   const [activeVideo, setActiveVideo] = useState<Recommendation | null>(null);
   const [activeMix, setActiveMix] = useState<Recommendation | null>(null);
   const [videoExpanded, setVideoExpanded] = useState(false);
-  const [station, setStation] = useState(stations[0]);
+  const [station, setStation] = useState(stations.find(item => item.name === 'Radio Nova') ?? stations[0]);
+  const [radioPlaying, setRadioPlaying] = useState(false);
+  const [radioVolume, setRadioVolume] = useState(0.65);
   const [stationOrder, setStationOrder] = useState<string[]>(defaultStationNames);
   const [stationOrderReady, setStationOrderReady] = useState(false);
   const draggingStation = useRef<string | null>(null);
@@ -328,6 +346,10 @@ export default function Journal() {
     setPlaylistError('');
     setCurator(''); setGenre(''); setSeason(''); setShelfMood('');
   };
+
+  useEffect(() => {
+    if (radioAudioRef.current) radioAudioRef.current.volume = 0.65;
+  }, []);
 
   // Preload the HLS engine when entering Radios so a click normally starts
   // the FIP stream without waiting for an external script.
@@ -530,6 +552,46 @@ export default function Journal() {
 
   return <>
     <a className="skip-link" href="#main-content">Aller au contenu</a>
+    <div className="on-air-banner">
+      <div className="on-air-inner">
+        <strong className="on-air-label"><span aria-hidden="true" className="on-air-square" /> SUR LES ONDES</strong>
+        <div className="on-air-stations" aria-label="Radios en direct">
+          {topRadioNames.map(name => {
+            const item = stations.find(candidate => candidate.name === name);
+            return item && <button type="button" key={name} onClick={() => tune(item)}
+              aria-pressed={station.name === name && radioOpen}
+              className={station.name === name ? 'on-air-selected' : undefined}>
+              {name === 'Radio La Belle Aventure' ? 'La Belle Aventure' : name}
+            </button>;
+          })}
+        </div>
+        <ParisClock />
+      </div>
+    </div>
+    <div className="on-air-player" aria-label="Lecteur radio horizontal">
+      <div className="on-air-inner on-air-player-inner">
+        <button className="on-air-play" type="button" aria-label={(radioPlaying ? 'Mettre en pause ' : 'Écouter ') + station.name}
+          onClick={() => {
+            const audio = radioAudioRef.current;
+            if (radioPlaying && audio) { audio.pause(); return; }
+            if (radioOpen && audio && audio.src && !audioError) {
+              void audio.play().catch(() => setAudioError(true));
+            } else tune(station);
+          }}>{radioPlaying ? 'Ⅱ' : '▶'} {station.name}</button>
+        <input type="range" min="0" max="1" step=".01" value={radioVolume}
+          aria-label="Volume de la radio" onChange={event => {
+            const volume = Number(event.target.value);
+            setRadioVolume(volume);
+            if (radioAudioRef.current) radioAudioRef.current.volume = volume;
+          }} />
+        <div className="on-air-now">
+          <span className="on-air-prefix">À L’ANTENNE | </span>
+          {station.metadata ? <RadioTrack key={station.name} metadata={station.metadata} inline saveTrack={() => null} /> : <span>Informations indisponibles</span>}
+        </div>
+        <a className="on-air-source" href={station.url} target="_blank" rel="noopener noreferrer">SITE DE LA RADIO ↗</a>
+      </div>
+      {audioError && <p className="on-air-error" role="status">Lecture indisponible ici. Réessaie ou ouvre le site de la radio.</p>}
+    </div>
     <header className="masthead">
       <div className="shell nav-inner">
         <a className="brand" href="#rotation" aria-label="Accueil Bonnes Ondes"><img className="brand-mark" src={(process.env.NEXT_PUBLIC_BASE_PATH ?? '') + '/bonnes-ondes-mark.svg'} alt="" width="33" height="33" />Bonnes Ondes<span className="brand-dot">.</span></a>
@@ -800,7 +862,9 @@ export default function Journal() {
             saveTrack={track => saveButton(currentRadioTrack(track, station.name), 'text-link radio-save', true)} />}
         </>}
         <audio ref={radioAudioRef} controls preload="none" hidden={!radioOpen || !station.stream}
-          onError={() => setAudioError(true)} />
+          onPlay={() => setRadioPlaying(true)} onPause={() => setRadioPlaying(false)} onEnded={() => setRadioPlaying(false)}
+          onVolumeChange={event => setRadioVolume(event.currentTarget.volume)}
+          onError={() => { setRadioPlaying(false); setAudioError(true); }} />
         {radioOpen && <>
           {!station.stream && station.embed && <iframe className="radio-frame" title={station.name + ' en direct'} src={station.embed} allow="autoplay" />}
           {audioError && <p role="status">{isHlsStream(station.stream)
