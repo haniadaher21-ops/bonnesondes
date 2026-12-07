@@ -30,10 +30,45 @@ import { editionForCycle, publicationDecision, publicEdition, rollCandidates } f
 
 const root = fileURLToPath(new URL('../',import.meta.url));
 
-export async function privateCycle({mode = 'observe', env = process.env, now = new Date(), fetcher = fetch, providerWait, approvedRelease} = {}) {
+// Only fixed technical categories and aggregate quota deficits may leave the private runner.
+// Never log provider error messages, candidate names, URLs, scores or profile revisions here.
+export async function privateCycle(options = {}) {
+  const env = options.env ?? process.env;
+  const mode = options.mode ?? 'observe';
+  const diagnostics = env.GITHUB_ACTIONS === 'true' && mode !== 'collect';
+  let stage = 'initialization';
+  const mark = value => { stage = value; };
+  const emit = value => { if (diagnostics) process.stdout.write('Draft diagnostic: '+JSON.stringify(value)+'\n'); };
+  try {
+    const result = await runPrivateCycle(options, mark);
+    const reasons = new Map([
+      ['Profil pondéré indisponible','weighted-profile-unavailable'],
+      ['Classement pondéré indisponible','weighted-ranking-unavailable'],
+      ['Quotas insuffisants','quota-or-schema'],
+      ['Source critique indisponible','critical-source-unavailable'],
+      ['Lien sélectionné inaccessible','listening-link-unavailable'],
+      ['Échec du build','build-failed'],
+      ['Preuves ou quotas insuffisants','evidence-or-quota'],
+      ['Hors du cycle dimanche 18 h – lundi','outside-release-window'],
+      ['Deux observations complètes sont requises','observation-gate'],
+      ['Deux semaines de brouillons planifiés réussis sont requises','weekly-gate']
+    ]);
+    const allowed = ['albums','nts','nova','youtube','fip','playlists','live'];
+    const gaps = Object.fromEntries(allowed.filter(key=>Number.isSafeInteger(result.gaps?.[key]) && result.gaps[key]>=0).map(key=>[key,result.gaps[key]]));
+    const status = ['blocked','observe','ready','noop','collected'].includes(result.status)?result.status:'other';
+    emit({stage,status,reason:reasons.get(result.reason)??(status==='blocked'?'other-block':'none'),gaps});
+    return result;
+  } catch (error) {
+    emit({stage,status:'exception'});
+    throw error;
+  }
+}
+
+async function runPrivateCycle({mode = 'observe', env = process.env, now = new Date(), fetcher = fetch, providerWait, approvedRelease} = {}, mark) {
   if (!['collect','observe','publish'].includes(mode)) throw new Error('Mode inconnu.');
   const config = {url:env.SUPABASE_URL ?? '',publicKey:env.SUPABASE_PUBLISHABLE_KEY ?? ''};
   if (!env.BONNES_ONDES_RUNNER_TOKEN) throw new Error('Accès privé non configuré.');
+  mark('private-profile-read');
   const remote = await readRunnerProfile(config,env.BONNES_ONDES_RUNNER_TOKEN,fetcher);
   const profile = normalizeTasteProfile(remote.profile);
   const state = remote.state;
@@ -55,6 +90,7 @@ export async function privateCycle({mode = 'observe', env = process.env, now = n
     && Number.isFinite(Date.parse(snapshot.at)) && now.getTime()-Date.parse(snapshot.at)>=0
     && now.getTime()-Date.parse(snapshot.at)<(snapshot.status.some(row=>!['ok','empty'].includes(row.status))?3600000:6*3600000) && Array.isArray(snapshot.records) && Array.isArray(snapshot.status)
 ;
+  mark('source-collection');
   const [collection,catalogues,endorsements,press,recentLives] = await Promise.all([
     discover({sources,profile,existing:known,now,fetcher}),
     cached ? Promise.resolve({records:snapshot.records,status:snapshot.status.map(row=>({...row,cachedAt:snapshot.at}))})
@@ -71,6 +107,7 @@ export async function privateCycle({mode = 'observe', env = process.env, now = n
   const archivalLives=readJson(new URL('../editorial/live-archive.json',import.meta.url))
     .filter(item=>item.date<=parisDate(now) && sources.some(source=>source.id===item.sourceId))
     .map(item=>({...item,collectedAt:date,verificationStatus:'source-verified'}));
+  mark('youtube-mix-discovery');
   const youtubeMixes=mode==='collect' ? {items:[],status:'deferred-until-observation'}
     : await collectYouTubeMixes({startsOn,today:parisDate(now),profile,key:env.YOUTUBE_DATA_API_KEY,fetcher});
   const youtubeMixSummary={status:youtubeMixes.status,found:youtubeMixes.found??0,
@@ -135,6 +172,7 @@ export async function privateCycle({mode = 'observe', env = process.env, now = n
   // The edition is now curated-first: unendorsed label releases should not
   // consume Spotify/MusicBrainz verification budget or displace actual picks.
   const endorsedRecords=uniqueRecords.filter(record=>editorialEndorsement({...record,format:'Album'}));
+  mark('album-verification');
   const evidence = filterConflictingDates(await verifyAlbums(endorsedRecords,fetcher));
   // Multiple verified primary sources can resolve to one Spotify album.
   // Never let a plain label catalogue overwrite the stronger editorial citation.
@@ -155,6 +193,7 @@ export async function privateCycle({mode = 'observe', env = process.env, now = n
   const base = previous.filter(item => !albumKeys.has(canonicalUrl(item.url))).map(item=>
     item.format==='Album' && item.verificationStatus==='primary-verified' ? {...item,verificationStatus:'release-date-needed'} : item);
   const rolled = rollCandidates(base,[...collection.candidates,...recentLives.items,...newlyDiscoveredYouTubeMixes,...albums],now);
+  mark('tracklist-enrichment');
   const {items:candidates,diagnostics:tracklists}=await enrichRadioTracklists(rolled,{fetcher,now});
   console.log('Tracklists des mixes',JSON.stringify(tracklists));
   const headers = {'x-bo-runner':env.BONNES_ONDES_RUNNER_TOKEN};
@@ -201,6 +240,7 @@ export async function privateCycle({mode = 'observe', env = process.env, now = n
     return {status:'collected', candidates:candidates.length, albums:albums.length,incremental,profileRevision:remote.revision, catalogues:catalogues.status,press:press.status};
   }
 
+  mark('live-verification');
   const lives = await verifyLives(candidates,sources,env.YOUTUBE_DATA_API_KEY,fetcher);
   const liveById = new Map(lives.items.map(item => [item.id,item]));
   // A preview comparison can exclude a previously shown mix without altering the
@@ -212,6 +252,7 @@ export async function privateCycle({mode = 'observe', env = process.env, now = n
     && previewExcludedIds.has(item.embed?.id))).map(item=>liveById.get(item.id)??item);
   const weightedRelease=env.BONNES_ONDES_WEIGHTED_RELEASE==='true';
   const rankingOptions={optionalNova:weightedRelease,candidates:rankedCandidates,sources:collection.sources,profile,earlier,catalog:legacyItems,startsOn,now,seen:Object.fromEntries(previous.map(item=>[canonicalUrl(item.url),item.firstSeenAt]))};
+  mark('ranking');
   let report = weeklyShortlist(rankingOptions);
   if(weightedRelease&&(!profile.weightedProfile?.artists?.length||!profile.weightedProfile?.style_preferences?.length)){
     await saveState();return {status:'blocked',reason:'Profil pondéré indisponible'};
@@ -240,6 +281,7 @@ export async function privateCycle({mode = 'observe', env = process.env, now = n
   } else if(!profile.weightedProfile || state.weightedObservation?.profileRevision!==remote.revision){
     delete state.weightedObservation;
   }
+  mark('ranking-comparison');
   const neutral=weeklyShortlist({candidates:rankedCandidates,sources:collection.sources,
     profile:emptyTasteProfile(),earlier,catalog:legacyItems,startsOn,now,
     seen:Object.fromEntries(previous.map(item=>[canonicalUrl(item.url),item.firstSeenAt]))});
@@ -273,6 +315,7 @@ export async function privateCycle({mode = 'observe', env = process.env, now = n
     }
     return result;
   }
+  mark('report-validation');
   await writeReport();
   const fingerprint = createHash('sha256').update(JSON.stringify({
     sources,albumCatalogues:readJson(new URL('../editorial/album-catalogues.json',import.meta.url)),
@@ -307,7 +350,9 @@ export async function privateCycle({mode = 'observe', env = process.env, now = n
     await saveState();
     return {...status,reason:'Source critique indisponible'};
   }
+  mark('public-edition-validation');
   const draft = publicEdition(report,earlier,legacyItems);
+  mark('editorial-enrichment');
   await enrichAlbumReviews(draft.albums,{fetcher});
   enrichAlbumSoundsLike(draft.albums,artistCache,now);
   if(approvedRelease){
@@ -315,6 +360,7 @@ export async function privateCycle({mode = 'observe', env = process.env, now = n
     if(actual.length!==approvedRelease.ids.length||approvedRelease.ids.some(id=>!actual.includes(id)))throw new Error('Sélection validée non reproduite.');
     draft.publishedAt=parisDate(now);
   }
+  mark('link-validation');
   for (const item of editionItems(draft)) {
     // Spotify embeds and YouTube videos have already passed their provider APIs;
     // NTS show pages and Nova episodes come from independently verified official
@@ -331,6 +377,7 @@ export async function privateCycle({mode = 'observe', env = process.env, now = n
     }
   }
 
+  mark('build-staging');
   const staging = await mkdtemp(join(tmpdir(),'bonnes-ondes-release-'));
   try {
     for (const path of ['app','editorial','public','next.config.ts','package.json','tsconfig.json','postcss.config.mjs','node_modules','private-sync']) {
@@ -376,6 +423,7 @@ export default function PreviewEdition() {
 `);
     }
     // Preserve the reviewed Next configuration, including public Supabase auth configuration.
+    mark('build');
     const build = spawnSync(process.execPath,['node_modules/next/dist/bin/next','build'], {
       cwd:staging,env:{...env,NEXT_PUBLIC_BASE_PATH:'/bonnesondes'},encoding:'utf8',
     });
@@ -383,9 +431,11 @@ export default function PreviewEdition() {
       await saveState();
       return {...status,reason:'Échec du build'};
     }
+    mark('build-output-validation');
     const html = await readFile(join(staging,'out/index.html'),'utf8');
     if (!html.includes('/bonnesondes/_next/')) throw new Error('Chemins statiques invalides.');
     await writeReport('passed');
+    mark('publication-gate');
     const decision = publicationDecision({at:now,startsOn,editions,complete:true,
       enabled:mode === 'publish' ? env.AUTO_PUBLISH_ENABLED : 'false',observations:state.dryRuns,fingerprint,
       weightedLaunchApproved:weightedRelease&&env.BONNES_ONDES_WEIGHTED_LAUNCH_APPROVED==='true',earlyReleaseApproved:Boolean(approvedRelease)});
