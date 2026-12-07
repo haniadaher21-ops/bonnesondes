@@ -192,8 +192,9 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
     const previouslySeen = Object.hasOwn(seen, canonicalUrl(item.url));
     const row={...rank(item, profile, today, tasteWeight, previouslySeen, artistIndex, tracklistWeight, now, Boolean(weightedIndex?.weights.size)), previouslySeen};
     if(weightedIndex){
-      if(weightedWeight===1&&item.format==='Live session'&&(!isoDate(item.date)||item.date<addDays(today,-90))){
-        rejected.push({id:item.id,title:item.title,format:item.format,url:item.url,reason:'Performance hors fenêtre des 90 jours'});continue;
+      // Verified archival performances remain eligible; freshness is a scoring signal, not a hard cutoff.
+      if(weightedWeight===1&&item.format==='Live session'&&!isoDate(item.date)){
+        rejected.push({id:item.id,title:item.title,format:item.format,url:item.url,reason:'Date de performance non vérifiée'});continue;
       }
       const match=weightedAffinity(candidateArtistCredits(item,now),weightedIndex,artistMetadata,{tracklist:['Radio show','Playlist'].includes(item.format)});
       if(match.excluded){

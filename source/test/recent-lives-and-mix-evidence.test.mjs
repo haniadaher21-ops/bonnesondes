@@ -40,13 +40,14 @@ test('only explicit Nova tracklists with matching RSS origin contribute artist c
  assert.deepEqual(verifiedTracklistArtists(mix,now),['One','Two']);
  assert.deepEqual(verifiedTracklistArtists({...mix,tracklist:{...mix.tracklist,sourceUrl:'https://podcasts.nova.fr/other/feed/rss/website.xml'}},now),[]);
 });
-test('weighted weekly live ranking excludes archival sessions without changing baseline mode',()=>{
+test('weighted weekly live ranking retains verified relevant archival sessions',()=>{
  const old={...archivedLiveCandidate(row('aaaaaaaaaaa','2026-11-20'),source,now),date:'2018-06-27',minutes:20,verificationStatus:'performance-verified',tags:['neo soul']};
  const current={...old,id:'youtube-ccccccccccc',url:'https://www.youtube.com/watch?v=ccccccccccc',creator:'Other Artist',date:'2026-11-20'};
  const args={candidates:[old,current],profile:emptyTasteProfile(),earlier:[],catalog:[],startsOn:'2026-11-30',now};
  const profile={artists:[{artist:'Example Artist',score:95}],known_artist_names:['Example Artist'],excluded_artists:[],style_preferences:[{tag:'neo soul',score:85}]};
  assert.ok(weeklyShortlist(args).rankings.some(x=>x.item.id===old.id));
  const r=weeklyShortlist({...args,weightedProfile:profile,weightedWeight:1});
- assert.ok(!r.rankings.some(x=>x.item.id===old.id));
- assert.ok(r.selected.live.some(x=>x.item.id===current.id));
+ assert.ok(r.rankings.some(x=>x.item.id===old.id));
+ assert.ok(r.rankings.some(x=>x.item.id===current.id));
+ assert.ok(r.selected.live.some(x=>x.item.id===old.id));
 });

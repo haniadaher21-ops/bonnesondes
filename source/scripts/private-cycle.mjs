@@ -248,7 +248,11 @@ async function runPrivateCycle({mode = 'observe', env = process.env, now = new D
   const previewExcludedIds=new Set(env.BONNES_ONDES_PREVIEW_DIR
     ? String(env.BONNES_ONDES_PREVIEW_EXCLUDE_YOUTUBE_IDS??'').split(',').filter(id=>/^[a-zA-Z0-9_-]{11}$/.test(id))
     : []);
-  const rankedCandidates=candidates.filter(item=>!approvedRelease || approvedRelease.ids.includes(item.id)).filter(item=>!(item.mixKind==='curated-mix'
+  // Choose alternatives from working sources before ranking. Never waive a critical-source
+  // check just because a stale candidate is cached. Independently reverified albums and
+  // performances still require all downstream checks.
+  const failedSources = new Set(collection.sources.filter(source=>source.status==='error').map(source=>source.sourceId));
+  const rankedCandidates=candidates.filter(item=>!failedSources.has(item.sourceId)).filter(item=>!approvedRelease || approvedRelease.ids.includes(item.id)).filter(item=>!(item.mixKind==='curated-mix'
     && previewExcludedIds.has(item.embed?.id))).map(item=>liveById.get(item.id)??item);
   const weightedRelease=env.BONNES_ONDES_WEIGHTED_RELEASE==='true';
   const rankingOptions={optionalNova:weightedRelease,candidates:rankedCandidates,sources:collection.sources,profile,earlier,catalog:legacyItems,startsOn,now,seen:Object.fromEntries(previous.map(item=>[canonicalUrl(item.url),item.firstSeenAt]))};
