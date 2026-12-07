@@ -1,4 +1,5 @@
 import {documentedMixStyles} from './mix-style-evidence.mjs';
+import {enrichCarterTracklists} from './club-carter-tracklists.mjs';
 import {youtubeDescriptionTracks,tracklistEvidence,clubCarterTracks} from './mix-tracklists.mjs';
 import {isoDate,sourceUrl} from '../editorial/edition.mjs';
 import {excludesJazz,excludesElectronicMix} from './recommendation-policy.mjs';
@@ -244,7 +245,9 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
   const recentPool=diverseYouTubeMixPool(recent,35);
   const referencePool=diverseYouTubeMixPool(older.filter(isTrustedMixCurator),60);
   const archivePool=diverseYouTubeMixPool(older.filter(v=>!isTrustedMixCurator(v)),35);
-  const items=diverseYouTubeMixPool([...recentPool,...referencePool,...archivePool],90);
+  const pool=diverseYouTubeMixPool([...recentPool,...referencePool,...archivePool],90);
+  const carterTracks=await enrichCarterTracklists(pool,{fetcher,now:new Date(today+'T00:00:00Z')});
+  const items=carterTracks.items;
   const references=referenceMixIds.map(id=>{const v=videos.find(x=>x.id===id)??seeds.find(x=>x.id===id);const s=v?.snippet;return {id,title:s?.title,channel:s?.channelTitle,date:s?.publishedAt?.slice(0,10),views:v?.statistics?.viewCount,style:candidates.find(c=>c.embed?.id===id)?.mixStyle??(s&&classifyYouTubeMixStyle(s)),durationSeconds:durationSeconds(v?.contentDetails?.duration),minimumViews:referenceChannels.has(s?.channelId)?20000:100000,embeddable:v?.status?.embeddable,eligible:candidates.some(c=>c.embed?.id===id),rejectionChecks:v?{genreExcluded:excludesJazz({format:'Radio show',title:s?.title,tags:tagsOf(episodeMetadata(s)),genre:String(episodeMetadata(s)?.description??'').slice(0,250)})||excludesElectronicMix({title:s?.title,tags:tagsOf(episodeMetadata(s)),genre:String(episodeMetadata(s)?.description??'').slice(0,250)}),titleExcluded:notMix.test(s?.title??'')||spamTitle.test(s?.title??''),belowAudience:Number(v.statistics?.viewCount)<20000,unavailable:v.status?.privacyStatus!=='public'||v.status?.embeddable!==true,tooShort:durationSeconds(v.contentDetails?.duration)<1200}:undefined,recent:!!s&&s.publishedAt?.slice(0,10)>=recentStart};});
-  return {items,status:errors.length?'partial: '+errors.length+' provider request(s) unavailable':'ok',found:found.size,eligible:discoveries.length,recentEligible:recent.length,queries:queries.length,references,curatorCoverage,requestErrors:Object.fromEntries([...new Set(errors)].map(x=>[x,errors.filter(y=>y===x).length])),watchIds:videos.filter(v=>v.snippet?.publishedAt?.slice(0,10)>=recentStart&&v.status?.privacyStatus==='public'&&v.status?.embeddable===true&&classifyYouTubeMixStyle(v.snippet)).map(v=>v.id).slice(0,100)};
+  return {items,carterTracklists:{attempted:carterTracks.attempted,available:carterTracks.available},status:errors.length?'partial: '+errors.length+' provider request(s) unavailable':'ok',found:found.size,eligible:discoveries.length,recentEligible:recent.length,queries:queries.length,references,curatorCoverage,requestErrors:Object.fromEntries([...new Set(errors)].map(x=>[x,errors.filter(y=>y===x).length])),watchIds:videos.filter(v=>v.snippet?.publishedAt?.slice(0,10)>=recentStart&&v.status?.privacyStatus==='public'&&v.status?.embeddable===true&&classifyYouTubeMixStyle(v.snippet)).map(v=>v.id).slice(0,100)};
 }

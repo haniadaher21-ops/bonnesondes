@@ -31,6 +31,7 @@ function validEvidence(item,now){
   if(e.method==='fip-page')return item.sourceId==='fip-tape'&&url.origin==='https://www.radiofrance.fr'
     &&/^\/fip\/podcasts\/fip-tape\/la-mixtape-de-[a-z0-9-]+-\d+\/?$/.test(url.pathname)&&canonicalUrl(url.href)===canonicalUrl(proof.href);
   if(e.method==='nova-rss')return item.provider==='Radio Nova'&&item.mixKind==='dj-set'&&url.origin==='https://podcasts.nova.fr'&&proof.origin===url.origin&&proof.pathname.endsWith('/feed/rss/website.xml')&&url.pathname.startsWith(proof.pathname.replace(/feed\/rss\/website\.xml$/,''));
+  if(e.method==='club-carter-official')return item.creator==='Club Carter Radio'&&item.sourceId==='youtube-mix-UCAXMTH-2JBq2C96-WKlgdmw'&&proof.origin==='https://clubcarterradio.com'&&/^\/episode\/episode-\d{3}$/.test(proof.pathname)&&canonicalUrl(e.verifiedVideoUrl)===canonicalUrl(item.url);
   if(e.method==='youtube-description')return item.mixKind==='curated-mix'&&url.origin==='https://www.youtube.com'
     &&url.pathname==='/watch'&&/^[\w-]{11}$/.test(url.searchParams.get('v')??'')&&canonicalUrl(url.href)===canonicalUrl(proof.href);
   return false;

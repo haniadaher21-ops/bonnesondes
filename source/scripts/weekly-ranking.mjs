@@ -248,6 +248,7 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
     // over older inferred Spotify affinities, but never bans mixed selections.
     const preferencePenalty=ownerStylePenalty(item);
     if(preferencePenalty){row.score-=preferencePenalty;if(row.playlistWork)row.playlistWork={...row.playlistWork,points:row.playlistWork.points-preferencePenalty};}
+    if(item.format==='Radio show')row.mixUniverse=mixUniverse(item,candidateArtistCredits(item,now).map(name=>{const data=artistMetadata.get(name.normalize('NFKC').toLowerCase().trim().replace(/\s+/gu,' '));return ['verified','identity','public-style'].includes(data?.status)?data.tags??[]:[];}));
     rankings.push(row);
   }
   rankings.sort((a, b) => b.score - a.score || a.item.id.localeCompare(b.item.id));
@@ -282,7 +283,7 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
       });
       const adjusted = entry => entry.score
         - (group.name === 'mixes'?0:group.name === 'albums' ? (weightedIndex&&weightedProfile.style_preferences?.length?8:38) : 18) * Number(localProviders.has(provider(entry)))
-        - (group.name==='mixes'?0:6) * (providers.get(provider(entry)) ?? 0) + (group.name==='mixes'?(isTrustedMixCurator(entry.item)?6:0)+mixDiversityBonus(entry.item,chosen):0);
+        - (group.name==='mixes'?0:6) * (providers.get(provider(entry)) ?? 0) + (group.name==='mixes'?(isTrustedMixCurator(entry.item)?6:0)+mixDiversityBonus(entry,chosen):0);
       // Rotate playlist curators between editions whenever a verified alternative exists.
       const previousCurators = new Set((earlier.at(-1)?.playlists ?? []).map(item=>normalized(item.creator)).filter(Boolean));
       const repeatedCurator = entry => group.name==='playlists' && previousCurators.has(normalized(entry.item.creator)) ? 1 : 0;

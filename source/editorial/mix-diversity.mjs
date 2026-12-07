@@ -11,7 +11,7 @@ const genreFamilies=[
 ];
 const primary={rnb:'soul-rnb',soul:'soul-rnb',blues:'soul-rnb',pop:'alternative',indie:'alternative',rock:'alternative',folk:'folk',rap:'hip-hop',global:'global',downtempo:'downtempo','light-house':'funk-house',funk:'funk-house'};
 function familiesOf(text){const s=norm(text);return genreFamilies.filter(([,p])=>p.test(s)).map(([family])=>family);}
-export function mixUniverse(item){
+export function mixUniverse(item,trackGenres=[]){
  if(item?.format!=='Radio show')return '';
  // Use the documented episode style rather than the DJ's usual repertoire.
  const title=String(item.title??'').split(/[|｜]/)[0];
@@ -28,13 +28,15 @@ export function mixUniverse(item){
  const sorted=[...counts].sort((a,b)=>b[1]-a[1]);
  if(sorted.length&&(!sorted[1]||sorted[0][1]>sorted[1][1]))return sorted[0][0];
  if(sorted.length)return 'eclectic';
+ const artistFamilies=trackGenres.map(tags=>[...new Set(tags.flatMap(familiesOf))]).filter(x=>x.length===1).map(x=>x[0]);
+ if(artistFamilies.length>=3){const counts=new Map();for(const family of artistFamilies)counts.set(family,(counts.get(family)??0)+1);const ranked=[...counts].sort((a,b)=>b[1]-a[1]);if(ranked[0][1]/artistFamilies.length>=2/3)return ranked[0][0];if(ranked.length>=2)return 'eclectic';}
  // A curated format alone is not proof of any genre.
  return '';
 }
 export function mixDiversityBonus(item,chosen){
- const universe=mixUniverse(item);
+ const universe=item?.item?item.mixUniverse??mixUniverse(item.item):mixUniverse(item);
  if(!universe||universe==='funk-house'||!chosen.length)return 0;
- const prior=chosen.map(row=>mixUniverse(row.item??row));
+ const prior=chosen.map(row=>row.mixUniverse??mixUniverse(row.item??row));
  const count=prior.filter(x=>x===universe).length;
  // A meaningful but bounded boost: a strong mix may still win if similar.
  if(count)return -18*count;
