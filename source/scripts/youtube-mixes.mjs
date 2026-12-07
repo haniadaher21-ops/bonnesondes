@@ -102,7 +102,7 @@ export function verifiedYouTubeMix(video, startsOn, today, channel, referenceCha
   const parsed=carter.length>=3?{tracks:carter,status:'available'}:youtubeDescriptionTracks(description,title);
   // Recognize a curator's numbered radio series, a documented multi-track
   // session, or an exact owner reference. Never turn a short song into a mix.
-  const referenceFormat=trusted&&((!!ref&&id===ref)||/\b(?:club carter radio|the morning[. ]?fm|morning fm|crunchy beats radio)\b/i.test(title??'')||parsed.tracks?.length>=3||/\b(?:tracklist|track list|vinyl selection|record selection|dj set|mixtape|radio show)\b/i.test(description));
+  const referenceFormat=trusted&&((!!ref&&id===ref)||/\b(?:club carter radio|the morning[. ]?fm|morning fm|crunchy beats radio)\b/i.test(title??'')||(mixCuratorPriority(curatorFields)===20&&/\b(?:noise complaints|listening session|listening room|dj set|dj mix|vinyl selection)\b/i.test(title??''))||parsed.tracks?.length>=3||/\b(?:tracklist|track list|vinyl selection|record selection|dj set|mixtape|radio show)\b/i.test(description));
   const style=explicitStyle??(referenceFormat&&!forbidden?'curated':undefined);
   const respected=Number.isSafeInteger(views)&&views>=minimumMixViews(curatorFields)&&!excludedMixCurator(curatorFields);
   const genericClub=/\b(?:remixes?\s*(?:&|and)\s*mashups?|club music|ultimate club|viral club|party playlist|nonstop disco remix)\b/i.test(title??'');
