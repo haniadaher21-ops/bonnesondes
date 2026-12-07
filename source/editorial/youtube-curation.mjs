@@ -20,7 +20,7 @@ export const referenceCurators={
 };
 // Additional channel discovery anchors from public editorial research.
 // These are not the user's supplied examples and do not enter the known-items list.
-export const discoveryCuratorAnchors={HuwHQXrIL9M:'saving connie'};
+export const discoveryCuratorAnchors={HuwHQXrIL9M:'saving connie',rEEJGnJd6Kk:'The Vinyl Factory','1qGFGV2Jzxc':'BOROK'};
 export const GENERAL_MIX_VIEWS=100000;
 export const CURATOR_MIX_VIEWS=20000;
 export function isTrustedMixCurator(item){
@@ -31,5 +31,8 @@ export function isTrustedMixCurator(item){
 }
 export const minimumMixViews=item=>isTrustedMixCurator(item)?CURATOR_MIX_VIEWS:GENERAL_MIX_VIEWS;
 export const hasMixAudience=item=>item?.audienceVerified===true&&Number.isSafeInteger(item.viewCount)&&item.viewCount>=minimumMixViews(item);
-export const hasMixStyle=item=>(item?.mixStyleVerified===true&&['rnb','soul','blues','pop','light-house','funk'].includes(item.mixStyle))
+export const hasMixStyle=item=>(item?.mixStyleVerified===true&&['rnb','soul','blues','pop','indie','rock','folk','rap','global','downtempo','light-house','funk'].includes(item.mixStyle))
   ||(item?.mixStyle==='curated'&&item.curatorFormatVerified===true&&isTrustedMixCurator(item));
+
+// Curators explicitly declined by the owner; do not rediscover through generic search.
+export const excludedMixCurator=item=>/^(?:bobby nsenga|bobbynsenga|alexrainbirdmusic|alexrainbird music|squirrel radio|cortelyou road radio)$/i.test(String(item?.creator??'').trim());

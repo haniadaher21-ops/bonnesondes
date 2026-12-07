@@ -1,6 +1,6 @@
 import {musicalTags} from './style-affinity.mjs';
 // Extract documented styles, not listening guesses or artists mentioned.
-const styles=/\b(?:alternative\s+r\s*&\s*b|contemporary\s+r\s*&\s*b|neo[- ]?soul|r\s*&\s*b|rnb|soul|funk|boogie|broken[- ]beat|dream[- ]pop|indie[- ]pop|art[- ]pop|alternative[- ]pop|hyperpop|synth[- ]?pop|indie[- ]rock|psychedelic[- ]rock|indie[- ]folk|folk|hip[- ]hop|grime|rap|afrobeats|reggaeton|blues|disco|soulful[- ]house|deep[- ]house|trip[- ]hop|downtempo|bossa[- ]nova|ambient|pop)\b/gi;
+const styles=/\b(?:alternative\s+r\s*&\s*b|contemporary\s+r\s*&\s*b|neo[- ]?soul|r\s*&\s*b|rnb|soul|funk|boogie|broken[- ]beat|dream[- ]pop|indie[- ]pop|art[- ]pop|alternative[- ]pop|bedroom[- ]pop|city[- ]pop|hyperpop|synth[- ]?pop|indie[- ]rock|alternative[- ]rock|soft[- ]rock|shoegaze|post[- ]punk|psychedelic[- ]rock|indie[- ]folk|folk|hip[- ]hop|grime|rap|reggae|dub|samba|cumbia|highlife|afropop|afrobeats|reggaeton|blues|disco|soulful[- ]house|deep[- ]house|trip[- ]hop|downtempo|bossa[- ]nova|ambient|pop)\b/gi;
 const clean=s=>String(s??'').replace(/<[^>]+>/g,' ').replace(/&amp;/gi,'&').replace(/&nbsp;/gi,' ').replace(/\s+/g,' ').trim();
 const negative=/\b(?:no|not|never|sans|pas de|rather than|unlike|for fans of|compared to|sounds like)\b/i;
 export function documentedMixStyles({title='',tags=[],description=''}={}){

@@ -97,7 +97,7 @@ import {hasMixAudience,hasMixStyle,isTrustedMixCurator} from '../editorial/youtu
 import {isDinnerMix,isEditorialRadioMix} from '../editorial/radio-curation.mjs';
 export {isDinnerMix,isEditorialRadioMix};
 export const MIN_YOUTUBE_MIX_VIEWS = 100000;
-export const preferredYouTubeMixStyles = ['rnb','soul','blues','pop','light-house','funk'];
+export const preferredYouTubeMixStyles = ['rnb','soul','blues','pop','indie','rock','folk','rap','global','downtempo','light-house','funk'];
 const forbiddenElectronic = /\b(?:electro(?:nic|nica)?|techno|tech[ -]?house|edm|hardstyle|hard[ -]?house|industrial|trance|rave|dubstep|drum[ -]?(?:and|&|n)[ -]?bass|dnb|psytrance|breakcore|gabber|hardcore[ -]?dance|big[ -]?room|acid[ -]?techno)\b/i;
 export function excludesElectronicMix(item) {
   return forbiddenElectronic.test([item?.title,item?.genre,item?.mood,item?.mixStyle,

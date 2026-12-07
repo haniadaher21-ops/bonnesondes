@@ -1,7 +1,8 @@
 import { canonicalUrl, editionItems, isoDate, parisDate, sourceUrl, validateEdition, playlistQuota } from '../editorial/edition.mjs';
 import {noveltyIndex,noveltyRejection,mixCuratorKey} from '../editorial/novelty.mjs';
-import {isTrustedMixCurator,referenceCurators} from '../editorial/youtube-curation.mjs';
+import {isTrustedMixCurator,referenceCurators,excludedMixCurator} from '../editorial/youtube-curation.mjs';
 import {lessPreferredGenre,ownerStylePenalty} from '../editorial/owner-style-preferences.mjs';
+import {mixDiversityBonus,mixUniverse} from '../editorial/mix-diversity.mjs';
 import { buildArtistAffinity, mixTracklistAffinity, verifiedTracklistArtists } from './tracklist-affinity.mjs';
 import { spotifyPlaylistId } from './discovery-feeds.mjs';
 import { normalized } from './weekly-evidence.mjs';
@@ -146,6 +147,7 @@ function rank(item, profile, today, tasteWeight, previouslySeen, artistIndex, tr
 }
 
 function exclusion(item, today, startsOn) {
+  if(item.mixKind==='curated-mix'&&excludedMixCurator(item))return 'Curateur explicitement exclu';
   if(item.mixKind==='curated-mix'&&Object.hasOwn(referenceCurators,item.embed?.id??''))return 'Vidéo de référence déjà connue';
   if(item.format==='Playlist'&&excludedPlaylistCurator(item))return 'Curateur explicitement exclu';
   if (!item.id || !item.title || !item.source || !sourceUrl(item.url) || !sourceUrl(item.sourceUrl)) return 'Lien ou provenance manquante';
@@ -279,8 +281,8 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
           && !(performance && performances.has(performance));
       });
       const adjusted = entry => entry.score
-        - (group.name === 'albums' ? (weightedIndex&&weightedProfile.style_preferences?.length?8:38) : 18) * Number(localProviders.has(provider(entry)))
-        - 6 * (providers.get(provider(entry)) ?? 0) + (group.name==='mixes'&&isTrustedMixCurator(entry.item)?6:0);
+        - (group.name === 'mixes'?0:group.name === 'albums' ? (weightedIndex&&weightedProfile.style_preferences?.length?8:38) : 18) * Number(localProviders.has(provider(entry)))
+        - (group.name==='mixes'?0:6) * (providers.get(provider(entry)) ?? 0) + (group.name==='mixes'?(isTrustedMixCurator(entry.item)?6:0)+mixDiversityBonus(entry.item,chosen):0);
       // Rotate playlist curators between editions whenever a verified alternative exists.
       const previousCurators = new Set((earlier.at(-1)?.playlists ?? []).map(item=>normalized(item.creator)).filter(Boolean));
       const repeatedCurator = entry => group.name==='playlists' && previousCurators.has(normalized(entry.item.creator)) ? 1 : 0;

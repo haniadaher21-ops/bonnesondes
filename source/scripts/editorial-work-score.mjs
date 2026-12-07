@@ -3,7 +3,7 @@ import {isTrustedMixCurator} from '../editorial/youtube-curation.mjs';
 import {editorialEndorsement,isNtsMix,isNovaMix,isFipTape,isEditorialRadioMix,isYouTubeMix} from './recommendation-policy.mjs';
 const clamp=x=>Math.min(1,Math.max(0,Number.isFinite(x)?x:0));
 const key=x=>String(x??'').normalize('NFKC').toLowerCase().trim().replace(/\s+/gu,' ');
-const mixTags={rnb:'rnb',soul:'soul',blues:'blues',pop:'pop','light-house':'house',funk:'funk'};
+const mixTags={rnb:'rnb',soul:'soul',blues:'blues',pop:'pop',indie:'indie rock',rock:'rock',folk:'folk',rap:'hip hop',global:'',downtempo:'downtempo','light-house':'house',funk:'funk'};
 function styleFit(tags,styles){
   const scores=styles.map(s=>({weight:clamp(s.score/100),agreement:styleAgreement(tags,[s.tag])}))
     .map(x=>x.weight*({specific:1,family:.6,different:0,unknown:0}[x.agreement]??0))
