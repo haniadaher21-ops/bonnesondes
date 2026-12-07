@@ -132,7 +132,7 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
   if(!key||!isoDate(startsOn)||!isoDate(today))return {items:[],status:'not-configured'};
   const choices=(Array.isArray(profile.explore)?profile.explore:[])
     .filter(x=>typeof x==='string'&&/^[\p{L}\d &-]{3,30}$/u.test(x)
-      && genreRules.some(([,re])=>re.test(x)) && !excludesElectronicMix({title:x}) && !/jazz/i.test(x)).slice(0,1);
+      && genreRules.some(([,re])=>re.test(x)) && !excludesElectronicMix({title:x}) && !/\b(?:jazz|funk|house)\b/i.test(x)).slice(0,1);
   const recentStart=new Date(Date.parse(startsOn)-14*86400000).toISOString().slice(0,10);
   const archiveStart=youtubeWindowStart(startsOn);
   const curatorArchiveStart=youtubeWindowStart(startsOn,3650);
@@ -175,7 +175,7 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
     }catch(e){errors.push(String(e.message).slice(0,90));curatorCoverage.push({channel:name,status:'error',found:0});}
   }
   // A small search budget remains for *new* curators, not known channels.
-  const discoveryQueries=['alternative pop indie vinyl DJ selection','neo soul alternative R&B radio mix','funk boogie disco vinyl DJ selection','soulful mellow house vinyl DJ set','blues soul vinyl DJ mix','hip hop soul eclectic radio mix'];
+  const discoveryQueries=['alternative pop indie vinyl DJ selection','neo soul alternative R&B radio mix','dream pop indie listening session vinyl','eclectic pop hip hop soul radio selection','blues soul vinyl DJ mix','alternative hip hop mellow radio mix'];
   const genreQueries=[...new Set([...discoveryQueries,...choices.map(x=>x+' soulful vinyl DJ mix')])];
   const queries=genreQueries.map(q=>({q,order:'viewCount',since:recentStart}));
   if(!recentOnly)queries.push(...genreQueries.slice(0,2).map(q=>({q,order:'viewCount',since:archiveStart})));

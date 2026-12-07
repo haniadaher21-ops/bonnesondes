@@ -1,6 +1,7 @@
 import { canonicalUrl, editionItems, isoDate, parisDate, sourceUrl, validateEdition, playlistQuota } from '../editorial/edition.mjs';
 import {noveltyIndex,noveltyRejection} from '../editorial/novelty.mjs';
 import {isTrustedMixCurator,referenceCurators} from '../editorial/youtube-curation.mjs';
+import {lessPreferredGenre,ownerStylePenalty} from '../editorial/owner-style-preferences.mjs';
 import { buildArtistAffinity, mixTracklistAffinity, verifiedTracklistArtists } from './tracklist-affinity.mjs';
 import { spotifyPlaylistId } from './discovery-feeds.mjs';
 import { normalized } from './weekly-evidence.mjs';
@@ -240,6 +241,10 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
       }
       // Do not write private scores or artist matches into item/reason/publicReason.
     }
+    // Apply after both ranking models; the explicit preference takes precedence
+    // over older inferred Spotify affinities, but never bans mixed selections.
+    const preferencePenalty=ownerStylePenalty(item);
+    if(preferencePenalty){row.score-=preferencePenalty;if(row.playlistWork)row.playlistWork={...row.playlistWork,points:row.playlistWork.points-preferencePenalty};}
     rankings.push(row);
   }
   rankings.sort((a, b) => b.score - a.score || a.item.id.localeCompare(b.item.id));
@@ -284,7 +289,8 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
       const editorialOrder=group.name==='playlists'&&weightedIndex
         ?diversifyPlaylistRows(eligibleEditorial.length?eligibleEditorial:remaining,{recentCurators,limit:1}):null;
       const trustedMix=row=>group.name==='youtube'&&isTrustedMixCurator(row.item)?1:0;
-      remaining.sort((a,b)=>trustedMix(b)-trustedMix(a)||repeatedCurator(a)-repeatedCurator(b)||adjusted(b)-adjusted(a));
+      const dominantMix=row=>row.item.format==='Radio show'&&lessPreferredGenre(row.item)==='dominant'?1:0;
+      remaining.sort((a,b)=>dominantMix(a)-dominantMix(b)||trustedMix(b)-trustedMix(a)||repeatedCurator(a)-repeatedCurator(b)||adjusted(b)-adjusted(a));
       const entry = editorialOrder?.[0]??remaining[0];
       if (!entry) break;
       const { item } = entry;
