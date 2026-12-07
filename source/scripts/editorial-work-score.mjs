@@ -1,5 +1,5 @@
 import {musicalTags,styleAgreement} from './style-affinity.mjs';
-import {isTrustedMixCurator,mixCuratorPriority} from '../editorial/youtube-curation.mjs';
+import {isTrustedMixCurator} from '../editorial/youtube-curation.mjs';
 import {editorialEndorsement,isNtsMix,isNovaMix,isFipTape,isEditorialRadioMix,isYouTubeMix} from './recommendation-policy.mjs';
 const clamp=x=>Math.min(1,Math.max(0,Number.isFinite(x)?x:0));
 const key=x=>String(x??'').normalize('NFKC').toLowerCase().trim().replace(/\s+/gu,' ');
@@ -54,10 +54,7 @@ export function editorialWorkScore(item,{styles=[],affinity,known,now=new Date()
   const artistFit=clamp((affinity?.points??0)/30);
   const tasteSupported=style>=.33||artistFit>=.20||(isYouTubeMix(item)&&isTrustedMixCurator(item)&&item.curatorFormatVerified===true);
   const discovery=mix?(tasteSupported&&supportedNew?newFraction:0):(!known&&tasteSupported&&(style>=.33||affinity?.corroborated>0)?1:0);
-  const unobservedArtistAllowance=mix&&isTrustedMixCurator(item)&&!names.length&&style>=.33?8:0;
-  // Unavailable programming is unknown, not disliked. Credit the verified
-  // editorial format independently, without manufacturing artist or style fit.
-  const formatCredit=mix&&mixCuratorPriority(item)===20&&item.curatorFormatVerified===true&&!tracklistVerified?10:0;
-  const points=mix?40*style+35*artistFit+15*quality+5*discovery+5*freshness+unobservedArtistAllowance+formatCredit:live?40*style+35*artistFit+15*quality+5*discovery+5*freshness:50*style+25*artistFit+15*quality+5*discovery+5*freshness;
-  return {points:Math.round(points*100)/100,styleEvidence:tags.length>0,styleMatch:style,artistFit,tasteSupported,quality,discovery,freshness,formatCredit,documentedCredits:documented.length,totalCredits:names.length};
+  const unobservedArtistAllowance=mix&&item.curatorFormatVerified===true&&!names.length&&style>=.33?4:0;
+  const points=mix?40*style+35*artistFit+15*quality+5*discovery+5*freshness+unobservedArtistAllowance:live?40*style+35*artistFit+15*quality+5*discovery+5*freshness:50*style+25*artistFit+15*quality+5*discovery+5*freshness;
+  return {points:Math.round(points*100)/100,styleEvidence:tags.length>0,styleMatch:style,artistFit,tasteSupported,quality,discovery,freshness,documentedCredits:documented.length,totalCredits:names.length};
 }
