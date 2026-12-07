@@ -1,14 +1,14 @@
 import { canonicalUrl, isoDate, parisDate, sourceUrl, validateEdition } from '../editorial/edition.mjs';
 import { normalized } from './weekly-evidence.mjs';
 import { nextEditionImageId } from '../editorial/edition-art.mjs';
-import { isFreshMusicMix, isNtsMix, isNovaMix, isYouTubeMix, isFipTape } from './recommendation-policy.mjs';
+import { isFreshMusicMix, isNtsMix, isNovaMix, isYouTubeMix, isFipTape, isEditorialRadioMix } from './recommendation-policy.mjs';
 
 import {publicLiveDetails} from './live-musical-details.mjs';
 import {publicMixTracklist} from './tracklist-affinity.mjs';
 import {musicalTags} from './style-affinity.mjs';
 const DAY = 86400000;
 const publicFields = ['id','title','creator','format','source','publisher','url','sourceUrl','artwork','date','minutes',
-  'releaseKind','newMusicProofUrl','mood','season','genre','embed','officialVideo','videoSourceUrl','mixKind','sourceId','novaMixVerified',
+  'releaseKind','newMusicProofUrl','mood','season','genre','embed','officialVideo','videoSourceUrl','mixKind','sourceId','novaMixVerified','officialEpisode',
   'audienceVerified','viewCount','subscriberCount','curatorEstablished','mixStyle','mixStyleVerified','curatorReferenceId','curatorChannelId','curatorFormatVerified',
   'editorialSource','editorialUrl','editorialClaim'];
 
@@ -65,7 +65,7 @@ export function publicEdition(report, earlier, catalog) {
   const draft = {...report.draft};
   draft.coverImageId = nextEditionImageId(earlier);
   const artists = new Set();
-  if(['nts-nova-youtube-v1','nts-youtube-nova-optional-v2'].includes(draft.mixPolicy) && (draft.mixes.length!==2+draft.mixes.filter(isNovaMix).length+draft.mixes.filter(isFipTape).length || draft.mixes.filter(isFipTape).length>1
+  if(['nts-nova-youtube-v1','nts-youtube-nova-optional-v2'].includes(draft.mixPolicy) && (draft.mixes.length!==2+draft.mixes.filter(isNovaMix).length+draft.mixes.filter(isEditorialRadioMix).length || draft.mixes.filter(isEditorialRadioMix).length>1
     || draft.mixes.filter(isNtsMix).length!==1||(draft.mixPolicy==='nts-nova-youtube-v1'?draft.mixes.filter(isNovaMix).length!==1:draft.mixes.filter(isNovaMix).length>1)
     || draft.mixes.filter(isYouTubeMix).length!==1))
     throw new Error('Sélection obligatoire : un NTS, un Nova et un YouTube crédible.');

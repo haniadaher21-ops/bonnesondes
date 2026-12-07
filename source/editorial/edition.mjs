@@ -1,6 +1,7 @@
 import { editionImage } from './edition-art.mjs';
 import {noveltyIndex,noveltyRejection} from './novelty.mjs';
 import {hasMixAudience,hasMixStyle} from './youtube-curation.mjs';
+import {isDinnerMix} from './radio-curation.mjs';
 
 /** @param {Date} date */
 export function parisDate(date) {
@@ -158,13 +159,14 @@ export function validateEdition(edition, earlier = [], catalog = []) {
     // The supplement is allowlisted to verified episode URLs; arbitrary mixes
     // cannot bypass the audience and style rules applied to YouTube.
     const fipTapes=mixes.filter(item=>{
+      if(isDinnerMix(item))return true;
       const url=sourceUrl(item?.url);
       return item?.sourceId==='fip-tape' && item?.mixKind==='editorial-mixtape'
         && item?.source==='FIP · Fip Tape'
         && ['www.radiofrance.fr','radiofrance.fr'].includes(url?.hostname)
         && /^\/fip\/podcasts\/fip-tape\/la-mixtape-de-[a-z0-9-]+-\d+\/?$/.test(url.pathname);
     });
-    if(optionalNova?(mixes.length!==2+nova.length+fipTapes.length||fipTapes.length>1):mixes.length!==3+fipTapes.length) errors.push('Les compléments aux mixes NTS, Nova et YouTube doivent être des épisodes FIP Tape vérifiés.');
+    if(optionalNova?(mixes.length!==2+nova.length+fipTapes.length||fipTapes.length>1):mixes.length!==3+fipTapes.length) errors.push('Les compléments aux mixes NTS, Nova et YouTube doivent être des mixtapes FIP ou Double J vérifiées.');
     if(optionalNova?nova.length>1:nova.length!==1)errors.push(optionalNova?'Sélection Radio Nova invalide.':'Un vrai DJ set Radio Nova est obligatoire.');
     if(youtube.length!==1)errors.push('Un mix YouTube à audience vérifiée est obligatoire.');
     if(mixes.filter(item=>isNts(sourceUrl(item?.url))).length!==1)errors.push('Un unique mix NTS est obligatoire.');

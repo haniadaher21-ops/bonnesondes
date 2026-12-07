@@ -6,6 +6,7 @@ import { livePerformer } from './recommendation-policy.mjs';
 import {tracklistEvidence} from './mix-tracklists.mjs';
 import { bandcampLinks } from './bandcamp-albums.mjs';
 import {archivePageLinks,publisherPageCandidates} from './playlist-discovery.mjs';
+import {collectDinnerMix} from './abc-dinner-mix.mjs';
 
 const formats = ['Album', 'Radio show', 'Playlist', 'Live session'];
 const label = value => text(value).normalize('NFC').toLowerCase();
@@ -216,6 +217,7 @@ async function collect(source, request, collectedAt) {
   try {
     let items;
     switch (source.method) {
+      case 'abc-dinner-mix': items=await collectDinnerMix({request,url:feed}); break;
       case 'nts-episodes': items = ntsCandidates(await (await request(feed)).json(), source); break;
       case 'youtube-atom': items = youtubeCandidates(await (await request(feed)).text(), source); break;
       case 'spotify-playlist': items = [spotifyCandidate(source.url, source.provenance ?? feed)].filter(Boolean).map(item=>source.playlistEditorialKind&&source.provenance?{...item,playlistEditorial:true,playlistEditorialKind:source.playlistEditorialKind,tags:source.playlistTags??[]}:item); break;

@@ -1,6 +1,6 @@
 import {musicalTags,styleAgreement} from './style-affinity.mjs';
 import {isTrustedMixCurator} from '../editorial/youtube-curation.mjs';
-import {editorialEndorsement,isNtsMix,isNovaMix,isFipTape,isYouTubeMix} from './recommendation-policy.mjs';
+import {editorialEndorsement,isNtsMix,isNovaMix,isFipTape,isEditorialRadioMix,isYouTubeMix} from './recommendation-policy.mjs';
 const clamp=x=>Math.min(1,Math.max(0,Number.isFinite(x)?x:0));
 const key=x=>String(x??'').normalize('NFKC').toLowerCase().trim().replace(/\s+/gu,' ');
 const mixTags={rnb:'rnb',soul:'soul',blues:'blues',pop:'pop','light-house':'house',funk:'funk'};
@@ -45,7 +45,7 @@ export function editorialWorkScore(item,{styles=[],affinity,known,now=new Date()
   const editorial=editorialEndorsement(item);
   let quality=editorial?.kind==='critic-pick'||['Album of the Week','Album of the Day'].includes(editorial?.claim)?1:editorial?.kind==='curator-pick' ? .8:0;
   if(live)quality=item.verificationStatus==='performance-verified'&&item.officialVideo===true ? .8:0;
-  if(mix)quality=(isNtsMix(item)||isNovaMix(item)||isFipTape(item)||isYouTubeMix(item))&&['source-verified','editor-verified'].includes(item.verificationStatus)?(.75+(tracklistVerified ? .25:0)):0;
+  if(mix)quality=(isNtsMix(item)||isNovaMix(item)||isEditorialRadioMix(item)||isYouTubeMix(item))&&['source-verified','editor-verified'].includes(item.verificationStatus)?(.75+(tracklistVerified ? .25:0)):0;
   const age=(+now-Date.parse(item.releaseDate??item.date))/86400000;
   const window=live?90:mix?(item.mixKind==='curated-mix'?(isTrustedMixCurator(item)?3650:365):14):30;
   const freshness=Number.isFinite(age)&&age>=0?clamp(1-age/window):0;

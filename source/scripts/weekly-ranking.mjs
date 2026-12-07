@@ -4,7 +4,7 @@ import {isTrustedMixCurator,referenceCurators} from '../editorial/youtube-curati
 import { buildArtistAffinity, mixTracklistAffinity, verifiedTracklistArtists } from './tracklist-affinity.mjs';
 import { spotifyPlaylistId } from './discovery-feeds.mjs';
 import { normalized } from './weekly-evidence.mjs';
-import { excludesJazz, excludesElectronicMix, editorialEndorsement, isFreshMusicMix, isNovaMix, isNtsMix, isYouTubeMix, isFipTape, MIN_YOUTUBE_MIX_VIEWS } from './recommendation-policy.mjs';
+import { excludesJazz, excludesElectronicMix, editorialEndorsement, isFreshMusicMix, isNovaMix, isNtsMix, isYouTubeMix, isFipTape, isEditorialRadioMix, isDinnerMix, MIN_YOUTUBE_MIX_VIEWS } from './recommendation-policy.mjs';
 
 import {makeWeightedAffinity, weightedAffinity} from './weighted-affinity.mjs';
 import {editorialWorkScore} from './editorial-work-score.mjs';
@@ -24,7 +24,7 @@ const baseGroups = [
   { name: 'nts', count: 1, max: 1, match: isNtsMix },
   { name: 'nova', count: 1, max: 1, match: isNovaMix },
   { name: 'youtube', count: 1, max: 1, match: isYouTubeMix },
-  { name: 'fip', count: 0, max: 1, match: isFipTape },
+  { name: 'fip', count: 0, max: 1, match: isEditorialRadioMix },
   { name: 'playlists', count: 1, max: 1, match: item => item.format === 'Playlist' },
   { name: 'live', count: 3, max: 3, match: item => item.format === 'Live session' },
 ];
@@ -136,7 +136,7 @@ function rank(item, profile, today, tasteWeight, previouslySeen, artistIndex, tr
       ? 'Mix '+({rnb:'R&B',soul:'soul',blues:'blues',pop:'pop','light-house':'house douce',funk:'funk'}[item.mixStyle]??'musical')
         +' mis en ligne le '+date+' sur '+(item.provider??item.source)
         +' ; '+Number(item.viewCount??0).toLocaleString('fr-FR')+' vues vérifiées'
-      : isFipTape(item) ? 'Voyage musical thématique publié le '+date+' par FIP'
+      : isEditorialRadioMix(item) ? 'Voyage musical thématique publié le '+date+' par '+(isDinnerMix(item)?'Double J':'FIP')
       : 'DJ set musical diffusé le '+date+' sur '+(item.provider??item.source),
     Playlist: item.playlistOrigin === 'publisher-discovered' ? 'Lien vérifié et publié par ' + (item.creator ?? item.provider ?? 'le média source') : 'Playlist vérifiée sur Spotify',
     'Live session': 'Performance publiée par une chaîne officielle, vidéo intégrable de ' + Math.round(item.minutes * 60) + ' secondes',
@@ -149,7 +149,7 @@ function exclusion(item, today, startsOn) {
   if(item.format==='Playlist'&&excludedPlaylistCurator(item))return 'Curateur explicitement exclu';
   if (!item.id || !item.title || !item.source || !sourceUrl(item.url) || !sourceUrl(item.sourceUrl)) return 'Lien ou provenance manquante';
   if (excludesJazz(item)) return 'Jazz exclu des recommandations';
-  if (item.format==='Radio show' && (item.mixKind==='curated-mix' || isFipTape(item)) && excludesElectronicMix(item))
+  if (item.format==='Radio show' && (item.mixKind==='curated-mix' || isEditorialRadioMix(item)) && excludesElectronicMix(item))
     return 'Mix électro exclu par les préférences';
   if (item.format === 'Album') {
     if (!editorialEndorsement(item)) return 'Aucune recommandation éditoriale vérifiée';
@@ -163,7 +163,7 @@ function exclusion(item, today, startsOn) {
   if (item.format === 'Radio show' && !['source-verified', 'editor-verified'].includes(item.verificationStatus)) return 'Replay individuel à vérifier';
   if (item.format === 'Radio show' && item.mixKind==='curated-mix' && !isYouTubeMix(item))
     return 'Mix YouTube exclu : audience minimale ou format musical non vérifié';
-  if (item.format === 'Radio show' && !isFreshMusicMix(item,startsOn,today)) return 'Pas un DJ mix musical de la semaine précédente';
+  if (item.format === 'Radio show' && !isFreshMusicMix(item,startsOn,today)) return 'Mix musical ou date non vérifiés';
   if (item.format === 'Playlist' && (!spotifyPlaylistId(item.url) || item.verificationStatus !== 'source-verified' || !item.creator)) return 'Lien ou curateur non vérifié';
   if (item.format === 'Live session' && item.verificationStatus !== 'performance-verified') return 'Durée ou caractère officiel de la session à vérifier';
   if (isoDate(item.date) && item.date > today) return 'Publication encore à venir';

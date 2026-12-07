@@ -944,5 +944,15 @@
     "provider": "Indie Folk Central",
     "curator": "Indie Folk Central",
     "url": "https://indiefolkcentral.com/"
+  },
+  {
+    "id": "abc-dinner-mix",
+    "name": "Double J · The Dinner Mix",
+    "provider": "Double J",
+    "format": "Radio show",
+    "mode": "automatic",
+    "method": "abc-dinner-mix",
+    "url": "https://www.abc.net.au/listen/programs/the-dinner-mix",
+    "mixKind": "editorial-mixtape"
   }
 ]
