@@ -912,5 +912,358 @@
     "coverImageId": "nice-day",
     "publishedAt": "2026-11-29",
     "playlistPolicy": "two-curators-v1"
+  },
+  {
+    "number": "004",
+    "startsOn": "2026-12-07",
+    "label": "semaine du 2026-12-07",
+    "albumWindowStart": "2026-11-07",
+    "albumPolicy": "recent-30-v1",
+    "noveltyPolicy": "no-repeat-v1",
+    "featuredId": "youtube-RWap0KNSdvw",
+    "mixPolicy": "three-open-mixes-v3",
+    "albums": [
+      {
+        "id": "spotify-0VumGhTIEIjxE3vXpwspOw",
+        "title": "Is This How Empires Die?",
+        "creator": "Cleo Reed",
+        "format": "Album",
+        "source": "Pitchfork",
+        "url": "https://open.spotify.com/album/0VumGhTIEIjxE3vXpwspOw",
+        "sourceUrl": "https://cleoforshort.bandcamp.com/album/is-this-how-empires-die",
+        "artwork": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02eff32fc44181d57806f8dc2d",
+        "date": "2026-12-04",
+        "releaseKind": "ep",
+        "embed": {
+          "provider": "spotify",
+          "id": "0VumGhTIEIjxE3vXpwspOw"
+        },
+        "editorialSource": "Pitchfork",
+        "editorialUrl": "https://pitchfork.com/story/7-new-albums-you-should-listen-to-now-slayyyter-rockie-rode-and-more/",
+        "editorialClaim": "New albums to listen to",
+        "reason": "Sélection « New albums to listen to » de Pitchfork, EP vérifié (2026-12-04)."
+      },
+      {
+        "id": "spotify-0OuGrDXwswecpwiIIZjlfg",
+        "title": "sentinel",
+        "creator": "serpentwithfeet",
+        "format": "Album",
+        "source": "Nialler9",
+        "url": "https://open.spotify.com/album/0OuGrDXwswecpwiIIZjlfg",
+        "sourceUrl": "https://serpentwithfeet.bandcamp.com/album/sentinel",
+        "artwork": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02cac22fbfecdd2845843545f7",
+        "date": "2026-12-04",
+        "releaseKind": "album",
+        "embed": {
+          "provider": "spotify",
+          "id": "0OuGrDXwswecpwiIIZjlfg"
+        },
+        "editorialSource": "Nialler9",
+        "editorialUrl": "https://nialler9.com/recommended-new-albums-soak-peer-pleasure-king-gizzard-slayyyter-morphine-more/",
+        "editorialClaim": "Recommended new albums",
+        "reason": "Sélection « Recommended new albums » de Nialler9, sortie originale vérifiée (2026-12-04)."
+      },
+      {
+        "id": "spotify-3Loo6QTxNiGuJ3woJvsFuM",
+        "title": "Khudgarzi",
+        "creator": "Sheherazaad",
+        "format": "Album",
+        "source": "Bandcamp Daily",
+        "url": "https://open.spotify.com/album/3Loo6QTxNiGuJ3woJvsFuM",
+        "sourceUrl": "https://sheherazaad.bandcamp.com/album/khudgarzi",
+        "artwork": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e028d832d65d9477e2536bb4a0f",
+        "date": "2026-11-20",
+        "releaseKind": "ep",
+        "embed": {
+          "provider": "spotify",
+          "id": "3Loo6QTxNiGuJ3woJvsFuM"
+        },
+        "editorialSource": "Bandcamp Daily",
+        "editorialUrl": "https://daily.bandcamp.com/essential-releases/essential-releases-november-20-2026",
+        "editorialClaim": "Essential Releases",
+        "reason": "Sélection « Essential Releases » de Bandcamp Daily, EP vérifié (2026-11-20)."
+      }
+    ],
+    "mixes": [
+      {
+        "id": "youtube-RWap0KNSdvw",
+        "title": "The Morning FM Vol. 4| Music To Create & Flow To |Mac Miller, Brandy, Goldlink, Little Simz, Floetry",
+        "creator": "Morning FM",
+        "format": "Radio show",
+        "source": "YouTube · Morning FM",
+        "url": "https://www.youtube.com/watch?v=RWap0KNSdvw",
+        "sourceUrl": "https://www.youtube.com/channel/UCohO9A8a0PVTxY5bxf1jJCA",
+        "artwork": "https://i.ytimg.com/vi/RWap0KNSdvw/hqdefault.jpg",
+        "date": "2026-07-03",
+        "minutes": 39.75,
+        "embed": {
+          "provider": "youtube",
+          "id": "RWap0KNSdvw"
+        },
+        "officialVideo": true,
+        "videoSourceUrl": "https://www.youtube.com/watch?v=RWap0KNSdvw",
+        "mixKind": "curated-mix",
+        "sourceId": "youtube-mix-UCohO9A8a0PVTxY5bxf1jJCA",
+        "audienceVerified": true,
+        "viewCount": 38192,
+        "subscriberCount": 5970,
+        "curatorEstablished": true,
+        "mixStyle": "soul",
+        "mixStyleVerified": true,
+        "curatorReferenceId": "pIRcOVf4iAY",
+        "curatorChannelId": "UCohO9A8a0PVTxY5bxf1jJCA",
+        "curatorFormatVerified": true,
+        "reason": "Mix soul mis en ligne le 2026-07-03 sur YouTube ; 38 192 vues vérifiées.",
+        "listeningTracks": [
+          {
+            "artist": "Destin Conrad",
+            "title": "0:57 Kissing in Public"
+          },
+          {
+            "artist": "Mac Miller ft. Anderson .Paak",
+            "title": "3:03 Dang!"
+          },
+          {
+            "artist": "Tamae ft. Lyric Le'son & KMB",
+            "title": "4:44 Drive Thru"
+          },
+          {
+            "artist": "Maeta",
+            "title": "6:59 Questions"
+          },
+          {
+            "artist": "Brandy",
+            "title": "9:38 Full Moon"
+          },
+          {
+            "artist": "Victoria Monét",
+            "title": "11:58 Alright"
+          },
+          {
+            "artist": "Little Simz",
+            "title": "14:04 Woman (TURNA Remix)"
+          },
+          {
+            "artist": "Kaytranada ft. GoldLink & Ari PenSmith",
+            "title": "15:29 Vex Oh"
+          },
+          {
+            "artist": "GoldLink ft. Tyler, The Creator & Jay Prince",
+            "title": "17: 53 U Say"
+          },
+          {
+            "artist": "Ravyn Lenae ft. Appleby",
+            "title": "19:49 Free Room"
+          },
+          {
+            "artist": "Floetry",
+            "title": "23:13 Say Yes (C-Sick House Remix)"
+          },
+          {
+            "artist": "Leon Thomas",
+            "title": "25:43 YES IT IS"
+          },
+          {
+            "artist": "Mos Def",
+            "title": "29:32 UMI Says"
+          },
+          {
+            "artist": "Kendrick Lamar",
+            "title": "31:29 Blow My High"
+          },
+          {
+            "artist": "The Internet",
+            "title": "33:49 Hold On"
+          }
+        ],
+        "tracklistUrl": "https://www.youtube.com/watch?v=RWap0KNSdvw"
+      },
+      {
+        "id": "youtube-M2DqIz7BZ3g",
+        "title": "Digging the MPC Jams: ’90s - ’00s Slow Grooves with BabyBass",
+        "creator": "My Analog Journal",
+        "format": "Radio show",
+        "source": "YouTube · My Analog Journal",
+        "url": "https://www.youtube.com/watch?v=M2DqIz7BZ3g",
+        "sourceUrl": "https://www.youtube.com/channel/UC8TZwtZ17WKFJSmwTZQpBTA",
+        "artwork": "https://i.ytimg.com/vi/M2DqIz7BZ3g/hqdefault.jpg",
+        "date": "2026-10-04",
+        "minutes": 46.61666666666667,
+        "embed": {
+          "provider": "youtube",
+          "id": "M2DqIz7BZ3g"
+        },
+        "officialVideo": true,
+        "videoSourceUrl": "https://www.youtube.com/watch?v=M2DqIz7BZ3g",
+        "mixKind": "curated-mix",
+        "sourceId": "youtube-mix-UC8TZwtZ17WKFJSmwTZQpBTA",
+        "audienceVerified": true,
+        "viewCount": 31831,
+        "subscriberCount": 1130000,
+        "curatorEstablished": true,
+        "mixStyle": "rap",
+        "mixStyleVerified": true,
+        "reason": "Mix musical mis en ligne le 2026-10-04 sur YouTube ; 31 831 vues vérifiées.",
+        "mixGenres": [
+          "downtempo",
+          "soul",
+          "trip hop",
+          "hip hop"
+        ]
+      },
+      {
+        "id": "youtube-iTHCTq6hwxk",
+        "title": "Cloudy Groove · From Rock to Soul in Home Studio · Vinyl Set by Xinwenyue Shi & Grandpa [4K]",
+        "creator": "RE: ANALOG",
+        "format": "Radio show",
+        "source": "YouTube · RE: ANALOG",
+        "url": "https://www.youtube.com/watch?v=iTHCTq6hwxk",
+        "sourceUrl": "https://www.youtube.com/channel/UC4A6JaiDGQ_CHbMDytlcBZQ",
+        "artwork": "https://i.ytimg.com/vi/iTHCTq6hwxk/hqdefault.jpg",
+        "date": "2025-04-24",
+        "minutes": 32.5,
+        "embed": {
+          "provider": "youtube",
+          "id": "iTHCTq6hwxk"
+        },
+        "officialVideo": true,
+        "videoSourceUrl": "https://www.youtube.com/watch?v=iTHCTq6hwxk",
+        "mixKind": "curated-mix",
+        "sourceId": "youtube-mix-UC4A6JaiDGQ_CHbMDytlcBZQ",
+        "audienceVerified": true,
+        "viewCount": 20092,
+        "subscriberCount": 116000,
+        "curatorEstablished": true,
+        "mixStyle": "rock",
+        "mixStyleVerified": true,
+        "reason": "Mix musical mis en ligne le 2025-04-24 sur YouTube ; 20 092 vues vérifiées.",
+        "mixGenres": [
+          "soul"
+        ]
+      }
+    ],
+    "playlists": [
+      {
+        "id": "spotify-1aDGdOpElimMRhbfSsKPQI",
+        "title": "Le meilleur des NovaTunes",
+        "creator": "Radio Nova",
+        "format": "Playlist",
+        "source": "Spotify",
+        "url": "https://open.spotify.com/playlist/1aDGdOpElimMRhbfSsKPQI",
+        "sourceUrl": "https://www.nova.fr/news/playlist-le-meilleur-des-novatunes-269490-04-06-2024/",
+        "embed": {
+          "provider": "spotify",
+          "id": "1aDGdOpElimMRhbfSsKPQI"
+        },
+        "sourceId": "nova-playlists-archive",
+        "reason": "Lien vérifié et publié par Radio Nova."
+      },
+      {
+        "id": "spotify-3OEv4DZCpztnposTvqzHoQ",
+        "title": "Choice Music For September  2026: Monolith Cocktail",
+        "creator": "Monolith Cocktail",
+        "format": "Playlist",
+        "source": "Spotify",
+        "url": "https://open.spotify.com/playlist/3OEv4DZCpztnposTvqzHoQ",
+        "sourceUrl": "https://monolithcocktail.com/2026/09/29/the-end-of-the-month-playlist-for-september-2026/",
+        "embed": {
+          "provider": "spotify",
+          "id": "3OEv4DZCpztnposTvqzHoQ"
+        },
+        "sourceId": "monolith-monthly-september",
+        "reason": "Lien vérifié et publié par Monolith Cocktail."
+      }
+    ],
+    "live": [
+      {
+        "id": "youtube--NFNJio5k4o",
+        "title": "Jorja Smith - A Couple Minutes (Olivia Dean cover) in the Live Lounge",
+        "creator": "Jorja Smith",
+        "format": "Live session",
+        "source": "BBC Radio 1 · Live Lounge (VEVO)",
+        "url": "https://www.youtube.com/watch?v=-NFNJio5k4o",
+        "sourceUrl": "https://www.youtube.com/@BBCRadio1VEVO",
+        "artwork": "https://i.ytimg.com/vi/-NFNJio5k4o/hqdefault.jpg",
+        "date": "2026-10-16",
+        "minutes": 3.6333333333333333,
+        "embed": {
+          "provider": "youtube",
+          "id": "-NFNJio5k4o"
+        },
+        "officialVideo": true,
+        "videoSourceUrl": "https://www.youtube.com/watch?v=-NFNJio5k4o",
+        "sourceId": "bbc-live-lounge-vevo",
+        "reason": "Performance publiée par une chaîne officielle, vidéo intégrable de 218 secondes.",
+        "listeningTracks": [
+          {
+            "artist": "Jorja Smith",
+            "title": "A Couple Minutes (Olivia Dean cover)"
+          }
+        ],
+        "tracklistUrl": "https://www.youtube.com/watch?v=-NFNJio5k4o"
+      },
+      {
+        "id": "youtube-UFCD3_0PNxo",
+        "title": "Uzi Freyja, live in Paris - ARTE Concert Festival 2026",
+        "creator": "Uzi Freyja",
+        "format": "Live session",
+        "source": "ARTE Concert",
+        "url": "https://www.youtube.com/watch?v=UFCD3_0PNxo",
+        "sourceUrl": "https://www.youtube.com/@arteconcert",
+        "artwork": "https://i.ytimg.com/vi/UFCD3_0PNxo/hqdefault.jpg",
+        "date": "2026-11-01",
+        "minutes": 35.166666666666664,
+        "embed": {
+          "provider": "youtube",
+          "id": "UFCD3_0PNxo"
+        },
+        "officialVideo": true,
+        "videoSourceUrl": "https://www.youtube.com/watch?v=UFCD3_0PNxo",
+        "sourceId": "arte-concert",
+        "reason": "Performance publiée par une chaîne officielle, vidéo intégrable de 2110 secondes.",
+        "mixGenres": [
+          "soul",
+          "hip hop"
+        ]
+      },
+      {
+        "id": "youtube-aWcddPpAWR4",
+        "title": "Penelope Road - I Wanna Know | Audiotree Live",
+        "creator": "Penelope Road",
+        "format": "Live session",
+        "source": "Audiotree",
+        "url": "https://www.youtube.com/watch?v=aWcddPpAWR4",
+        "sourceUrl": "https://www.youtube.com/@audiotree",
+        "artwork": "https://i.ytimg.com/vi/aWcddPpAWR4/hqdefault.jpg",
+        "date": "2026-10-20",
+        "minutes": 3.816666666666667,
+        "embed": {
+          "provider": "youtube",
+          "id": "aWcddPpAWR4"
+        },
+        "officialVideo": true,
+        "videoSourceUrl": "https://www.youtube.com/watch?v=aWcddPpAWR4",
+        "sourceId": "audiotree",
+        "reason": "Performance publiée par une chaîne officielle, vidéo intégrable de 229 secondes.",
+        "listeningTracks": [
+          {
+            "artist": "Penelope Road",
+            "title": "I Wanna Know"
+          }
+        ],
+        "tracklistUrl": "https://www.youtube.com/watch?v=aWcddPpAWR4",
+        "mixGenres": [
+          "soul",
+          "disco",
+          "pop",
+          "rock"
+        ],
+        "liveHighlights": [
+          "Arrangement dépouillé ou acoustique"
+        ]
+      }
+    ],
+    "coverImageId": "positive-grooves",
+    "publishedAt": "2026-12-07"
   }
 ]
