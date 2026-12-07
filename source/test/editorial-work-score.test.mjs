@@ -85,7 +85,7 @@ test('generic rock and a press award cannot substitute for musical fit',()=>{
  assert.ok(match.tasteSupported);assert.ok(match.points>unrelated.points);
  const args={candidates:[album('a','Unknown',['rock','krautrock']),album('b','New Artist',['neo soul','funk'])],profile:emptyTasteProfile(),earlier:[],catalog:[],startsOn:'2026-11-30',now};
  const result=weeklyShortlist({...args,weightedProfile:{artists:[],known_artist_names:[],excluded_artists:[],style_preferences:taste},weightedWeight:1});
- assert.deepEqual(result.selected.albums.map(x=>x.item.id),['b']);assert.equal(result.gaps.albums,2);
+ assert.deepEqual(result.selected.albums.map(x=>x.item.id),['b','a']);assert.equal(result.gaps.albums,1);
 });
 test('a known artist with meaningful affinity can qualify without documented album tags',()=>{
  const result=editorialWorkScore(album('a','Known',[]),{styles,now,known:true,affinity:{points:12}});

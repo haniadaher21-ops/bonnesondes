@@ -152,8 +152,8 @@ function exclusion(item, today, startsOn) {
     if (!editorialEndorsement(item)) return 'Aucune recommandation éditoriale vérifiée';
     if (!['primary-verified', 'editor-verified'].includes(item.verificationStatus) || !isoDate(item.releaseDate)) return 'Date originale non vérifiée';
     if (item.releaseDate > today) return 'Sortie encore à venir';
-    const earliest = addDays(startsOn, -14);
-    if (item.releaseDate < earliest) return 'Album hors de la fenêtre des 14 derniers jours';
+    const earliest = addDays(startsOn, -30);
+    if (item.releaseDate < earliest) return 'Album hors de la fenêtre des 30 derniers jours';
   }
   if (item.format === 'Live session' && !normalized(item.creator)) return 'Artiste de la performance non identifié';
   if (item.format === 'Radio show' && !['source-verified', 'editor-verified'].includes(item.verificationStatus)) return 'Replay individuel à vérifier';
@@ -172,7 +172,7 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
   const allowMissingNova=optionalNova===true&&weightedIndex&&weightedWeight===1&&weightedProfile.style_preferences?.length>0;
   const groups=baseGroups.map(group=>group.name==='playlists'?{...group,count:playlistQuota(startsOn),max:playlistQuota(startsOn)}:group);
   const today = parisDate(now);
-  const albumWindowStart = addDays(startsOn, -14);
+  const albumWindowStart = addDays(startsOn, -30);
   const known = [...catalog, ...earlier.flatMap(editionItems)];
   const artistIndex = buildArtistAffinity(profile, known);
   const knownIds = new Set(known.map(item => item.id));
@@ -211,11 +211,11 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
         const feedback=profile.signals.items.find(entry=>entry.id===item.id);
         const avoid=matchingValue(profile.avoid,[item.genre,item.mood,...(item.tags??[])]);
         const adjustment=(feedback?.reaction==='Not for me'?-40:feedback?.reaction==='Loved'?12:0)-(avoid?35:0);
-        if(weightedWeight===1&&(!row.editorialWork.tasteSupported||avoid||feedback?.reaction==='Not for me'||(item.format==='Radio show'&&excludesElectronicMix(item)))){
+        if(weightedWeight===1&&((item.format!=='Album'&&!row.editorialWork.tasteSupported)||avoid||feedback?.reaction==='Not for me'||(item.format==='Radio show'&&excludesElectronicMix(item)))){
           rejected.push({id:item.id,title:item.title,format:item.format,url:item.url,reason:avoid||feedback?.reaction==='Not for me'||(item.format==='Radio show'&&excludesElectronicMix(item))?'Préférence négative explicite':'Affinité musicale insuffisamment étayée'});
           continue;
         }
-        const workPoints=row.editorialWork.points+adjustment;
+        const workPoints=row.editorialWork.points+adjustment+(item.format==='Album'&&row.editorialWork.tasteSupported?12:0);
         row.score=Math.round((row.score*(1-weightedWeight)+workPoints*weightedWeight)*100)/100;
       }
       if(item.format==='Playlist'&&weightedProfile.style_preferences?.length){
@@ -297,7 +297,7 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
   const previous = earlier.at(-1);
   const draft = {
     number: String(Number(previous?.number ?? 1) + 1).padStart(3, '0'),
-    startsOn, label: 'semaine du ' + startsOn, albumWindowStart, featuredId: picks('nts')[0]?.id,
+    startsOn, label: 'semaine du ' + startsOn, albumWindowStart, albumPolicy:'recent-30-v1', featuredId: picks('nts')[0]?.id,
     mixPolicy:allowMissingNova?'nts-youtube-nova-optional-v2':'nts-nova-youtube-v1',
     albums: picks('albums'), mixes: [...picks('nts'), ...picks('nova'), ...picks('youtube'), ...picks('fip')], playlists: picks('playlists'), live: picks('live'),
   };

@@ -31,6 +31,7 @@ export function primaryReleaseDate(html, record) {
           || ![node.byArtist].flat().some(artist => normalized(artist?.name) === normalized(record.creator))) continue;
         const date = node.datePublished;
         if (isoDate(date)) dates.add(date);
+        else if(typeof date==='string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(date) && Number.isFinite(Date.parse(date)) && isoDate(date.slice(0,10))) dates.add(date.slice(0,10));
         else if(record.method==='bandcamp-album' && Number.isFinite(Date.parse(date))) dates.add(new Date(date).toISOString().slice(0,10));
       }
     } catch { /* Individual structured data blocks can be malformed. */ }

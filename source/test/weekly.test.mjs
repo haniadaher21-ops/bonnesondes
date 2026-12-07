@@ -18,6 +18,7 @@ const playlistId = '64WCJyxoGnhFHdDe6LYwNG';
 test('release evidence needs the matching album and artist, and the verified listening link', async () => {
   const record = {title: 'Record', creator: 'Artist', label: 'Sub Pop', sourceUrl: labelUrl};
   assert.equal(primaryReleaseDate(albumPage('Another Artist'), record), undefined);
+  assert.equal(primaryReleaseDate(albumPage('Artist','2026-11-13T00:00:00Z'),record),'2026-11-13');
   assert.equal(primaryReleaseDate(albumPage() + albumPage('Artist', '2026-11-09'), record), undefined);
   assert.equal(primaryReleaseDate('<time datetime="2026-11-18">Review</time>', record), undefined);
   assert.deepEqual(linkedReleaseSources('<a href="' + labelUrl + '?ref=review">Label</a><a href="https://example.test/releases/album">Other</a>'), [labelUrl]);
@@ -128,11 +129,11 @@ test('complete verified inputs give a valid draft and tastes change the radio an
   assert.equal(fip.draft.albums[0].date, '2026-11-13');
   assert.equal(fip.draft.number, manualDraft.number);
   assert.equal(fip.draft.startsOn, manualDraft.startsOn);
-  assert.equal(fip.draft.albumWindowStart, '2026-11-09');
-  assert.equal(fip.draft.albumWindowStart, manualDraft.albumWindowStart);
+  assert.equal(fip.draft.albumWindowStart, '2026-10-24');
+  assert.equal(fip.draft.albumPolicy,'recent-30-v1');
   assert.match(fip.draft.mixes[0].reason, /DJ set musical/);
   assert.deepEqual(fip.rejected.map(row => row.id), ['Old', 'Future', 'Review', 'Jazzafip', 'Unchecked']);
-  assert.ok(fip.rejected.some(row => row.id === 'Old' && /14 derniers jours/.test(row.reason)));
+  assert.ok(fip.rejected.some(row => row.id === 'Old' && /30 derniers jours/.test(row.reason)));
   assert.ok(!fip.draft.mixes.some(row => /jazz/i.test(row.title)));
 });
 
@@ -198,16 +199,16 @@ test('Monday editions become visible at Paris midnight in winter and summer', ()
   }
 });
 
-test('the 14-day album gate rejects old recommendations even with verified editorial citations', () => {
+test('the 30-day album gate rejects old recommendations even with verified editorial citations', () => {
   const report = weeklyShortlist({ ...readyOptions, profile: emptyTasteProfile(), candidates: [
-    album('Inside', { releaseDate: '2026-11-09' }),
+    album('Inside', { releaseDate: '2026-10-24' }),
     album('Outside', { releaseDate: '2022-11-08' }),
     album('Last year', {releaseDate:'2025-11-28'}),
   ] });
-  assert.equal(report.draft.albumWindowStart, '2026-11-09');
+  assert.equal(report.draft.albumWindowStart, '2026-10-24');
   assert.deepEqual(report.draft.albums.map(item => item.id), ['Inside']);
-  assert.ok(report.rejected.some(row => row.id === 'Outside' && /14 derniers jours/.test(row.reason)));
-  assert.ok(report.rejected.some(row => row.id === 'Last year' && /14 derniers jours/.test(row.reason)));
+  assert.ok(report.rejected.some(row => row.id === 'Outside' && /30 derniers jours/.test(row.reason)));
+  assert.ok(report.rejected.some(row => row.id === 'Last year' && /30 derniers jours/.test(row.reason)));
 });
 
 test('album source diversity is preferred over repeating one publication', () => {

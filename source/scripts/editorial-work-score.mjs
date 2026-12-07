@@ -46,7 +46,7 @@ export function editorialWorkScore(item,{styles=[],affinity,known,now=new Date()
   if(live)quality=item.verificationStatus==='performance-verified'&&item.officialVideo===true ? .8:0;
   if(mix)quality=(isNtsMix(item)||isNovaMix(item)||isFipTape(item)||isYouTubeMix(item))&&['source-verified','editor-verified'].includes(item.verificationStatus)?(.75+(tracklistVerified ? .25:0)):0;
   const age=(+now-Date.parse(item.releaseDate??item.date))/86400000;
-  const window=live?90:mix?(item.mixKind==='curated-mix'?365:14):14;
+  const window=live?90:mix?(item.mixKind==='curated-mix'?365:14):30;
   const freshness=Number.isFinite(age)&&age>=0?clamp(1-age/window):0;
   const newFraction=names.length?names.filter(n=>!knownArtists.has(n)).length/names.length:0;
   const supportedNew=mix&&tracklistVerified&&names.length>=2&&(explicitFit>=.35||documented.some(r=>r.fit>=.35));

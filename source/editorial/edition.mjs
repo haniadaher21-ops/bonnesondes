@@ -58,8 +58,9 @@ export function validateEdition(edition, earlier = [], catalog = []) {
   if (!isoDate(startsOn) || (previous && startsOn <= previous.startsOn)) errors.push('Date ISO postérieure à l’édition précédente requise.');
   const start = Date.parse(startsOn);
   const window = Date.parse(albumWindowStart);
-  if (!isoDate(albumWindowStart) || !(window <= start && start - window <= 14 * 86400000)) {
-    errors.push('La fenêtre des sorties doit commencer au plus 14 jours avant l’édition.');
+  const albumDays=edition.albumPolicy==='recent-30-v1'?30:14;
+  if (!isoDate(albumWindowStart) || !(window <= start && start - window <= albumDays * 86400000)) {
+    errors.push('La fenêtre des sorties doit commencer au plus '+albumDays+' jours avant l’édition.');
   }
 
   const knownById = new Map();
@@ -109,13 +110,13 @@ export function validateEdition(edition, earlier = [], catalog = []) {
         errors.push('Date de sortie vérifiée manquante ou future : ' + item.id + '.');
       }
       if (group === 'albums' && isoDate(item.date)) {
-        const earliest = new Date(start - 14 * 86400000).toISOString().slice(0, 10);
-        const exceptionStart = new Date(start - 21 * 86400000).toISOString().slice(0, 10);
+        const earliest = new Date(start - albumDays * 86400000).toISOString().slice(0, 10);
+        const exceptionStart = new Date(start - (albumDays===30?30:21) * 86400000).toISOString().slice(0, 10);
         const exceptionValid = item.editorialException === true
           && text(item.editorialExceptionReason) && item.editorialExceptionReason.length >= 20
           && !!sourceUrl(item.editorialUrl) && item.date >= exceptionStart;
         if (item.date < earliest && !exceptionValid) {
-          errors.push('Album trop ancien pour la fenêtre de 14 jours : ' + item.id + '.');
+          errors.push('Album trop ancien pour la fenêtre de '+albumDays+' jours : ' + item.id + '.');
         }
       }
       if (group === 'playlists' && !(url?.hostname === 'open.spotify.com' && /^\/(?:intl-[a-z]+\/)?playlist\/[a-zA-Z0-9]{22}\/?$/.test(url.pathname))) {

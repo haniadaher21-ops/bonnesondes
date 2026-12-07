@@ -196,7 +196,7 @@ async function verifyCandidate(item, source, request) {
       throw new Error('Critique redirigée hors de Pitchfork.');
     }
     const html = await response.text();
-    return { ...item, creator: reviewedArtist(html, item.title), primaryReleaseUrls: linkedReleaseSources(html),
+    return { ...item, creator: reviewedArtist(html, item.title), primaryReleaseUrls: linkedReleaseSources(html), bandcampUrls:bandcampLinks(html,item.url).slice(0,8),
       ...(source.id === 'pitchfork-best' && {editorialSource:'Pitchfork',editorialUrl:item.url,editorialKind:'critic-pick',editorialClaim:'Best New Albums'}) };
   }
   return item;

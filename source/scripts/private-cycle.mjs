@@ -28,6 +28,7 @@ import {publicProviderFetcher} from './provider-policy.mjs';
 import {observationReport,renderObservation} from './observation-report.mjs';
 import { editionForCycle, publicationDecision, publicEdition, rollCandidates } from './automation-policy.mjs';
 
+const isoDateForAudit=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value);
 const root = fileURLToPath(new URL('../',import.meta.url));
 
 // Only fixed technical categories and aggregate quota deficits may leave the private runner.
@@ -122,10 +123,10 @@ async function runPrivateCycle({mode = 'observe', env = process.env, now = new D
       ...(item.primaryReleaseUrls ?? []).map(sourceUrl => ({
         title:item.title,creator:item.creator,label:new URL(sourceUrl).hostname,sourceUrl,
         editorialSource:item.editorialSource,editorialUrl:item.editorialUrl,
-        editorialKind:item.editorialKind,editorialClaim:item.editorialClaim,
+        editorialKind:item.editorialKind,editorialClaim:item.editorialClaim,editorialPublishedAt:item.editorialPublishedAt,
       })),
-      ...(item.editorialKind==='curator-pick' ? (item.bandcampUrls ?? []).map(sourceUrl => ({
-        title:item.title,creator:item.creator,label:'Bandcamp Notes',sourceUrl,
+      ...(['curator-pick','critic-pick'].includes(item.editorialKind) ? (item.bandcampUrls ?? []).map(sourceUrl => ({
+        title:item.title,creator:item.creator,label:item.editorialSource??'Bandcamp',sourceUrl,
         method:'bandcamp-album',editorialSource:item.editorialSource,editorialUrl:item.editorialUrl,
         editorialKind:item.editorialKind,editorialClaim:item.editorialClaim,
       })) : []),
@@ -174,6 +175,7 @@ async function runPrivateCycle({mode = 'observe', env = process.env, now = new D
   const endorsedRecords=uniqueRecords.filter(record=>editorialEndorsement({...record,format:'Album'}));
   mark('album-verification');
   const evidence = filterConflictingDates(await verifyAlbums(endorsedRecords,fetcher));
+  const albumVerificationCounts={leads:uniqueRecords.length,endorsed:endorsedRecords.length,originalDates:evidence.filter(row=>isoDateForAudit(row.verifiedReleaseDate)).length,verifiedListening:evidence.filter(row=>row.candidate).length,failures:evidence.filter(row=>!row.candidate).reduce((counts,row)=>{const reason=row.reason??'unknown';counts[reason]=(counts[reason]??0)+1;return counts;},{})};
   // Multiple verified primary sources can resolve to one Spotify album.
   // Never let a plain label catalogue overwrite the stronger editorial citation.
   const byListeningUrl=new Map();
@@ -277,6 +279,7 @@ async function runPrivateCycle({mode = 'observe', env = process.env, now = new D
         playlistAudit:comparison.after.rankings.filter(row=>row.item.format==='Playlist').map(row=>({id:row.item.id,title:row.item.title,creator:row.item.creator,url:row.item.url,score:row.score,playlistWork:row.playlistWork,weightedAffinity:row.weightedAffinity,verifiedTrackCount:row.item.playlistTracklist?.tracks?.length??0})).slice(0,60),
         albumAudit:comparison.after.rankings.filter(row=>row.item.format==='Album').map(row=>({id:row.item.id,title:row.item.title,score:row.score,editorialWork:row.editorialWork,weightedAffinity:row.weightedAffinity})).slice(0,40),
         albumRejected:comparison.after.rejected.filter(row=>row.format==='Album').map(({id,title,reason})=>({id,title,reason})).slice(0,50),
+        albumVerificationCounts,
         albumRejectionCounts:comparison.after.rejected.filter(row=>row.format==='Album').reduce((counts,row)=>{counts[row.reason]=(counts[row.reason]??0)+1;return counts;},{}),
         recentLives:{count:recentLives.items.length,status:recentLives.status,sources:recentLives.sources},
         liveAudit:comparison.after.rankings.filter(row=>row.item.format==='Live session').slice(0,40).map(row=>({id:row.item.id,title:row.item.title,date:row.item.date,score:row.score,editorialWork:row.editorialWork,weightedAffinity:row.weightedAffinity})),
