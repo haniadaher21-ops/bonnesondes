@@ -227,7 +227,7 @@ async function runPrivateCycle({mode = 'observe', env = process.env, now = new D
   const publicSourceIds=new Set(sources.filter(source=>!source.onlyWhenFollowed).map(source=>source.id));
   const publicReleaseUrls=new Set([...registered,...catalogues.records,...press.records,...endorsements.records].map(row=>row.sourceUrl));
   const publicCorpus=items=>items.filter(item=>item.format==='Album'?publicReleaseUrls.has(item.releaseProofUrl)||publicReleaseUrls.has(item.sourceUrl):
-    item.mixKind!=='curated-mix'&&publicSourceIds.has(item.sourceId)&&item.playlistOrigin!=='followed');
+    item.mixKind==='curated-mix'?item.publicCuratorUpload===true:publicSourceIds.has(item.sourceId)&&item.playlistOrigin!=='followed');
   const artistCache=new Map(Array.isArray(state.publicArtistCache)?state.publicArtistCache.slice(-900):[]);
   const artistBackoff=state.artistMetadataBackoff??={};
   const saveArtistCache=()=>{let bytes=0;const rows=[];for(const entry of [...artistCache].reverse()){const size=Buffer.byteLength(JSON.stringify(entry));if(bytes+size>750000||rows.length>=900)continue;rows.push(entry);bytes+=size;}state.publicArtistCache=rows.reverse();};

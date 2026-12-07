@@ -35,3 +35,10 @@ test('ranking and validation independently reject recent artists',()=>{
  assert.ok(r.rejected.some(x=>/récemment/.test(x.reason)));
  assert.ok(validateEdition({...r.draft,live:[live]},[prior],[]).some(x=>/récemment/.test(x)));
 });
+
+test('mix curators rotate across YouTube and NTS for four weeks',()=>{
+ const first={format:'Radio show',creator:'Aloha Got Soul',title:'Selection A',url:'https://www.youtube.com/watch?v=XXXXXXXXXXX',sourceId:'youtube-mix-UC'+'X'.repeat(22),publishedStartsOn:'2026-12-07'};
+ const other={format:'Radio show',title:'Selection B',url:'https://www.nts.live/shows/aloha-got-soul/episodes/selection-b'};
+ assert.match(noveltyRejection(other,noveltyIndex([],[first],'2026-12-14')),/récemment/);
+ assert.equal(noveltyRejection(other,noveltyIndex([],[first],'2027-01-04')),undefined);
+});

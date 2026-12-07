@@ -173,7 +173,7 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
   // Resolve official uploads playlists in one cheap request, instead of spending
   // the separate search quota on every known channel. Use the channel's actual
   // relatedPlaylists.uploads ID, never a guessed ID.
-  const uploadLists=new Map();
+  const uploadLists=new Map(),publicUploadIds=new Set();
   try {const data=await request('channels',{part:'contentDetails,snippet',id:sourceIds.join(',')});
     if(!Array.isArray(data.items))throw new Error('YouTube uploads catalogue invalid response');
     for(const c of data.items)if(sourceIds.includes(c.id)&&typeof c.contentDetails?.relatedPlaylists?.uploads==='string')uploadLists.set(c.id,c);
@@ -186,7 +186,7 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
       if(!Array.isArray(data.items))throw new Error('YouTube uploads invalid response');
       for(const row of data.items){const vid=row.contentDetails?.videoId??row.snippet?.resourceId?.videoId;
         const published=row.contentDetails?.videoPublishedAt?.slice(0,10);
-        if(videoId(vid)&&(!published||published>=curatorArchiveStart)){found.add(vid);n++;}}
+        if(videoId(vid)&&(!published||published>=curatorArchiveStart)){found.add(vid);publicUploadIds.add(vid);n++;}}
       curatorCoverage.push({channel:name,status:'ok',found:n});
     }catch(e){errors.push(String(e.message).slice(0,90));curatorCoverage.push({channel:name,status:'error',found:0});}
   }
@@ -222,7 +222,7 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
   }
   for(const video of videos){
     const picked=verifiedYouTubeMix(video,startsOn,today,channels.get(video.snippet?.channelId),referenceChannels);
-    if(picked)candidates.push(picked);
+    if(picked)candidates.push({...picked,...(publicUploadIds.has(video.id)&&isTrustedMixCurator(picked)&&{publicCuratorUpload:true})});
   }
   // The supplied examples measure recall, but are already known to the owner.
   // Never count them as fresh discoveries or put them in the recommendation pool.

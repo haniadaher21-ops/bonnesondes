@@ -35,6 +35,6 @@ export function noveltyIndex(earlier=[],catalog=[],startsOn){
 export function noveltyRejection(x,i){
   if((x.id&&i.ids.has(x.id))||(urlKey(x)&&i.urls.has(urlKey(x)))||(work(x)&&i.works.has(work(x))))return 'Contenu déjà proposé';
   if(series(x)&&i.seriesKeys.has(series(x)))return 'Série de mix proposée récemment';
-  if(mixCuratorKey(x)&&i.mixCurators?.has(mixCuratorKey(x)))return 'Curateur de mix proposé récemment';
+  if(!fip(x)&&mixCuratorKey(x)&&i.mixCurators?.has(mixCuratorKey(x)))return 'Curateur de mix proposé récemment';
   if(rotation(x)&&i.rotations.has(rotation(x)))return 'Artiste, curateur ou programme proposé récemment';
 }
