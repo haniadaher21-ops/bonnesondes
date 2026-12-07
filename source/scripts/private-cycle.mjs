@@ -364,7 +364,8 @@ async function runPrivateCycle({mode = 'observe', env = process.env, now = new D
   const draft = publicEdition(report,earlier,historyCatalog);
   mark('editorial-enrichment');
   await enrichAlbumReviews(draft.albums,{fetcher});
-  enrichAlbumSoundsLike(draft.albums,artistCache,now);
+  enrichAlbumSoundsLike(draft.albums.map(item=>Object.assign(item,{tags:report.draft.albums.find(x=>x.id===item.id)?.tags??[]})),artistCache,now);
+  for(const item of draft.albums)delete item.tags;
   if(approvedRelease){
     const actual=editionItems(draft).map(item=>item.id);
     if(actual.length!==approvedRelease.ids.length||approvedRelease.ids.some(id=>!actual.includes(id)))throw new Error('Sélection validée non reproduite.');

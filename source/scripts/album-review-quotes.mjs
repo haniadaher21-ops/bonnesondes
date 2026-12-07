@@ -3,6 +3,7 @@
 // reliance on generic page descriptions. A missing quote is entirely normal.
 import {sourceUrl,canonicalUrl} from '../editorial/edition.mjs';
 import {readPublicPage} from './album-catalogues.mjs';
+import {musicalTags} from './style-affinity.mjs';
 const plain=s=>String(s??'').replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|#160);/g,' ').replace(/&amp;/g,'&').replace(/&(?:quot|ldquo|rdquo);/g,'"').replace(/&(?:apos|lsquo|rsquo|#39|#8217);/g,"'").replace(/&#(x[\da-f]+|\d+);/gi,(_,n)=>{const v=n[0].toLowerCase()==='x'?parseInt(n.slice(1),16):Number(n);return v>0&&v<=0x10ffff&&!(v>=0xd800&&v<=0xdfff)?String.fromCodePoint(v):' ';}).replace(/\s+/g,' ').trim();
 const key=s=>plain(s).normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const positive=/\b(?:beautiful|brilliant|gorgeous|stunning|remarkable|excellent|wonderful|exceptional|captivating|mesmerizing|magnificent|masterful|compelling|inventive|thrilling|delightful|exquisite|sublime|swoon-worthy|timeless|rich|radiant|impressive|superb|magnifique|splendide|sublime|captivant|remarquable|envoûtant|éblouissant|magistral|impressionnant|somptueux|excellent|réjouissant|bouleversant)\b/iu;
@@ -63,4 +64,19 @@ export async function enrichAlbumReviews(albums,{fetcher=fetch}={}){
     }catch{/* Link-only fallback; don't block an edition. */}
   }
   return albums;
+}
+
+const genreFrench={
+ rnb:'R&B',soul:'soul','alternative r&b':'R&B alternatif','contemporary r&b':'R&B contemporain',
+ 'neo soul':'néo-soul',folk:'folk','indie folk':'folk indépendante',americana:'americana',country:'country',
+ pop:'pop','alternative pop':'pop alternative','indie pop':'indie pop','dream pop':'dream pop',hyperpop:'hyperpop',
+ 'hip hop':'hip-hop',rap:'rap',electronic:'textures électroniques',gospel:'gospel',rock:'rock',
+ 'indie rock':'indie rock','alternative rock':'rock alternatif',ambient:'ambient',downtempo:'downtempo',
+ blues:'blues','art pop':'art pop',synthpop:'synth-pop'
+};
+export function albumDescriptionFallback(item){
+ if(item?.format!=='Album')return;
+ const tags=[...new Set(musicalTags([...(item.tags??[]),item.genre]).map(x=>genreFrench[x]).filter(Boolean))].slice(0,4);
+ if(!tags.length)return;
+ return tags.length===1?'Un disque dans l’univers '+tags[0]+'.':'À la croisée de '+tags.slice(0,-1).join(', ')+' et '+tags.at(-1)+'.';
 }

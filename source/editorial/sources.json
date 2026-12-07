@@ -612,17 +612,6 @@
     "playlistEditorialKind": "record-collector"
   },
   {
-    "id": "monolith-monthly-september",
-    "name": "Monolith Cocktail · Playlists",
-    "provider": "Monolith Cocktail",
-    "curator": "Monolith Cocktail",
-    "format": "Playlist",
-    "mode": "automatic",
-    "method": "curator-editorial-page",
-    "url": "https://monolithcocktail.com/2026/09/29/the-end-of-the-month-playlist-for-september-2026/",
-    "playlistTrackFormat": "monolith"
-  },
-  {
     "id": "nova-selecta-playlist",
     "name": "Radio Nova · Playlists",
     "provider": "Radio Nova",

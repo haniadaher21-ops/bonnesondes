@@ -86,7 +86,7 @@ function explicitGenre(html,source){
   return match?musicalTags(match[1].split(/[,/]/)): [];
 }
 export function excludedPlaylistCurator(item){
-  return [item?.creator,item?.provider,item?.source,item?.sourceId].some(s=>/\bindiemono\b/i.test(String(s??'')))||/^https:\/\/(?:www\.)?indiemono\.com(?:\/|$)/i.test(item?.sourceUrl??'');
+  return [item?.creator,item?.provider,item?.source,item?.sourceId].some(s=>/\b(?:indiemono|monolith cocktail|dominic valvona|monolith-monthly)\b/i.test(String(s??'')))||/^https:\/\/(?:www\.)?(?:indiemono|monolithcocktail)\.com(?:\/|$)/i.test(item?.sourceUrl??'');
 }
 // Artist-curated selections are interesting when the owner knows the selector,
 // not just when a generic description fits. Keep the threshold separate from

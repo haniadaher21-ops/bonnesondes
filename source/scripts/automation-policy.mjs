@@ -6,6 +6,7 @@ import { isFreshMusicMix, isNtsMix, isNovaMix, isYouTubeMix, isFipTape, isEditor
 import {publicLiveDetails} from './live-musical-details.mjs';
 import {publicMixTracklist} from './tracklist-affinity.mjs';
 import {musicalTags} from './style-affinity.mjs';
+import {albumDescriptionFallback} from './album-review-quotes.mjs';
 const DAY = 86400000;
 const publicFields = ['id','title','creator','format','source','publisher','url','sourceUrl','artwork','date','minutes',
   'releaseKind','newMusicProofUrl','mood','season','genre','embed','officialVideo','videoSourceUrl','mixKind','sourceId','novaMixVerified','officialEpisode',
@@ -75,6 +76,10 @@ export function publicEdition(report, earlier, catalog) {
       if (!entry?.publicReason) throw new Error('Justification publique absente.');
       const clean = Object.fromEntries(publicFields.filter(field => item[field] !== undefined).map(field => [field,item[field]]));
       clean.reason = entry.publicReason;
+      if(section==='albums'){
+        const description=albumDescriptionFallback(item);
+        if(description)clean.note=description;
+      }
       if(section==='mixes'){
         Object.assign(clean,publicMixTracklist(item,new Date(report.generatedAt??new Date())));
         const genres=musicalTags(item.tags);

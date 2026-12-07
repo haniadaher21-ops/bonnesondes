@@ -941,7 +941,11 @@
         "editorialSource": "Pitchfork",
         "editorialUrl": "https://pitchfork.com/story/7-new-albums-you-should-listen-to-now-slayyyter-rockie-rode-and-more/",
         "editorialClaim": "New albums to listen to",
-        "reason": "Sélection « New albums to listen to » de Pitchfork, EP vérifié (2026-12-04)."
+        "reason": "Sélection « New albums to listen to » de Pitchfork, EP vérifié (2026-12-04).",
+        "note": "Entre folk américaine, country et soul alternative, Cleo Reed interroge les promesses du rêve américain et les rapports de pouvoir.",
+        "editorialQuote": "an enthralling collection of songs",
+        "editorialQuoteSource": "Atwood Magazine",
+        "editorialQuoteUrl": "https://atwoodmagazine.com/wr-roundup-2026-12-04/"
       },
       {
         "id": "spotify-0OuGrDXwswecpwiIIZjlfg",
@@ -953,7 +957,7 @@
         "sourceUrl": "https://serpentwithfeet.bandcamp.com/album/sentinel",
         "artwork": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02cac22fbfecdd2845843545f7",
         "date": "2026-12-04",
-        "releaseKind": "album",
+        "releaseKind": "ep",
         "embed": {
           "provider": "spotify",
           "id": "0OuGrDXwswecpwiIIZjlfg"
@@ -961,7 +965,11 @@
         "editorialSource": "Nialler9",
         "editorialUrl": "https://nialler9.com/recommended-new-albums-soak-peer-pleasure-king-gizzard-slayyyter-morphine-more/",
         "editorialClaim": "Recommended new albums",
-        "reason": "Sélection « Recommended new albums » de Nialler9, sortie originale vérifiée (2026-12-04)."
+        "reason": "Sélection « Recommended new albums » de Nialler9, sortie originale vérifiée (2026-12-04).",
+        "note": "Un EP de soul expérimentale où les harmonies chorales, le gospel et les voix déformées explorent le désir et les rapports de pouvoir.",
+        "editorialQuote": "ses chorales renversantes",
+        "editorialQuoteSource": "Les Oreilles Curieuses",
+        "editorialQuoteUrl": "https://lesoreillescurieuses.com/2026/12/04/serpentwithfeet-sentinel/"
       },
       {
         "id": "spotify-3Loo6QTxNiGuJ3woJvsFuM",
@@ -973,7 +981,7 @@
         "sourceUrl": "https://sheherazaad.bandcamp.com/album/khudgarzi",
         "artwork": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e028d832d65d9477e2536bb4a0f",
         "date": "2026-11-20",
-        "releaseKind": "ep",
+        "releaseKind": "album",
         "embed": {
           "provider": "spotify",
           "id": "3Loo6QTxNiGuJ3woJvsFuM"
@@ -981,7 +989,21 @@
         "editorialSource": "Bandcamp Daily",
         "editorialUrl": "https://daily.bandcamp.com/essential-releases/essential-releases-november-20-2026",
         "editorialClaim": "Essential Releases",
-        "reason": "Sélection « Essential Releases » de Bandcamp Daily, EP vérifié (2026-11-20)."
+        "reason": "Sélection « Essential Releases » de Bandcamp Daily, EP vérifié (2026-11-20).",
+        "note": "La folk chantée en ourdou rencontre des arrangements électroniques et des textures plus sombres dans ce premier album autoproduit.",
+        "editorialQuote": "the effortless, mournful beauty",
+        "editorialQuoteSource": "Bandcamp Daily",
+        "editorialQuoteUrl": "https://daily.bandcamp.com/essential-releases/essential-releases-november-20-2026",
+        "soundsLike": [
+          {
+            "name": "Arooj Aftab",
+            "url": "https://pitchfork.com/reviews/albums/sheherazaad-khudgarzi/"
+          },
+          {
+            "name": "Ganavya",
+            "url": "https://www.theguardian.com/music/2026/nov/13/sheherazaad-khudgarzi-review"
+          }
+        ]
       }
     ],
     "mixes": [
@@ -1159,19 +1181,20 @@
         "reason": "Lien vérifié et publié par Radio Nova."
       },
       {
-        "id": "spotify-3OEv4DZCpztnposTvqzHoQ",
-        "title": "Choice Music For September  2026: Monolith Cocktail",
-        "creator": "Monolith Cocktail",
+        "id": "spotify-5359l8Co8qztllR0Mxk4Zv",
+        "title": "New Music Discovery",
+        "creator": "The Line of Best Fit",
         "format": "Playlist",
-        "source": "Spotify",
-        "url": "https://open.spotify.com/playlist/3OEv4DZCpztnposTvqzHoQ",
-        "sourceUrl": "https://monolithcocktail.com/2026/09/29/the-end-of-the-month-playlist-for-september-2026/",
+        "source": "The Line of Best Fit",
+        "url": "https://open.spotify.com/playlist/5359l8Co8qztllR0Mxk4Zv",
+        "sourceUrl": "https://www.thelineofbestfit.com/news/new-music-discovery-playlist-sterling-gavinski-giana-the-healing-power-of-horses-saltmother-vera-sacra",
         "embed": {
           "provider": "spotify",
-          "id": "3OEv4DZCpztnposTvqzHoQ"
+          "id": "5359l8Co8qztllR0Mxk4Zv"
         },
-        "sourceId": "monolith-monthly-september",
-        "reason": "Lien vérifié et publié par Monolith Cocktail."
+        "sourceId": "bestfit-playlist-archive",
+        "note": "Une sélection hebdomadaire des rédacteurs du média britannique, consacrée aux nouvelles sorties d’artistes émergents.",
+        "reason": "Sélection du 4 décembre 2026 publiée par la rédaction de The Line of Best Fit."
       }
     ],
     "live": [
