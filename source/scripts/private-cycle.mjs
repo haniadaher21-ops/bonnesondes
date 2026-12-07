@@ -285,7 +285,17 @@ async function runPrivateCycle({mode = 'observe', env = process.env, now = new D
         albumRejectionCounts:comparison.after.rejected.filter(row=>row.format==='Album').reduce((counts,row)=>{counts[row.reason]=(counts[row.reason]??0)+1;return counts;},{}),
         recentLives:{count:recentLives.items.length,status:recentLives.status,sources:recentLives.sources},
         liveAudit:comparison.after.rankings.filter(row=>row.item.format==='Live session').slice(0,40).map(row=>({id:row.item.id,title:row.item.title,date:row.item.date,score:row.score,editorialWork:row.editorialWork,weightedAffinity:row.weightedAffinity})),
-        mixAudit:comparison.after.rankings.filter(row=>row.item.format==='Radio show').slice(0,60).map(row=>({id:row.item.id,title:row.item.title,score:row.score,editorialWork:row.editorialWork,weightedAffinity:row.weightedAffinity})),
+        mixAudit:comparison.after.rankings.filter(row=>row.item.format==='Radio show').slice(0,60).map(row=>({id:row.item.id,title:row.item.title,creator:row.item.creator,score:row.score,curatorPriority:row.curatorPriority,editorialWork:row.editorialWork,weightedAffinity:row.weightedAffinity})),
+        // Private state only: retain the reason for every candidate, including
+        // those removed before ranking, with no public logs or artifacts.
+        curatorAudit:candidates.filter(item=>['Radio show','Playlist'].includes(item.format)).map(item=>{
+          const eligible=comparison.after.rankings.find(row=>row.item.id===item.id);
+          const rejected=comparison.after.rejected.find(row=>row.id===item.id);
+          const selected=Object.values(comparison.after.selected).flat().some(row=>row.item.id===item.id);
+          return {id:item.id,title:item.title,creator:item.creator,sourceId:item.sourceId,format:item.format,
+            eligible:!!eligible,selected,score:eligible?.score,curatorPriority:eligible?.curatorPriority??eligible?.playlistWork?.curatorPriority,
+            reason:rejected?.reason??(eligible?(selected?'selected':'not-selected'):failedSources.has(item.sourceId)?'source-unavailable':'filtered-before-ranking')};
+        }),
         complete:comparison.after.complete,gaps:comparison.after.gaps};
     } catch { state.weightedObservation={at:date,profileRevision:remote.revision,status:'unavailable'}; if(weightedRelease){await saveState();return {status:'blocked',reason:'Classement pondéré indisponible'};} }
   } else if(!profile.weightedProfile || state.weightedObservation?.profileRevision!==remote.revision){
