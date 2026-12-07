@@ -410,7 +410,7 @@ test('YouTube slot refuses a highly subscribed channel video below 100k views',(
   candidates:[...completeCandidates.filter(x=>x.id!=='YouTube mix'),low],profile:emptyTasteProfile()});
  assert.equal(report.selected.youtube.length,0);
  assert.equal(report.gaps.youtube,1);
- assert.ok(report.rejected.some(x=>x.id==='Under 100k'&&/100 000 vues/.test(x.reason)));
+ assert.ok(report.rejected.some(x=>x.id==='Under 100k'&&/audience minimale/.test(x.reason)));
 });
 test('a popular electro video must not enter the weekly YouTube mix slot',()=>{
  const electro=youtubeMix('Electro',{title:'Electro Techno DJ set',mixStyle:'rnb',viewCount:3000000});
