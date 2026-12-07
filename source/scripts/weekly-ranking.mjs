@@ -1,6 +1,6 @@
 import { canonicalUrl, editionItems, isoDate, parisDate, sourceUrl, validateEdition, playlistQuota } from '../editorial/edition.mjs';
 import {noveltyIndex,noveltyRejection} from '../editorial/novelty.mjs';
-import {isTrustedMixCurator} from '../editorial/youtube-curation.mjs';
+import {isTrustedMixCurator,referenceCurators} from '../editorial/youtube-curation.mjs';
 import { buildArtistAffinity, mixTracklistAffinity, verifiedTracklistArtists } from './tracklist-affinity.mjs';
 import { spotifyPlaylistId } from './discovery-feeds.mjs';
 import { normalized } from './weekly-evidence.mjs';
@@ -145,6 +145,7 @@ function rank(item, profile, today, tasteWeight, previouslySeen, artistIndex, tr
 }
 
 function exclusion(item, today, startsOn) {
+  if(item.mixKind==='curated-mix'&&Object.hasOwn(referenceCurators,item.embed?.id??''))return 'Vidéo de référence déjà connue';
   if(item.format==='Playlist'&&excludedPlaylistCurator(item))return 'Curateur explicitement exclu';
   if (!item.id || !item.title || !item.source || !sourceUrl(item.url) || !sourceUrl(item.sourceUrl)) return 'Lien ou provenance manquante';
   if (excludesJazz(item)) return 'Jazz exclu des recommandations';

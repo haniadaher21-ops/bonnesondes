@@ -79,7 +79,7 @@ export function verifiedYouTubeMix(video, startsOn, today, channel, referenceCha
   const parsed=youtubeDescriptionTracks(description,title);
   // Recognize a curator's numbered radio series, a documented multi-track
   // session, or an exact owner reference. Never turn a short song into a mix.
-  const referenceFormat=!!ref&&trusted&&(id===ref||/\b(?:club carter radio|the morning[. ]?fm|morning fm)\b/i.test(title??'')||parsed.tracks?.length>=3||/\b(?:tracklist|track list|vinyl selection|record selection|dj set|mixtape|radio show)\b/i.test(description));
+  const referenceFormat=trusted&&((!!ref&&id===ref)||/\b(?:club carter radio|the morning[. ]?fm|morning fm|crunchy beats radio)\b/i.test(title??'')||parsed.tracks?.length>=3||/\b(?:tracklist|track list|vinyl selection|record selection|dj set|mixtape|radio show)\b/i.test(description));
   const style=explicitStyle??(referenceFormat&&!forbidden?'curated':undefined);
   const respected=Number.isSafeInteger(views)&&views>=minimumMixViews(curatorFields);
   const genericClub=/\b(?:remixes?\s*(?:&|and)\s*mashups?|club music|ultimate club|viral club|party playlist|nonstop disco remix)\b/i.test(title??'');
@@ -137,11 +137,12 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
   const archiveStart=youtubeWindowStart(startsOn);
   const before=startsOn+'T00:00:00Z';
   const found=new Set([...referenceMixIds,...watchIds.filter(videoId).slice(0,100)]),errors=[];
+  const curatorCoverage=[];
   const seeds=[];
   const request=async(path,params)=>{
     const response=await fetcher('https://www.googleapis.com/youtube/v3/'+path+'?'+new URLSearchParams(params),
       {signal:AbortSignal.timeout(15000),redirect:'error',headers:{'x-goog-api-key':key}});
-    if(!response.ok)throw new Error('YouTube '+path+' '+response.status);
+    if(!response.ok){let reason='';try{const body=await response.json();const code=body?.error?.errors?.[0]?.reason;if(typeof code==='string'&&/^[a-zA-Z0-9_]+$/.test(code))reason=' '+code;}catch{}throw new Error('YouTube '+path+' '+response.status+reason);}
     return response.json();
   };
   // Resolve the supplied examples even if ordinary search never surfaces them.
@@ -151,12 +152,31 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
   }catch(e){errors.push(String(e.message).slice(0,90));}
   const referenceChannels=new Map(seeds.filter(v=>referenceCurators[v.id]===v.snippet?.channelTitle&&channelIdValid(v.snippet?.channelId)).map(v=>[v.snippet.channelId,v.id]));
   const sourceIds=[...new Set([...targetedMixChannels.map(x=>x.channelId),...referenceChannels.keys()])];
-  const referenceQueries=seeds.map(v=>classifyYouTubeMixStyle(v.snippet)).filter(Boolean).map(s=>({'rnb':'R&B neo soul','light-house':'soulful house','soul':'soul vinyl','blues':'blues soul','pop':'alternative pop','funk':'funk disco vinyl'}[s]+' DJ set'));
-  const genreQueries=[...new Set([...youtubeMixQueries,...choices.map(x=>x+' soulful vinyl DJ mix'),...referenceQueries])];
-  const queries=[...sourceIds.map(channelId=>({channelId,order:'date',since:recentStart})),...genreQueries.map(q=>({q,order:'viewCount',since:recentStart}))];
-  // The archive is a fallback, not the source of the weekly discovery pool.
-  // Keep the search-call budget bounded; direct reference lookup is inexpensive.
-  if(!recentOnly)queries.push(...genreQueries.slice(0,5).map(q=>({q,order:'viewCount',since:archiveStart})));
+  // Resolve official uploads playlists in one cheap request, instead of spending
+  // the separate search quota on every known channel. Use the channel's actual
+  // relatedPlaylists.uploads ID, never a guessed ID.
+  const uploadLists=new Map();
+  try {const data=await request('channels',{part:'contentDetails,snippet',id:sourceIds.join(',')});
+    if(!Array.isArray(data.items))throw new Error('YouTube uploads catalogue invalid response');
+    for(const c of data.items)if(sourceIds.includes(c.id)&&typeof c.contentDetails?.relatedPlaylists?.uploads==='string')uploadLists.set(c.id,c);
+  }catch(e){errors.push(String(e.message).slice(0,90));}
+  for(const id of sourceIds){
+    const c=uploadLists.get(id),name=targetedMixChannels.find(x=>x.channelId===id)?.name??referenceCurators[referenceChannels.get(id)];
+    if(!c){curatorCoverage.push({channel:name,status:'uploads-unavailable',found:0});continue;}
+    let n=0;
+    try{const data=await request('playlistItems',{part:'contentDetails,snippet',playlistId:c.contentDetails.relatedPlaylists.uploads,maxResults:'50'});
+      if(!Array.isArray(data.items))throw new Error('YouTube uploads invalid response');
+      for(const row of data.items){const vid=row.contentDetails?.videoId??row.snippet?.resourceId?.videoId;
+        const published=row.contentDetails?.videoPublishedAt?.slice(0,10);
+        if(videoId(vid)&&(!published||published>=archiveStart)){found.add(vid);n++;}}
+      curatorCoverage.push({channel:name,status:'ok',found:n});
+    }catch(e){errors.push(String(e.message).slice(0,90));curatorCoverage.push({channel:name,status:'error',found:0});}
+  }
+  // A small search budget remains for *new* curators, not known channels.
+  const discoveryQueries=['alternative pop indie vinyl DJ selection','neo soul alternative R&B radio mix','funk boogie disco vinyl DJ selection','soulful mellow house vinyl DJ set','blues soul vinyl DJ mix','hip hop soul eclectic radio mix'];
+  const genreQueries=[...new Set([...discoveryQueries,...choices.map(x=>x+' soulful vinyl DJ mix')])];
+  const queries=genreQueries.map(q=>({q,order:'viewCount',since:recentStart}));
+  if(!recentOnly)queries.push(...genreQueries.slice(0,2).map(q=>({q,order:'viewCount',since:archiveStart})));
   for(const {q,channelId,order,since} of queries){
     try{
       const data=await request('search',{part:'snippet',type:'video',videoDuration:'long',
@@ -186,12 +206,16 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
     const picked=verifiedYouTubeMix(video,startsOn,today,channels.get(video.snippet?.channelId),referenceChannels);
     if(picked)candidates.push(picked);
   }
-  const recent=candidates.filter(v=>v.date>=recentStart);
-  const older=candidates.filter(v=>v.date<recentStart);
+  // The supplied examples measure recall, but are already known to the owner.
+  // Never count them as fresh discoveries or put them in the recommendation pool.
+  const discoveries=candidates.filter(v=>!referenceMixIds.includes(v.embed?.id));
+  const recent=discoveries.filter(v=>v.date>=recentStart);
+  const older=discoveries.filter(v=>v.date<recentStart);
+  for(const row of curatorCoverage){row.eligible=discoveries.filter(v=>v.creator===row.channel).length;row.recentEligible=recent.filter(v=>v.creator===row.channel).length;}
   const recentPool=diverseYouTubeMixPool(recent,35);
   const referencePool=older.filter(isTrustedMixCurator).sort((a,b)=>b.date.localeCompare(a.date));
   const archivePool=diverseYouTubeMixPool(older.filter(v=>!isTrustedMixCurator(v)),35);
   const items=[...recentPool,...referencePool,...archivePool].slice(0,60);
-  const references=referenceMixIds.map(id=>{const v=videos.find(x=>x.id===id)??seeds.find(x=>x.id===id);const s=v?.snippet;return {id,title:s?.title,channel:s?.channelTitle,date:s?.publishedAt?.slice(0,10),views:v?.statistics?.viewCount,style:candidates.find(c=>c.embed?.id===id)?.mixStyle??(s&&classifyYouTubeMixStyle(s)),durationSeconds:durationSeconds(v?.contentDetails?.duration),minimumViews:referenceChannels.has(s?.channelId)?20000:100000,embeddable:v?.status?.embeddable,eligible:candidates.some(c=>c.embed?.id===id),recent:!!s&&s.publishedAt?.slice(0,10)>=recentStart};});
-  return {items,status:errors.length?'partial: '+errors.length+' provider request(s) unavailable':'ok',found:found.size,eligible:candidates.length,recentEligible:recent.length,queries:queries.length,references,watchIds:videos.filter(v=>v.snippet?.publishedAt?.slice(0,10)>=recentStart&&v.status?.privacyStatus==='public'&&v.status?.embeddable===true&&classifyYouTubeMixStyle(v.snippet)).map(v=>v.id).slice(0,100)};
+  const references=referenceMixIds.map(id=>{const v=videos.find(x=>x.id===id)??seeds.find(x=>x.id===id);const s=v?.snippet;return {id,title:s?.title,channel:s?.channelTitle,date:s?.publishedAt?.slice(0,10),views:v?.statistics?.viewCount,style:candidates.find(c=>c.embed?.id===id)?.mixStyle??(s&&classifyYouTubeMixStyle(s)),durationSeconds:durationSeconds(v?.contentDetails?.duration),minimumViews:referenceChannels.has(s?.channelId)?20000:100000,embeddable:v?.status?.embeddable,eligible:candidates.some(c=>c.embed?.id===id),rejectionChecks:v?{genreExcluded:excludesJazz({format:'Radio show',title:s?.title,tags:tagsOf(s),genre:String(s?.description??'').slice(0,250)})||excludesElectronicMix({title:s?.title,tags:tagsOf(s),genre:String(s?.description??'').slice(0,250)}),titleExcluded:notMix.test(s?.title??'')||spamTitle.test(s?.title??''),belowAudience:Number(v.statistics?.viewCount)<20000,unavailable:v.status?.privacyStatus!=='public'||v.status?.embeddable!==true,tooShort:durationSeconds(v.contentDetails?.duration)<1200}:undefined,recent:!!s&&s.publishedAt?.slice(0,10)>=recentStart};});
+  return {items,status:errors.length?'partial: '+errors.length+' provider request(s) unavailable':'ok',found:found.size,eligible:discoveries.length,recentEligible:recent.length,queries:queries.length,references,curatorCoverage,requestErrors:Object.fromEntries([...new Set(errors)].map(x=>[x,errors.filter(y=>y===x).length])),watchIds:videos.filter(v=>v.snippet?.publishedAt?.slice(0,10)>=recentStart&&v.status?.privacyStatus==='public'&&v.status?.embeddable===true&&classifyYouTubeMixStyle(v.snippet)).map(v=>v.id).slice(0,100)};
 }

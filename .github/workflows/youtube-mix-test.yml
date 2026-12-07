@@ -35,7 +35,7 @@ jobs:
           import {isTrustedMixCurator} from './editorial/youtube-curation.mjs';
           const now=new Date();
           const result=await collectYouTubeMixes({startsOn:editionForCycle(now),today:parisDate(now),key:process.env.YOUTUBE_DATA_API_KEY});
-          const {status,found,eligible,recentEligible,references}=result;
-          console.log('YOUTUBE_TEST '+JSON.stringify({status,found,eligible,recentEligible,references,items:result.items.slice(0,30).map(x=>({title:x.title,creator:x.creator,url:x.url,date:x.date,views:x.viewCount,style:x.mixStyle,trusted:isTrustedMixCurator(x)}))}));
+          const {status,found,eligible,recentEligible,references,curatorCoverage,requestErrors}=result;
+          console.log('YOUTUBE_TEST '+JSON.stringify({status,found,eligible,recentEligible,references,curatorCoverage,requestErrors,items:result.items.slice(0,30).map(x=>({title:x.title,creator:x.creator,url:x.url,date:x.date,views:x.viewCount,style:x.mixStyle,trusted:isTrustedMixCurator(x)}))}));
           if(!result.found||!references?.every(x=>x.title))process.exitCode=1;
           JS

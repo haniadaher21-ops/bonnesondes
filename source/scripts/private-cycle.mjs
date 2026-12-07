@@ -112,7 +112,7 @@ async function runPrivateCycle({mode = 'observe', env = process.env, now = new D
   mark('youtube-mix-discovery');
   const youtubeMixes=await collectYouTubeMixes({startsOn,today:parisDate(now),profile,key:env.YOUTUBE_DATA_API_KEY,fetcher,recentOnly:mode==='collect',watchIds:state.youtubeMixWatchIds??[]});
   if(Array.isArray(youtubeMixes.watchIds))state.youtubeMixWatchIds=youtubeMixes.watchIds;
-  state.youtubeMixDiagnostics={at:date,status:youtubeMixes.status,recentEligible:youtubeMixes.recentEligible??0,eligible:youtubeMixes.eligible??0,found:youtubeMixes.found??0,references:youtubeMixes.references??[]};
+  state.youtubeMixDiagnostics={at:date,status:youtubeMixes.status,recentEligible:youtubeMixes.recentEligible??0,eligible:youtubeMixes.eligible??0,found:youtubeMixes.found??0,references:youtubeMixes.references??[],curatorCoverage:youtubeMixes.curatorCoverage??[],requestErrors:youtubeMixes.requestErrors??{}};
   const youtubeMixSummary={status:youtubeMixes.status,found:youtubeMixes.found??0,
     eligible:youtubeMixes.items.length,queries:youtubeMixes.queries??0,
     publicCandidates:youtubeMixes.items.slice(0,12).map(({title,source,date,url})=>({title,source,date,url}))};

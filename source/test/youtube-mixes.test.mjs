@@ -69,7 +69,7 @@ test('reject older uploads, short tracks, jazz, interviews and disabled embeds',
  assert.equal(verifiedYouTubeMix({...video(),snippet:{...video().snippet,tags:['jazz']}},'2026-11-23','2026-11-22',channel()),undefined);
 });
 test('search verifies view counts and subscriber counts through two different official APIs',async()=>{
- let searches=0,videos=0,channels=0;const valid=video();const requestedChannels=[];
+ let searches=0,videos=0,channels=0,uploads=0;const valid=video();const requestedChannels=[];
  const fetcher=async(url,args)=>{
   const target=new URL(url);
   assert.equal(args.headers['x-goog-api-key'],'fixture-api-key');
@@ -87,7 +87,13 @@ test('search verifies view counts and subscriber counts through two different of
     if(target.searchParams.get('id')===referenceMixIds.join(','))return Response.json({items:[]});
     return Response.json({items:[valid]});
   }
+  if(target.pathname.endsWith('/playlistItems')){
+    uploads++;
+    assert.ok(target.searchParams.get('playlistId').startsWith('fixture-uploads-'));
+    return Response.json({items:[{contentDetails:{videoId:valid.id,videoPublishedAt:valid.snippet.publishedAt}}]});
+  }
   if(target.pathname.endsWith('/channels')){
+    if(target.searchParams.get('part')==='contentDetails,snippet')return Response.json({items:targetedMixChannels.map(x=>({id:x.channelId,contentDetails:{relatedPlaylists:{uploads:'fixture-uploads-'+x.channelId}}}))});
     channels++;
     assert.equal(target.searchParams.get('id'),channelId);
     return Response.json({items:[channel()]});
@@ -95,9 +101,10 @@ test('search verifies view counts and subscriber counts through two different of
   throw new Error('Unexpected YouTube endpoint');
  };
  const r=await collectYouTubeMixes({startsOn:'2026-11-23',today:'2026-11-22',profile:{explore:['Soul']},key:'fixture-api-key',fetcher});
- assert.ok(searches>=youtubeMixQueries.length+targetedMixChannels.length+5);
- assert.deepEqual(requestedChannels,targetedMixChannels.map(x=>x.channelId));
- assert.equal(new Set(requestedChannels).size,4);
+ assert.ok(searches<=9);
+ assert.deepEqual(requestedChannels,[]);
+ assert.equal(uploads,targetedMixChannels.length);
+ assert.equal(r.curatorCoverage.length,targetedMixChannels.length);
  assert.equal(videos,2);assert.equal(channels,1);
  assert.equal(r.recentEligible,1);assert.equal(r.references.length,3);
  assert.equal(r.items.length,1);

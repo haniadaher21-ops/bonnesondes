@@ -4,6 +4,11 @@ export const trustedMixChannels=[
   {channelId:'UCJOtExbMu0RqIdiE4nMUPxQ',name:'The Lot Radio',q:'soul R&B soulful house'},
   {channelId:'UCmfF7JZv26UUKyRedViGIlw',name:'HÖR Berlin',q:'soul funk soulful house'},
   {channelId:'UCQmEioliO9mSfg3VpcMjPoQ',name:'Soulection',q:'soul R&B mix'},
+  // New editorial sources: their channel IDs are confirmed on YouTube.
+  {channelId:'UC4A6JaiDGQ_CHbMDytlcBZQ',name:'RE: ANALOG',q:'city pop soul funk vinyl'},
+  {channelId:'UCBB5tDVQbFmqcjRO6yyVxgg',name:'Everybody Loves To Boogie',q:'disco funk soul vinyl'},
+  {channelId:'UC74siyigCvPZrrqh2q3RmLQ',name:'Unkompress Listening Bar',q:'samba boogie soul vinyl'},
+  {channelId:'UCz6vzNV-ncL-2g1XI8GJwAA',name:'The Crunchy Beat',q:'eclectic indie pop hip hop'},
 ];
 export const referenceCurators={
   Gjkdb8Ap3gU:'Club Carter Radio',
