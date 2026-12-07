@@ -104,7 +104,7 @@ export function verifiedYouTubeMix(video, startsOn, today, channel, referenceCha
   // session, or an exact owner reference. Never turn a short song into a mix.
   // Evaluate the episode's format, not a curator's reputation. Trusted
   // channels can establish the recurring series when explicitly identified.
-  const titleFormat=/\b(?:listening session|listening room|dj set|dj mix|vinyl selection|vinyl set|record selection|mixtape|radio show)\b/i.test(title??'');
+  const titleFormat=/\b(?:listening session|listening room|dj set|dj mix|vinyl selection|vinyl set|vinyl mix|record selection|mixtape|radio show)\b/i.test(title??'');
   const documentedFormat=titleFormat||parsed.tracks?.length>=3||/\b(?:tracklist|track list|vinyl selection|record selection|dj set|mixtape|radio show)\b/i.test(description);
   const referenceFormat=Boolean(documentedFormat||(trusted&&((!!ref&&id===ref)||/\b(?:club carter radio|noise complaints|saving[ ._-]*connie|the morning[. ]?fm|morning fm|crunchy beats radio)\b/i.test(title??''))));
   const style=explicitStyle??(trusted&&referenceFormat&&!forbidden?'curated':undefined);
