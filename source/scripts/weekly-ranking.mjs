@@ -1,4 +1,5 @@
 import { canonicalUrl, editionItems, isoDate, parisDate, sourceUrl, validateEdition, playlistQuota } from '../editorial/edition.mjs';
+import {noveltyIndex,noveltyRejection} from '../editorial/novelty.mjs';
 import { buildArtistAffinity, mixTracklistAffinity, verifiedTracklistArtists } from './tracklist-affinity.mjs';
 import { spotifyPlaylistId } from './discovery-feeds.mjs';
 import { normalized } from './weekly-evidence.mjs';
@@ -176,6 +177,8 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
   const albumWindowStart = addDays(startsOn, -30);
   const known = [...catalog, ...earlier.flatMap(editionItems)];
   const artistIndex = buildArtistAffinity(profile, known);
+  const strictNovelty=startsOn>='2026-12-07';
+  const novelty=strictNovelty?noveltyIndex(earlier,catalog,startsOn):null;
   const knownIds = new Set(known.map(item => item.id));
   const knownUrls = new Set(known.map(item => canonicalUrl(item.url)));
   const rejected = [];
@@ -183,6 +186,7 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
   for (const item of candidates) {
     let why = exclusion(item, today, startsOn);
     if (knownIds.has(item.id) || knownUrls.has(canonicalUrl(item.url))) why = 'Déjà au catalogue';
+    if(novelty){const duplicate=noveltyRejection(item,novelty);if(duplicate)why=duplicate;}
     if (why) {
       rejected.push({ id: item.id, title: item.title, format: item.format, url: item.url, reason: why });
       continue;
@@ -298,7 +302,7 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
   const previous = earlier.at(-1);
   const draft = {
     number: String(Number(previous?.number ?? 1) + 1).padStart(3, '0'),
-    startsOn, label: 'semaine du ' + startsOn, albumWindowStart, albumPolicy:'recent-30-v1', featuredId: picks('nts')[0]?.id,
+    startsOn, label: 'semaine du ' + startsOn, albumWindowStart, albumPolicy:'recent-30-v1', ...(strictNovelty&&{noveltyPolicy:'no-repeat-v1'}), featuredId: picks('nts')[0]?.id,
     mixPolicy:allowMissingNova?'nts-youtube-nova-optional-v2':'nts-nova-youtube-v1',
     albums: picks('albums'), mixes: [...picks('nts'), ...picks('nova'), ...picks('youtube'), ...picks('fip')], playlists: picks('playlists'), live: picks('live'),
   };

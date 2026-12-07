@@ -17,7 +17,7 @@ import { enrichAlbumReviews } from './album-review-quotes.mjs';
 import { collectEditorialEndorsements } from './editorial-endorsements.mjs';
 import { collectMusicPress, matchMusicPress } from './music-press.mjs';
 import { discover } from './discovery.mjs';
-import { legacyEdition, legacyItems, publishedFile, readJson } from './editorial-files.mjs';
+import { legacyEdition, legacyItems, publishedFile, readJson, readRecommendationHistory } from './editorial-files.mjs';
 import {filterConflictingDates} from './release-metadata.mjs';
 import { verifyAlbums, verifyLives, normalized } from './weekly-evidence.mjs';
 import { weeklyShortlist } from './weekly-ranking.mjs';
@@ -79,11 +79,12 @@ async function runPrivateCycle({mode = 'observe', env = process.env, now = new D
   const editions = readJson(publishedFile);
   const earlier = [legacyEdition,...editions];
   const startsOn = editionForCycle(now);
+  const historyCatalog=[...legacyItems,...readRecommendationHistory(startsOn)];
   if(approvedRelease && (mode!=='publish' || approvedRelease.startsOn!==startsOn || !Array.isArray(approvedRelease.ids) || approvedRelease.ids.length!==9+playlistQuota(startsOn) || new Set(approvedRelease.ids).size!==approvedRelease.ids.length || ![startsOn,new Date(Date.parse(startsOn)-86400000).toISOString().slice(0,10)].includes(parisDate(now)))) throw new Error('Autorisation de publication invalide.');
   const already = editions.find(edition => edition.startsOn === startsOn);
   if (mode === 'publish' && already) return {status:'noop',reason:'Édition déjà enregistrée'};
   const sources = readJson(new URL('../editorial/sources.json',import.meta.url));
-  const known = [...legacyItems,...earlier.flatMap(editionItems)];
+  const known = [...historyCatalog,...earlier.flatMap(editionItems)];
   const catalogueConfig=readJson(new URL('../editorial/album-catalogues.json',import.meta.url));
   const catalogueFingerprint=createHash('sha256').update(JSON.stringify(catalogueConfig)+await readFile(new URL('./bandcamp-albums.mjs',import.meta.url),'utf8')+await readFile(new URL('./album-catalogues.mjs',import.meta.url),'utf8')+await readFile(new URL('./label-news.mjs',import.meta.url),'utf8')).digest('hex');
   const snapshot=state.albumCatalogueSnapshot;
@@ -232,7 +233,7 @@ async function runPrivateCycle({mode = 'observe', env = process.env, now = new D
   if (mode === 'collect') {
     if(env.BONNES_ONDES_PUBLIC_METADATA==='true'){
       try{
-        const {coverage}=await refreshPublicMetadata({options:{candidates,profile,earlier,catalog:legacyItems,startsOn,now},
+        const {coverage}=await refreshPublicMetadata({options:{candidates,profile,earlier,catalog:historyCatalog,startsOn,now},
           publicCandidates:publicCorpus(candidates),cache:artistCache,backoff:artistBackoff,fetcher,limit:18,styleLimit:8});
         saveArtistCache();
         console.log('Enrichissement public',JSON.stringify(coverage));
@@ -257,7 +258,7 @@ async function runPrivateCycle({mode = 'observe', env = process.env, now = new D
   const rankedCandidates=candidates.filter(item=>!failedSources.has(item.sourceId)).filter(item=>!approvedRelease || approvedRelease.ids.includes(item.id)).filter(item=>!(item.mixKind==='curated-mix'
     && previewExcludedIds.has(item.embed?.id))).map(item=>liveById.get(item.id)??item);
   const weightedRelease=env.BONNES_ONDES_WEIGHTED_RELEASE==='true';
-  const rankingOptions={optionalNova:weightedRelease,candidates:rankedCandidates,sources:collection.sources,profile,earlier,catalog:legacyItems,startsOn,now,seen:Object.fromEntries(previous.map(item=>[canonicalUrl(item.url),item.firstSeenAt]))};
+  const rankingOptions={optionalNova:weightedRelease,candidates:rankedCandidates,sources:collection.sources,profile,earlier,catalog:historyCatalog,startsOn,now,seen:Object.fromEntries(previous.map(item=>[canonicalUrl(item.url),item.firstSeenAt]))};
   mark('ranking');
   let report = weeklyShortlist(rankingOptions);
   if(weightedRelease&&(!profile.weightedProfile?.artists?.length||!profile.weightedProfile?.style_preferences?.length)){
@@ -291,10 +292,10 @@ async function runPrivateCycle({mode = 'observe', env = process.env, now = new D
   }
   mark('ranking-comparison');
   const neutral=weeklyShortlist({candidates:rankedCandidates,sources:collection.sources,
-    profile:emptyTasteProfile(),earlier,catalog:legacyItems,startsOn,now,
+    profile:emptyTasteProfile(),earlier,catalog:historyCatalog,startsOn,now,
     seen:Object.fromEntries(previous.map(item=>[canonicalUrl(item.url),item.firstSeenAt]))});
   const withoutTracklists=weeklyShortlist({candidates:rankedCandidates,sources:collection.sources,
-    profile,earlier,catalog:legacyItems,startsOn,now,tracklistWeight:0,
+    profile,earlier,catalog:historyCatalog,startsOn,now,tracklistWeight:0,
     seen:Object.fromEntries(previous.map(item=>[canonicalUrl(item.url),item.firstSeenAt]))});
   const tracklistComparison={
     rankedMixes:report.rankings.filter(x=>x.item.format==='Radio show').length,
@@ -359,7 +360,7 @@ async function runPrivateCycle({mode = 'observe', env = process.env, now = new D
     return {...status,reason:'Source critique indisponible'};
   }
   mark('public-edition-validation');
-  const draft = publicEdition(report,earlier,legacyItems);
+  const draft = publicEdition(report,earlier,historyCatalog);
   mark('editorial-enrichment');
   await enrichAlbumReviews(draft.albums,{fetcher});
   enrichAlbumSoundsLike(draft.albums,artistCache,now);

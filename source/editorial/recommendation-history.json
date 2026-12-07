@@ -1,0 +1,331 @@
+{
+  "published": [
+    {
+      "id": "spotify-41WGyCiHdCzGgAOLKTKWP1",
+      "title": "All My Friends",
+      "creator": "Chastity Belt",
+      "format": "Album",
+      "url": "https://open.spotify.com/album/41WGyCiHdCzGgAOLKTKWP1",
+      "source": "Bandcamp Daily",
+      "publishedStartsOn": "2026-11-23"
+    },
+    {
+      "id": "spotify-0Fta5KudJiX6HpDWApUu8y",
+      "title": "Trouble Mountain",
+      "creator": "Aesop Rock & Blockhead",
+      "format": "Album",
+      "url": "https://open.spotify.com/album/0Fta5KudJiX6HpDWApUu8y",
+      "source": "Rhymesayers Entertainment",
+      "publishedStartsOn": "2026-11-23"
+    },
+    {
+      "id": "spotify-7I8TcuLTY8CTwXqVys8GD3",
+      "title": "Secret Language",
+      "creator": "Krill",
+      "format": "Album",
+      "url": "https://open.spotify.com/album/7I8TcuLTY8CTwXqVys8GD3",
+      "source": "Stereogum",
+      "publishedStartsOn": "2026-11-23"
+    },
+    {
+      "id": "nts-canyoufeelthesun-w-call-super-parris-19th-november-2026",
+      "title": "CAN YOU FEEL THE SUN W/ Isaac Kniveton",
+      "format": "Radio show",
+      "url": "https://www.nts.live/shows/canyoufeelthesun-w-call-super-parris/episodes/canyoufeelthesun-w-call-super-parris-19th-november-2026",
+      "source": "NTS Radio",
+      "sourceId": "nts-can-you-feel-the-sun",
+      "mixKind": "dj-set",
+      "publishedStartsOn": "2026-11-23"
+    },
+    {
+      "id": "nova-danse:/radio-nova-nova-danse/202611132200-nova-danse-1tbsp-x-miki",
+      "title": "Nova Danse : 1tbsp X Miki",
+      "format": "Radio show",
+      "url": "https://podcasts.nova.fr/radio-nova-nova-danse/202611132200-nova-danse-1tbsp-x-miki",
+      "source": "Radio Nova · Nova Danse",
+      "sourceId": "nova-danse",
+      "mixKind": "dj-set",
+      "publishedStartsOn": "2026-11-23"
+    },
+    {
+      "id": "youtube-XQoGtWdpKoA",
+      "title": "Late Night R&B Mix | Partynextdoor, SZA, Leon Thomas, Jhene Aiko, Giveon, Odeal, Karri, Isaiah Falls",
+      "creator": "DJ BOON",
+      "format": "Radio show",
+      "url": "https://www.youtube.com/watch?v=XQoGtWdpKoA",
+      "source": "YouTube · DJ BOON",
+      "sourceId": "youtube-mix-UC0QX1jatZgGGYkF7xXCcF8Q",
+      "mixKind": "curated-mix",
+      "publishedStartsOn": "2026-11-23"
+    },
+    {
+      "id": "fip-tape-gta-8454740",
+      "title": "La mixtape de GTA",
+      "format": "Radio show",
+      "url": "https://www.radiofrance.fr/fip/podcasts/fip-tape/la-mixtape-de-gta-8454740",
+      "source": "FIP · Fip Tape",
+      "sourceId": "fip-tape",
+      "mixKind": "editorial-mixtape",
+      "publishedStartsOn": "2026-11-23"
+    },
+    {
+      "id": "fip-tape-james-blake-7762098",
+      "title": "La mixtape de James Blake",
+      "format": "Radio show",
+      "url": "https://www.radiofrance.fr/fip/podcasts/fip-tape/la-mixtape-de-james-blake-7762098",
+      "source": "FIP · Fip Tape",
+      "sourceId": "fip-tape",
+      "mixKind": "editorial-mixtape",
+      "publishedStartsOn": "2026-11-23"
+    },
+    {
+      "id": "spotify-60VayqPuLXaftoj2Wrqpti",
+      "title": "New This Week",
+      "creator": "KEXP",
+      "format": "Playlist",
+      "url": "https://open.spotify.com/playlist/60VayqPuLXaftoj2Wrqpti",
+      "source": "Spotify",
+      "sourceId": "kexp-selections",
+      "publishedStartsOn": "2026-11-23"
+    },
+    {
+      "id": "youtube-fnIu25lXXY8",
+      "title": "Sampha: NPR Music Tiny Desk Concert",
+      "creator": "Sampha",
+      "format": "Live session",
+      "url": "https://www.youtube.com/watch?v=fnIu25lXXY8",
+      "source": "NPR Music · Tiny Desk Concert",
+      "sourceId": "npr-tiny-desk",
+      "publishedStartsOn": "2026-11-23"
+    },
+    {
+      "id": "youtube-0PsOJ_fRckg",
+      "title": "Khruangbin - Full Performance (Live on KEXP)",
+      "creator": "Khruangbin",
+      "format": "Live session",
+      "url": "https://www.youtube.com/watch?v=0PsOJ_fRckg",
+      "source": "KEXP · Live on KEXP",
+      "sourceId": "kexp-live",
+      "publishedStartsOn": "2026-11-23"
+    },
+    {
+      "id": "youtube-A3qCdlJOPbI",
+      "title": "Gretta Ray - ‘Every Aching Minute’ (live for Like A Version)",
+      "creator": "Gretta Ray",
+      "format": "Live session",
+      "url": "https://www.youtube.com/watch?v=A3qCdlJOPbI",
+      "source": "triple j · Like A Version",
+      "sourceId": "triple-j",
+      "publishedStartsOn": "2026-11-23"
+    },
+    {
+      "id": "spotify-3f0hiMpMMUhGgko24BUlqn",
+      "title": "East Side Love Story",
+      "creator": "St. Panther",
+      "format": "Album",
+      "url": "https://open.spotify.com/album/3f0hiMpMMUhGgko24BUlqn",
+      "source": "Bandcamp Daily",
+      "publishedStartsOn": "2026-11-30"
+    },
+    {
+      "id": "spotify-5bKzQ05WOEEpPKx7f58NMx",
+      "title": "Star's Revenge II",
+      "creator": "Star's Revenge",
+      "format": "Album",
+      "url": "https://open.spotify.com/album/5bKzQ05WOEEpPKx7f58NMx",
+      "source": "Star's Revenge",
+      "publishedStartsOn": "2026-11-30"
+    },
+    {
+      "id": "spotify-4VPjkRkaJufOHPu5IDqEo1",
+      "title": "The Interdimensional Extraterrestrial Time Travelers Society",
+      "creator": "Danz CM",
+      "format": "Album",
+      "url": "https://open.spotify.com/album/4VPjkRkaJufOHPu5IDqEo1",
+      "source": "Channel 9 Records",
+      "publishedStartsOn": "2026-11-30"
+    },
+    {
+      "id": "nts-diana-ratsamee-25th-november-2026",
+      "title": "SEA to SEA w/ Diana Ratsamee",
+      "format": "Radio show",
+      "url": "https://www.nts.live/shows/diana-ratsamee/episodes/diana-ratsamee-25th-november-2026",
+      "source": "NTS Radio",
+      "sourceId": "nts-diana-ratsamee",
+      "mixKind": "dj-set",
+      "publishedStartsOn": "2026-11-30"
+    },
+    {
+      "id": "youtube-nXI5XEAxEiE",
+      "title": "SOFT GIRL R&B MIX VOL. 2 | RnB, Neosoul, Soul | Snoh Aalegra, Summer Walker, Leon Thomas, Kehlani",
+      "creator": "FALLBACK",
+      "format": "Radio show",
+      "url": "https://www.youtube.com/watch?v=nXI5XEAxEiE",
+      "source": "YouTube · FALLBACK",
+      "sourceId": "youtube-mix-UCjErXlB3ev2a4Owp_VjH4pA",
+      "mixKind": "curated-mix",
+      "publishedStartsOn": "2026-11-30"
+    },
+    {
+      "id": "fip-tape:/fip/podcasts/fip-tape/la-mixtape-de-leonard-cohen-2737170",
+      "title": "La mixtape de Leonard Cohen",
+      "format": "Radio show",
+      "url": "https://www.radiofrance.fr/fip/podcasts/fip-tape/la-mixtape-de-leonard-cohen-2737170",
+      "source": "FIP · Fip Tape",
+      "sourceId": "fip-tape",
+      "mixKind": "editorial-mixtape",
+      "publishedStartsOn": "2026-11-30"
+    },
+    {
+      "id": "spotify-23fW65fHonLAVImy23PoT0",
+      "title": "ovni x flesh.",
+      "creator": "flesh",
+      "format": "Playlist",
+      "url": "https://open.spotify.com/playlist/23fW65fHonLAVImy23PoT0",
+      "source": "flesh",
+      "sourceId": "flesh-intimite",
+      "publishedStartsOn": "2026-11-30"
+    },
+    {
+      "id": "spotify-6wYbtFyEKFgSR56AnluiU8",
+      "title": "Eccentric Disco",
+      "creator": "Numero Group",
+      "format": "Playlist",
+      "url": "https://open.spotify.com/playlist/6wYbtFyEKFgSR56AnluiU8",
+      "source": "Numero Group",
+      "sourceId": "numero-stream",
+      "publishedStartsOn": "2026-11-30"
+    },
+    {
+      "id": "youtube-ASQTI0EpYow",
+      "title": "Arlo Parks, live in Paris – ARTE Concert",
+      "creator": "Arlo Parks",
+      "format": "Live session",
+      "url": "https://www.youtube.com/watch?v=ASQTI0EpYow",
+      "source": "ARTE Concert",
+      "sourceId": "arte-concert",
+      "publishedStartsOn": "2026-11-30"
+    },
+    {
+      "id": "youtube-73wCQRQb7v0",
+      "title": "Jungle: Tiny Desk Concert",
+      "creator": "Jungle",
+      "format": "Live session",
+      "url": "https://www.youtube.com/watch?v=73wCQRQb7v0",
+      "source": "NPR Music · Tiny Desk Concert",
+      "sourceId": "npr-tiny-desk",
+      "publishedStartsOn": "2026-11-30"
+    },
+    {
+      "id": "youtube-fVKKri1HwjI",
+      "title": "Remi Wolf - Covered in Mud in the Live Lounge",
+      "creator": "Remi Wolf",
+      "format": "Live session",
+      "url": "https://www.youtube.com/watch?v=fVKKri1HwjI",
+      "source": "BBC Radio 1 · Live Lounge (VEVO)",
+      "sourceId": "bbc-live-lounge-vevo",
+      "publishedStartsOn": "2026-11-30"
+    },
+    {
+      "id": "spotify-64WCJyxoGnhFHdDe6LYwNG",
+      "title": "Mr Bongo Weekly Selections",
+      "creator": "Mr Bongo",
+      "format": "Playlist",
+      "url": "https://open.spotify.com/playlist/64WCJyxoGnhFHdDe6LYwNG",
+      "publishedStartsOn": "2026-11-30"
+    },
+    {
+      "id": "spotify-428KzGfU0jpgqpebyZmITs",
+      "title": "Appalachia",
+      "creator": "Emily Scott Robinson",
+      "format": "Album",
+      "url": "https://open.spotify.com/album/428KzGfU0jpgqpebyZmITs",
+      "publishedStartsOn": "2026-11-23"
+    },
+    {
+      "id": "spotify-7CagycYC4VgWeGPcs9BJZ5",
+      "title": "SAD",
+      "creator": "Ikonika",
+      "format": "Album",
+      "url": "https://open.spotify.com/album/7CagycYC4VgWeGPcs9BJZ5",
+      "publishedStartsOn": "2026-11-23"
+    }
+  ],
+  "dismissed": [
+    {
+      "id": "youtube-sfw1RoBn5XU",
+      "title": "Remi Wolf - Champagne in the Live Lounge",
+      "creator": "Remi Wolf",
+      "format": "Live session",
+      "url": "https://www.youtube.com/watch?v=sfw1RoBn5XU",
+      "shownStartsOn": "2026-12-07"
+    },
+    {
+      "id": "youtube-DyWhFB9ijzA",
+      "title": "Khruangbin - Full Performance (Live on KEXP)",
+      "creator": "Khruangbin",
+      "format": "Live session",
+      "url": "https://www.youtube.com/watch?v=DyWhFB9ijzA",
+      "shownStartsOn": "2026-12-07"
+    },
+    {
+      "id": "youtube-jgMGZWWjYRs",
+      "title": "Olive Jones - Planes | Audiotree Live",
+      "creator": "Olive Jones",
+      "format": "Live session",
+      "url": "https://www.youtube.com/watch?v=jgMGZWWjYRs",
+      "shownStartsOn": "2026-12-07"
+    },
+    {
+      "id": "spotify-6qyD2cmFVon8z1ZYPLh1Qd",
+      "title": "Selections: 15 years of Soulection",
+      "creator": "Joe Kay / Soulection",
+      "format": "Playlist",
+      "url": "https://open.spotify.com/playlist/6qyD2cmFVon8z1ZYPLh1Qd",
+      "shownStartsOn": "2026-12-07"
+    },
+    {
+      "id": "spotify-71gfil2enu4RrK8l7Vij",
+      "title": "Solange Selects Part 1",
+      "creator": "Solange",
+      "format": "Playlist",
+      "url": "https://open.spotify.com/playlist/71gfil2enu4RrK8l7Vij",
+      "shownStartsOn": "2026-12-07"
+    },
+    {
+      "id": "spotify-2H9z1716keB60f8vG031Kw",
+      "title": "Eccentric Street Soul",
+      "creator": "Numero Group",
+      "format": "Playlist",
+      "url": "https://open.spotify.com/playlist/2H9z1716keB60f8vG031Kw",
+      "shownStartsOn": "2026-12-07"
+    },
+    {
+      "id": "youtube-jk82t57V1SY",
+      "title": "SOFT GIRL R&B MIX | RnB, Neosoul, Soul | SZA, Lauryn Hill, Jhene Aiko, KWN, Frank Ocean, Giveon",
+      "creator": "FALLBACK",
+      "format": "Radio show",
+      "url": "https://www.youtube.com/watch?v=jk82t57V1SY",
+      "sourceId": "youtube-mix-UCjErXlB3ev2a4Owp_VjH4pA",
+      "shownStartsOn": "2026-12-07"
+    },
+    {
+      "id": "nts-early-bird-show-maria-somerville-30th-november-2026",
+      "title": "The Early Bird Show w/ Maria Somerville",
+      "creator": null,
+      "format": "Radio show",
+      "url": "https://www.nts.live/shows/early-bird-show-maria-somerville/episodes/early-bird-show-maria-somerville-30th-november-2026",
+      "sourceId": "nts-maria-somerville",
+      "shownStartsOn": "2026-12-07"
+    },
+    {
+      "id": "fip-tape:/fip/podcasts/fip-tape/la-mixtape-de-stevie-wonder-6627818",
+      "title": "La mixtape de Stevie Wonder",
+      "creator": null,
+      "format": "Radio show",
+      "url": "https://www.radiofrance.fr/fip/podcasts/fip-tape/la-mixtape-de-stevie-wonder-6627818",
+      "sourceId": "fip-tape",
+      "shownStartsOn": "2026-12-07"
+    }
+  ]
+}
