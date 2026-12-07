@@ -68,5 +68,12 @@
     "method": "bandcamp-essential",
     "listingUrl": "https://daily.bandcamp.com/essential-releases",
     "mode": "automatic"
+  },
+  {
+    "id": "nialler9",
+    "name": "Nialler9",
+    "method": "nialler9-weekly",
+    "listingUrl": "https://nialler9.com/new-music/album-reviews-releases/",
+    "mode": "automatic"
   }
 ]

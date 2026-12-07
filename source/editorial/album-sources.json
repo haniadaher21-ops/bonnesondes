@@ -53,5 +53,41 @@
     "styleEvidenceUrl": "https://stereogum.com/2516599/stars-revenge-announce-new-album-stars-revenge-ii-hear-dont-worry-dynamite/music",
     "url": "https://open.spotify.com/album/5bKzQ05WOEEpPKx7f58NMx",
     "listeningProofUrl": "https://go.mhe.fm/starsrevenge_srii/ms-spotify-1"
+  },
+  {
+    "title": "decembers",
+    "creator": "SOAK",
+    "label": "Rough Trade Records",
+    "method": "bandcamp-album",
+    "sourceUrl": "https://soakmusic.bandcamp.com/album/decembers",
+    "editorialSource": "Nialler9",
+    "editorialUrl": "https://nialler9.com/recommended-new-albums-soak-peer-pleasure-king-gizzard-slayyyter-morphine-more/",
+    "editorialKind": "curator-pick",
+    "editorialClaim": "Album of the Week",
+    "editorialPublishedAt": "2026-12-04",
+    "tags": [
+      "indie folk",
+      "indie rock",
+      "singer-songwriter"
+    ]
+  },
+  {
+    "title": "Sun or Man or God",
+    "creator": "Search Results",
+    "label": "Search Results",
+    "method": "bandcamp-album",
+    "sourceUrl": "https://searchresultsdub.bandcamp.com/album/sun-or-man-or-god",
+    "editorialSource": "Nialler9",
+    "editorialUrl": "https://nialler9.com/recommended-new-albums-search-results-factory-floor-michael-d-higgins-bjork-peter-gabriel-more/",
+    "editorialKind": "curator-pick",
+    "editorialClaim": "Recommended new albums",
+    "editorialPublishedAt": "2026-11-27",
+    "tags": [
+      "garage rock",
+      "indie rock",
+      "punk"
+    ],
+    "url": "https://open.spotify.com/album/7zw4FtCt7MIfGBJTq82bms",
+    "listeningProofUrl": "https://open.spotify.com/intl-fr/album/7zw4FtCt7MIfGBJTq82bms"
   }
 ]

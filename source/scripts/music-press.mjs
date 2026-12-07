@@ -23,6 +23,7 @@ const articlePath = {
   'nova-weekly': /^\/news\/[^?#]*albums-immanquables-de-la-semaine[^?#]*\/?$/i,
   'stereogum-aotw': /^\/\d+\/album-of-the-week-[a-z0-9-]+\/reviews\/album-of-the-week\/?$/i,
   'pitchfork-weekly': /^\/story\/\d+-new-albums-you-should-listen-to-now-[a-z0-9-]+\/?$/i,
+  'nialler9-weekly': /^\/recommended-new-albums-[a-z0-9-]+\/?$/i,
 };
 
 export function musicPressLinks(html, source) {
@@ -57,7 +58,14 @@ export function musicPressMentions(html, source, articleUrl, today) {
   const age=date?(Date.parse(today)-Date.parse(date))/DAY:Infinity;
   if(age<0||age>30)return [];
   const matches=[];
-  if(source.method==='nova-weekly'||source.method==='pitchfork-weekly') {
+  if(source.method==='nialler9-weekly') {
+    for(const heading of html.matchAll(/<h[234]\b[^>]*>([\s\S]*?)<\/h[234]>/gi)){
+      const h=text(heading[1]);
+      const parts=h.match(/^(.+?)\s*(?:[–—]|:\s|\s-\s)\s*(.+)$/u);
+      if(parts)matches.push({creator:parts[1].trim(),title:parts[2].trim()});
+      else if(h.length>=4&&h.length<=180)matches.push({headline:h});
+    }
+  } else if(source.method==='nova-weekly'||source.method==='pitchfork-weekly') {
     const headings=[...html.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi)].map(x=>text(x[1]));
     for(const heading of headings) {
       const match= source.method==='nova-weekly'
@@ -82,7 +90,7 @@ export function musicPressMentions(html, source, articleUrl, today) {
   return matches.map(item=>({...item,editorialSource:source.name,editorialUrl:articleUrl,
     editorialPublishedAt:date,editorialKind:'curator-pick',
     editorialClaim:source.method==='stereogum-aotw'?'Album of the Week':
-      source.method==='nova-weekly'?'Albums immanquables':source.method==='bandcamp-essential'?'Essential Releases':'New albums to listen to'}));
+      source.method==='nova-weekly'?'Albums immanquables':source.method==='bandcamp-essential'?'Essential Releases':source.method==='nialler9-weekly'?'Recommended new albums':'New albums to listen to'}));
 }
 
 export function nprMusicFridayMentions(xml,source,today) {
@@ -250,7 +258,7 @@ export async function collectMusicPress(sources,{fetcher=fetch,today=new Date().
           const article=await readPublicPage(url,fetcher);
           const items=musicPressMentions(article,source,url,today);
           examined++; verified+=items.length; mentions.push(...items);
-          if(source.method==='bandcamp-essential')records.push(...await essentialPrimaryRecords(article,url,items,fetcher));
+          if(['bandcamp-essential','nialler9-weekly'].includes(source.method))records.push(...await essentialPrimaryRecords(article,url,items,fetcher));
           else {
             const direct=musicPressAlbumReferences(article,url,items);
             records.push(...direct);
