@@ -1,5 +1,6 @@
 // Public, explicitly selected music-curation sources, not arbitrary channel names.
 export const trustedMixChannels=[
+  {channelId:'UCAXMTH-2JBq2C96-WKlgdmw',name:'Club Carter Radio',q:'eclectic indie alternative soul hip hop'},
   {channelId:'UC8TZwtZ17WKFJSmwTZQpBTA',name:'My Analog Journal',q:'soul funk R&B vinyl'},
   {channelId:'UCJOtExbMu0RqIdiE4nMUPxQ',name:'The Lot Radio',q:'soul R&B soulful house'},
   {channelId:'UCmfF7JZv26UUKyRedViGIlw',name:'HÖR Berlin',q:'soul funk soulful house'},

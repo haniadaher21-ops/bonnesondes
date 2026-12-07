@@ -180,3 +180,13 @@ test('owner reference format is recognized without inventing a genre; 20k only f
 test('commercial club compilations are not editorial alternatives',()=>{
  assert.equal(verifiedYouTubeMix(video('3C01eaL5_Xw','DJ MIX 2026 - Remixes & Mashups of Popular Songs | Club Music Disco'),'2026-11-23','2026-11-22',channel()),undefined);
 });
+
+test('Club Carter episode scope removes channel boilerplate, parses ranges and still rejects an explicit jazz episode',()=>{
+ const v=video('Z'.repeat(11),'I curated some songs for you | Club Carter Radio #88','2026-11-20','PT1H',40000);
+ v.snippet.channelId='UCAXMTH-2JBq2C96-WKlgdmw';v.snippet.channelTitle='Club Carter Radio';v.snippet.tags=[];
+ v.snippet.description='Recorded from Amsterdam, Club Carter Radio offers a handpicked selection of indie, electronic, alternative, rock, hip-hop, soul, jazz, and everything in between.\nTRACKLIST\n00:00 - 03:00 Artist A - Track One\n03:00 - 07:00 Artist B - Track Two\n07:00 - 10:00 Artist C - Track Three\nRecorded yesterday';
+ const item=verifiedYouTubeMix(v,'2026-11-23','2026-11-22');
+ assert.equal(item?.mixStyle,'curated');assert.equal(item.tracklist.tracks.length,3);assert.equal(item.tracklist.tracks[0].artist,'Artist A');
+ v.snippet.title='Jazz DJ set | Club Carter Radio #88';
+ assert.equal(verifiedYouTubeMix(v,'2026-11-23','2026-11-22'),undefined);
+});

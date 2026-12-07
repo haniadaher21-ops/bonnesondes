@@ -73,6 +73,20 @@ export function youtubeDescriptionTracks(description,videoTitle){
   if(reverse>=2&&reverse>=forward+2)return {tracks:rows.map(x=>({artist:x.title,title:x.artist})),status:'available'};
   return {tracks:[],status:'ambiguous',unresolvedCount:rows.length};
 }
+// Club Carter's verified radio episodes use start–end, artist–title ranges.
+export function clubCarterTracks(description){
+  const block=String(description??'').split(/^\s*TRACKLIST\s*$/im)[1];
+  if(!block)return [];
+  const rows=[];
+  for(const line of block.split(/\r?\n/)){
+    if(/^\s*(?:Recorded|FOLLOW|FAQ|---+)/i.test(line)&&rows.length)break;
+    const m=line.match(/^\s*(?:\d{1,2}:)?\d{1,3}:\d{2}\s*[-–—]\s*(?:\d{1,2}:)?\d{1,3}:\d{2}\s+(.+?)\s*[-–—]\s*(.+)$/);
+    if(!m||/\((?:interview|voicemail)\)/i.test(m[2]))continue;
+    const title=m[2].replace(/\s*\((?:new|tip from:[^)]*)\).*$/i,'').replace(/\s*[\p{Extended_Pictographic}\uFE0F]+$/gu,'').trim();
+    if(title)rows.push({artist:m[1],title});
+  }
+  return normalizeTracks(rows);
+}
 function htmlText(html){
   return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'')
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,'')

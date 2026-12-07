@@ -1,5 +1,5 @@
 import { editionImage } from './edition-art.mjs';
-import {noveltyIndex,noveltyRejection} from './novelty.mjs';
+import {noveltyIndex,noveltyRejection,mixCuratorKey} from './novelty.mjs';
 import {hasMixAudience,hasMixStyle} from './youtube-curation.mjs';
 import {isDinnerMix} from './radio-curation.mjs';
 
@@ -84,7 +84,7 @@ export function validateEdition(edition, earlier = [], catalog = []) {
     }
     const strictMixLineup=edition.mixPolicy==='nts-nova-youtube-v1';
     const optionalNovaLineup=edition.mixPolicy==='nts-youtube-nova-optional-v2';
-    const [min, max] = { albums: [3, 3], mixes: strictMixLineup ? [3,5] : optionalNovaLineup?[2,4]:[2, Infinity], playlists: [playlistQuota(startsOn,edition.playlistPolicy),playlistQuota(startsOn,edition.playlistPolicy)], live: [3, Infinity] }[group];
+    const [min, max] = { albums: [3, 3], mixes: edition.mixPolicy==='three-open-mixes-v3'?[3,3]:strictMixLineup ? [3,5] : optionalNovaLineup?[2,4]:[2, Infinity], playlists: [playlistQuota(startsOn,edition.playlistPolicy),playlistQuota(startsOn,edition.playlistPolicy)], live: [3, Infinity] }[group];
     if (items.length < min || items.length > max) errors.push('Quota non respecté pour ' + group + '.');
     if(group==='playlists'&&min===2){
       const curators=items.map(item=>String(item?.creator??'').normalize('NFKC').toLowerCase().trim().replace(/\s+/gu,' '));
@@ -137,8 +137,9 @@ export function validateEdition(edition, earlier = [], catalog = []) {
     }
   }
   const mixes = Array.isArray(edition.mixes) ? edition.mixes : [];
-  if (!mixes.some(item => isNts(sourceUrl(item?.url)))) errors.push('Un épisode NTS est obligatoire.');
-  if (['nts-nova-youtube-v1','nts-youtube-nova-optional-v2'].includes(edition.mixPolicy)) {
+  const openMixes=edition.mixPolicy==='three-open-mixes-v3';
+  if (!openMixes&&!mixes.some(item => isNts(sourceUrl(item?.url)))) errors.push('Un épisode NTS est obligatoire.');
+  if (['nts-nova-youtube-v1','nts-youtube-nova-optional-v2','three-open-mixes-v3'].includes(edition.mixPolicy)) {
     const optionalNova=edition.mixPolicy==='nts-youtube-nova-optional-v2';
     const novaPaths={
       'nova-danse':'/radio-nova-nova-danse/',
@@ -166,12 +167,20 @@ export function validateEdition(edition, earlier = [], catalog = []) {
         && ['www.radiofrance.fr','radiofrance.fr'].includes(url?.hostname)
         && /^\/fip\/podcasts\/fip-tape\/la-mixtape-de-[a-z0-9-]+-\d+\/?$/.test(url.pathname);
     });
+    if(openMixes){
+      const eligible=[...nova,...youtube,...fipTapes,...mixes.filter(item=>item?.mixKind==='dj-set'&&isNts(sourceUrl(item.url)))];
+      if(mixes.some(item=>!eligible.includes(item)))errors.push('Mix hors des sources vérifiées.');
+      const keys=mixes.map(mixCuratorKey);
+      if(keys.some(x=>!x)||new Set(keys).size!==keys.length)errors.push('Trois curateurs de mixes distincts requis.');
+      if(mixes.some(item=>!isoDate(item.date)||item.date>=startsOn||/\b(?:jazz|bebop|techno|electro|edm|trance|dubstep)\b/i.test([item.title,item.genre,...(item.mixGenres??[]),...(item.tags??[])].join(' '))))errors.push('Genre ou date de mix non admissible.');
+    }else{
     if(optionalNova?(mixes.length!==2+nova.length+fipTapes.length||fipTapes.length>1):mixes.length!==3+fipTapes.length) errors.push('Les compléments aux mixes NTS, Nova et YouTube doivent être des mixtapes FIP ou Double J vérifiées.');
     if(optionalNova?nova.length>1:nova.length!==1)errors.push(optionalNova?'Sélection Radio Nova invalide.':'Un vrai DJ set Radio Nova est obligatoire.');
     if(youtube.length!==1)errors.push('Un mix YouTube à audience vérifiée est obligatoire.');
     if(mixes.filter(item=>isNts(sourceUrl(item?.url))).length!==1)errors.push('Un unique mix NTS est obligatoire.');
+    }
   }
-  if (!mixes.some(item => item?.id === edition.featuredId && isNts(sourceUrl(item.url)))) errors.push('Le mix vedette doit être un épisode NTS sélectionné.');
+  if (!mixes.some(item => item?.id === edition.featuredId && (openMixes||isNts(sourceUrl(item.url))))) errors.push('Le mix vedette doit appartenir à la sélection.');
   return errors;
 }
 

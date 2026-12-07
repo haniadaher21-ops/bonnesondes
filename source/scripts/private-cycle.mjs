@@ -54,7 +54,7 @@ export async function privateCycle(options = {}) {
       ['Deux observations complètes sont requises','observation-gate'],
       ['Deux semaines de brouillons planifiés réussis sont requises','weekly-gate']
     ]);
-    const allowed = ['albums','nts','nova','youtube','fip','playlists','live'];
+    const allowed = ['albums','mixes','nts','nova','youtube','fip','playlists','live'];
     const gaps = Object.fromEntries(allowed.filter(key=>Number.isSafeInteger(result.gaps?.[key]) && result.gaps[key]>=0).map(key=>[key,result.gaps[key]]));
     const status = ['blocked','observe','ready','noop','collected'].includes(result.status)?result.status:'other';
     emit({stage,status,reason:reasons.get(result.reason)??(status==='blocked'?'other-block':'none'),gaps});
@@ -303,7 +303,7 @@ async function runPrivateCycle({mode = 'observe', env = process.env, now = new D
     available:report.rankings.filter(x=>x.tracklistAffinity.available).length,
     boosted:report.rankings.filter(x=>x.tracklistAffinity.points>0).length,
     lowered:report.rankings.filter(x=>x.tracklistAffinity.points<0).length,
-    groups:Object.fromEntries(['nts','nova','youtube','fip'].map(section=>[section,{
+    groups:Object.fromEntries((report.selected.mixes?['mixes']:['nts','nova','youtube','fip']).map(section=>[section,{
       before:withoutTracklists.selected[section].map(row=>row.item.title),
       after:report.selected[section].map(row=>row.item.title),
       changed:withoutTracklists.selected[section].map(row=>row.item.id).join('|')!==report.selected[section].map(row=>row.item.id).join('|')

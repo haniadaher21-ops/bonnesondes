@@ -1,5 +1,5 @@
 import {documentedMixStyles} from './mix-style-evidence.mjs';
-import {youtubeDescriptionTracks,tracklistEvidence} from './mix-tracklists.mjs';
+import {youtubeDescriptionTracks,tracklistEvidence,clubCarterTracks} from './mix-tracklists.mjs';
 import {isoDate,sourceUrl} from '../editorial/edition.mjs';
 import {excludesJazz,excludesElectronicMix} from './recommendation-policy.mjs';
 import {trustedMixChannels,referenceCurators,discoveryCuratorAnchors,minimumMixViews,isTrustedMixCurator} from '../editorial/youtube-curation.mjs';
@@ -41,10 +41,24 @@ const videoId=value=>typeof value==='string' && /^[\w-]{11}$/.test(value);
 const channelIdValid=value=>typeof value==='string' && /^UC[\w-]{22}$/.test(value);
 const youtubeWindowStart=(startsOn,days=365)=>new Date(Date.parse(startsOn)-days*86400000).toISOString().slice(0,10);
 const tagsOf=snippet=>Array.isArray(snippet?.tags)?snippet.tags.filter(x=>typeof x==='string').slice(0,40):[];
+const clubCarterSeries=s=>s?.channelId==='UCAXMTH-2JBq2C96-WKlgdmw'&&/\bclub carter radio\s*#\d+\b/i.test(s.title??'');
+export function episodeMetadata(snippet){
+  if(!clubCarterSeries(snippet))return snippet;
+  // Remove only the confirmed recurring channel introduction; retain episode-
+  // specific jazz/club genre evidence, and never use track names as genre labels.
+  const description=String(snippet.description??'').replace(/^.*Club Carter Radio offers a handpicked selection of indie,\s*electronic,\s*alternative,\s*rock,\s*hip-hop,\s*soul,\s*jazz,\s*and everything in between[^\r\n]*$/gim,'').split(/^\s*TRACKLIST\s*$/im)[0];
+  const tags=tagsOf(snippet);
+  const generic=tags.filter(x=>/^(?:indie|electronic|alternative|rock|hip[- ]hop|soul|jazz)$/i.test(x));
+  // The recurring channel-wide mixed genre list is not episode classification.
+  const scopedTags=generic.length>=5?tags.filter(x=>!generic.includes(x)):tags;
+  return {...snippet,description,tags:scopedTags};
+}
+
 
 // Use video-specific titles and tags first, then the video's description.
 // Never label a generic Boiler Room/Kiosk upload "soul" solely by its publisher.
 export function classifyYouTubeMixStyle(snippet={}) {
+  snippet=episodeMetadata(snippet);
   const title=String(snippet.title??'');
   const tags=tagsOf(snippet);
   const description=String(snippet.description??'').slice(0,600);
@@ -74,9 +88,11 @@ export function verifiedYouTubeMix(video, startsOn, today, channel, referenceCha
   const trusted=isTrustedMixCurator(curatorFields);
   const known=trusted||credibleCurators.test(channelTitle??'');
   const description=String(snippet.description??'');
-  const forbidden=excludesElectronicMix({title,tags:tagsOf(snippet),genre:description.slice(0,250)})||excludesJazz({format:'Radio show',title,tags:tagsOf(snippet),genre:description.slice(0,250)})||/\b(?:ai[ -]generated|made with ai|ai assisted music)\b/i.test(description);
+  const episode=episodeMetadata(snippet);
+  const forbidden=excludesElectronicMix({title,tags:tagsOf(episode),genre:String(episode.description??'').slice(0,250)})||excludesJazz({format:'Radio show',title,tags:tagsOf(episode),genre:String(episode.description??'').slice(0,250)})||/\b(?:ai[ -]generated|made with ai|ai assisted music)\b/i.test(description);
   const explicitStyle=classifyYouTubeMixStyle(snippet);
-  const parsed=youtubeDescriptionTracks(description,title);
+  const carter=clubCarterSeries(snippet)?clubCarterTracks(description):[];
+  const parsed=carter.length>=3?{tracks:carter,status:'available'}:youtubeDescriptionTracks(description,title);
   // Recognize a curator's numbered radio series, a documented multi-track
   // session, or an exact owner reference. Never turn a short song into a mix.
   const referenceFormat=trusted&&((!!ref&&id===ref)||/\b(?:club carter radio|the morning[. ]?fm|morning fm|crunchy beats radio)\b/i.test(title??'')||parsed.tracks?.length>=3||/\b(?:tracklist|track list|vinyl selection|record selection|dj set|mixtape|radio show)\b/i.test(description));
@@ -88,8 +104,8 @@ export function verifiedYouTubeMix(video, startsOn, today, channel, referenceCha
     || status.privacyStatus!=='public'||status.embeddable!==true||length<20*60
     || !(referenceFormat || mixTitle.test(title) || (targeted && (targeted.name==='My Analog Journal' || /the\s*lot\s*radio|hÖr|soulection\s+radio/i.test(title))))||notMix.test(title)||spamTitle.test(title)||forbidden||genericClub
     || snippet.liveBroadcastContent==='live'||!style || !respected)return;
-  const rawTags=tagsOf(snippet);
-  const styleTags=documentedMixStyles({title,tags:rawTags,description:snippet.description});
+  const rawTags=tagsOf(episode);
+  const styleTags=documentedMixStyles({title,tags:rawTags,description:episode.description});
   const tags=[...new Set([...rawTags,...styleTags])];
   const candidate={
     id:'youtube-'+id,title,...curatorFields,format:'Radio show',
@@ -218,6 +234,6 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
   const referencePool=older.filter(isTrustedMixCurator).sort((a,b)=>b.date.localeCompare(a.date));
   const archivePool=diverseYouTubeMixPool(older.filter(v=>!isTrustedMixCurator(v)),35);
   const items=[...recentPool,...referencePool,...archivePool].slice(0,60);
-  const references=referenceMixIds.map(id=>{const v=videos.find(x=>x.id===id)??seeds.find(x=>x.id===id);const s=v?.snippet;return {id,title:s?.title,channel:s?.channelTitle,date:s?.publishedAt?.slice(0,10),views:v?.statistics?.viewCount,style:candidates.find(c=>c.embed?.id===id)?.mixStyle??(s&&classifyYouTubeMixStyle(s)),durationSeconds:durationSeconds(v?.contentDetails?.duration),minimumViews:referenceChannels.has(s?.channelId)?20000:100000,embeddable:v?.status?.embeddable,eligible:candidates.some(c=>c.embed?.id===id),rejectionChecks:v?{genreExcluded:excludesJazz({format:'Radio show',title:s?.title,tags:tagsOf(s),genre:String(s?.description??'').slice(0,250)})||excludesElectronicMix({title:s?.title,tags:tagsOf(s),genre:String(s?.description??'').slice(0,250)}),titleExcluded:notMix.test(s?.title??'')||spamTitle.test(s?.title??''),belowAudience:Number(v.statistics?.viewCount)<20000,unavailable:v.status?.privacyStatus!=='public'||v.status?.embeddable!==true,tooShort:durationSeconds(v.contentDetails?.duration)<1200}:undefined,recent:!!s&&s.publishedAt?.slice(0,10)>=recentStart};});
+  const references=referenceMixIds.map(id=>{const v=videos.find(x=>x.id===id)??seeds.find(x=>x.id===id);const s=v?.snippet;return {id,title:s?.title,channel:s?.channelTitle,date:s?.publishedAt?.slice(0,10),views:v?.statistics?.viewCount,style:candidates.find(c=>c.embed?.id===id)?.mixStyle??(s&&classifyYouTubeMixStyle(s)),durationSeconds:durationSeconds(v?.contentDetails?.duration),minimumViews:referenceChannels.has(s?.channelId)?20000:100000,embeddable:v?.status?.embeddable,eligible:candidates.some(c=>c.embed?.id===id),rejectionChecks:v?{genreExcluded:excludesJazz({format:'Radio show',title:s?.title,tags:tagsOf(episodeMetadata(s)),genre:String(episodeMetadata(s)?.description??'').slice(0,250)})||excludesElectronicMix({title:s?.title,tags:tagsOf(episodeMetadata(s)),genre:String(episodeMetadata(s)?.description??'').slice(0,250)}),titleExcluded:notMix.test(s?.title??'')||spamTitle.test(s?.title??''),belowAudience:Number(v.statistics?.viewCount)<20000,unavailable:v.status?.privacyStatus!=='public'||v.status?.embeddable!==true,tooShort:durationSeconds(v.contentDetails?.duration)<1200}:undefined,recent:!!s&&s.publishedAt?.slice(0,10)>=recentStart};});
   return {items,status:errors.length?'partial: '+errors.length+' provider request(s) unavailable':'ok',found:found.size,eligible:discoveries.length,recentEligible:recent.length,queries:queries.length,references,curatorCoverage,requestErrors:Object.fromEntries([...new Set(errors)].map(x=>[x,errors.filter(y=>y===x).length])),watchIds:videos.filter(v=>v.snippet?.publishedAt?.slice(0,10)>=recentStart&&v.status?.privacyStatus==='public'&&v.status?.embeddable===true&&classifyYouTubeMixStyle(v.snippet)).map(v=>v.id).slice(0,100)};
 }

@@ -14,18 +14,27 @@ const youtubeSeries=x=>norm(String(x?.title??'').split(/[|｜]/)[0].replace(/\b(
 const work=x=>{if(!x?.title)return '';if(['Album','Playlist','Live session'].includes(x.format))return artist(x)?x.format+':'+artist(x)+':'+title(x):'';if(radio(x)&&fip(x))return 'fip-title:'+title(x);if(radio(x)&&youtube(x))return 'youtube-title:'+artist(x)+':'+title(x);if(radio(x)&&!nts(x)&&artist(x))return 'mix-title:'+artist(x)+':'+title(x);return '';};
 const rotation=x=>{if(x?.format==='Live session')return artist(x)?'live-artist:'+artist(x):'';if(x?.format==='Playlist')return artist(x)?'playlist-curator:'+artist(x):'';if(radio(x)&&nts(x)){const s=link(x)?.pathname.match(/^\/shows\/([^/]+)\/episodes\//)?.[1];return s?'nts-series:'+s:'';}if(radio(x)&&youtube(x)){const c=String(x.sourceId??'').startsWith('youtube-mix-')?x.sourceId:artist(x);return c?'youtube-channel:'+c:'';}return '';};
 const series=x=>radio(x)&&youtube(x)&&youtubeSeries(x)?'youtube-series:'+youtubeSeries(x):'';
+// Share identity across platforms where the same curator is documented.
+export function mixCuratorKey(x){
+  if(!radio(x))return '';
+  if(nts(x)){const slug=link(x)?.pathname.match(/^\/shows\/([^/]+)\/episodes\//)?.[1];return norm(slug||x.creator||x.sourceId);}
+  if(fip(x))return 'fip tape';
+  if(x.sourceId==='abc-dinner-mix')return 'double j the dinner mix';
+  return artist(x)||norm(x.sourceId||x.source);
+}
 const add=(s,v)=>{if(v)s.add(v)};
 export function noveltyIndex(earlier=[],catalog=[],startsOn){
   const dated=[...catalog,...earlier.flatMap(e=>['albums','mixes','playlists','live'].flatMap(k=>(e[k]??[]).map(x=>({...x,publishedStartsOn:e.startsOn}))))];
-  const ids=new Set(),urls=new Set(),works=new Set(),rotations=new Set(),seriesKeys=new Set();
+  const ids=new Set(),urls=new Set(),works=new Set(),rotations=new Set(),seriesKeys=new Set(),mixCurators=new Set();
   for(const x of dated){const date=x.publishedStartsOn??x.shownStartsOn;if(date&&date>startsOn)continue;
     add(ids,x.id);add(urls,urlKey(x));add(works,work(x));
     const age=(Date.parse(startsOn)-Date.parse(date))/86400000;
-    if(Number.isFinite(age)&&age>=0&&age<ROTATION_DAYS){add(rotations,rotation(x));add(seriesKeys,series(x));}
-  }return {ids,urls,works,rotations,seriesKeys};
+    if(Number.isFinite(age)&&age>=0&&age<ROTATION_DAYS){add(rotations,rotation(x));add(seriesKeys,series(x));if(date>='2026-12-07'||youtube(x)||nts(x))add(mixCurators,mixCuratorKey(x));}
+  }return {ids,urls,works,rotations,seriesKeys,mixCurators};
 }
 export function noveltyRejection(x,i){
   if((x.id&&i.ids.has(x.id))||(urlKey(x)&&i.urls.has(urlKey(x)))||(work(x)&&i.works.has(work(x))))return 'Contenu déjà proposé';
   if(series(x)&&i.seriesKeys.has(series(x)))return 'Série de mix proposée récemment';
+  if(mixCuratorKey(x)&&i.mixCurators?.has(mixCuratorKey(x)))return 'Curateur de mix proposé récemment';
   if(rotation(x)&&i.rotations.has(rotation(x)))return 'Artiste, curateur ou programme proposé récemment';
 }

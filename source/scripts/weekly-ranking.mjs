@@ -1,5 +1,5 @@
 import { canonicalUrl, editionItems, isoDate, parisDate, sourceUrl, validateEdition, playlistQuota } from '../editorial/edition.mjs';
-import {noveltyIndex,noveltyRejection} from '../editorial/novelty.mjs';
+import {noveltyIndex,noveltyRejection,mixCuratorKey} from '../editorial/novelty.mjs';
 import {isTrustedMixCurator,referenceCurators} from '../editorial/youtube-curation.mjs';
 import {lessPreferredGenre,ownerStylePenalty} from '../editorial/owner-style-preferences.mjs';
 import { buildArtistAffinity, mixTracklistAffinity, verifiedTracklistArtists } from './tracklist-affinity.mjs';
@@ -175,7 +175,8 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
   if(!Number.isFinite(weightedWeight)||weightedWeight<0||weightedWeight>1)throw new Error('Poids affinitaire invalide.');
   const weightedIndex=weightedProfile&&weightedWeight>0?makeWeightedAffinity(weightedProfile):null;
   const allowMissingNova=optionalNova===true&&weightedIndex&&weightedWeight===1&&weightedProfile.style_preferences?.length>0;
-  const groups=baseGroups.map(group=>group.name==='playlists'?{...group,count:playlistQuota(startsOn),max:playlistQuota(startsOn)}:group);
+  const openMixes=startsOn>='2026-12-07';
+  const groups=(openMixes?[baseGroups[0],{name:'mixes',count:3,max:3,match:item=>isNtsMix(item)||isNovaMix(item)||isYouTubeMix(item)||isEditorialRadioMix(item)},...baseGroups.slice(-2)]:baseGroups).map(group=>group.name==='playlists'?{...group,count:playlistQuota(startsOn),max:playlistQuota(startsOn)}:group);
   const today = parisDate(now);
   const albumWindowStart = addDays(startsOn, -30);
   const known = [...catalog, ...earlier.flatMap(editionItems)];
@@ -268,7 +269,8 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
         // For DJ sets, two episodes from the same series aren't diverse enough.
         if (group.name==='live' && localProviders.has(provider(entry))) return false;
         if(group.name==='playlists'&&chosen.some(row=>normalized(row.item.creator)===normalized(item.creator)))return false;
-        if (['nts','nova','youtube'].includes(group.name) && item.sourceId && usedMixPrograms.has(item.sourceId)) return false;
+        if (['nts','nova','youtube','mixes'].includes(group.name) && item.sourceId && usedMixPrograms.has(item.sourceId)) return false;
+        if(group.name==='mixes'&&chosen.some(row=>mixCuratorKey(row.item)===mixCuratorKey(item)))return false;
         if (chosen.length >= group.count && localProviders.has(provider(entry))) return false;
         const key = canonicalUrl(item.url);
         const artist = normalized(item.creator);
@@ -278,7 +280,7 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
       });
       const adjusted = entry => entry.score
         - (group.name === 'albums' ? (weightedIndex&&weightedProfile.style_preferences?.length?8:38) : 18) * Number(localProviders.has(provider(entry)))
-        - 6 * (providers.get(provider(entry)) ?? 0);
+        - 6 * (providers.get(provider(entry)) ?? 0) + (group.name==='mixes'&&isTrustedMixCurator(entry.item)?6:0);
       // Rotate playlist curators between editions whenever a verified alternative exists.
       const previousCurators = new Set((earlier.at(-1)?.playlists ?? []).map(item=>normalized(item.creator)).filter(Boolean));
       const repeatedCurator = entry => group.name==='playlists' && previousCurators.has(normalized(entry.item.creator)) ? 1 : 0;
@@ -305,15 +307,15 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
     }
     selected[group.name] = chosen;
   }
-  const picks = name => selected[name].map(({ item, reason }) => ({
+  const picks = name => (selected[name]??[]).map(({ item, reason }) => ({
     ...item, ...(item.format === 'Album' && { date: item.releaseDate }), reason,
   }));
   const previous = earlier.at(-1);
   const draft = {
     number: String(Number(previous?.number ?? 1) + 1).padStart(3, '0'),
-    startsOn, label: 'semaine du ' + startsOn, albumWindowStart, albumPolicy:'recent-30-v1', ...(strictNovelty&&{noveltyPolicy:'no-repeat-v1'}), featuredId: picks('nts')[0]?.id,
-    mixPolicy:allowMissingNova?'nts-youtube-nova-optional-v2':'nts-nova-youtube-v1',
-    albums: picks('albums'), mixes: [...picks('nts'), ...picks('nova'), ...picks('youtube'), ...picks('fip')], playlists: picks('playlists'), live: picks('live'),
+    startsOn, label: 'semaine du ' + startsOn, albumWindowStart, albumPolicy:'recent-30-v1', ...(strictNovelty&&{noveltyPolicy:'no-repeat-v1'}), featuredId: (openMixes?picks('mixes'):picks('nts'))[0]?.id,
+    mixPolicy:openMixes?'three-open-mixes-v3':allowMissingNova?'nts-youtube-nova-optional-v2':'nts-nova-youtube-v1',
+    albums: picks('albums'), mixes: openMixes?picks('mixes'):[...picks('nts'), ...picks('nova'), ...picks('youtube'), ...picks('fip')], playlists: picks('playlists'), live: picks('live'),
   };
   const gaps = Object.fromEntries(groups.filter(group => !(allowMissingNova&&group.name==='nova')&&selected[group.name].length < group.count)
     .map(group => [group.name, group.count - selected[group.name].length]));

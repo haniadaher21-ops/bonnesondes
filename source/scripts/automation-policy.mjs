@@ -87,8 +87,8 @@ export function publicEdition(report, earlier, catalog) {
         if (artists.has(artist)) throw new Error('Artiste répété.');
         artists.add(artist);
       }
-      if (section === 'mixes' && !isFreshMusicMix(item,draft.startsOn,draft.startsOn))
-        throw new Error('Le mix n’est pas un DJ set musical de la semaine précédente.');
+      if (section === 'mixes' && (!isFreshMusicMix(item,draft.startsOn,draft.startsOn)||!['source-verified','editor-verified'].includes(item.verificationStatus)))
+        throw new Error('Le mix musical ou sa date ne sont pas vérifiés.');
       if (section === 'albums' && (!isoDate(item.releaseDate) || item.verificationStatus !== 'primary-verified')) throw new Error('Album non vérifié.');
       if (section === 'albums' && item.releaseKind==='expanded' && !sourceUrl(item.newMusicProofUrl)) throw new Error('Nouveaux titres non vérifiés.');
       if (section === 'live' && item.verificationStatus !== 'performance-verified') throw new Error('Performance non vérifiée.');

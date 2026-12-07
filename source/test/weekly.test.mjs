@@ -470,3 +470,14 @@ test('dominant house and funk cannot outrank an eligible soulful mix merely thro
  assert.ok(result.rankings.some(row=>row.item.id==='House selection'));
  assert.ok(result.rankings.some(row=>row.item.id==='Funk selection'));
 });
+
+test('three open mix slots allow two YouTube channels and one radio, without mandatory NTS',()=>{
+ const make=(id,letter)=>youtubeMix(id,{creator:'Selector '+letter,title:'Soul DJ mix by '+letter,sourceId:'youtube-mix-UC'+letter.repeat(22),sourceUrl:'https://www.youtube.com/channel/UC'+letter.repeat(22),url:'https://www.youtube.com/watch?v='+letter.repeat(11),videoSourceUrl:'https://www.youtube.com/watch?v='+letter.repeat(11),embed:{provider:'youtube',id:letter.repeat(11)},date:'2026-11-17'});
+ const a=make('First','A'),b=make('Second','B'),duplicate={...make('Third','C'),creator:a.creator};
+ const result=weeklyShortlist({...readyOptions,startsOn:'2026-12-07',now:new Date('2026-12-07T12:00:00Z'),candidates:[a,b,duplicate,radio('Nova','Radio Nova')],profile:emptyTasteProfile()});
+ assert.equal(result.draft.mixPolicy,'three-open-mixes-v3');
+ assert.equal(result.draft.mixes.length,3);assert.equal(result.draft.mixes.filter(x=>x.mixKind==='curated-mix').length,2);
+ assert.equal(new Set(result.draft.mixes.map(x=>x.creator)).size,3);
+ assert.equal(result.gaps.mixes,undefined);
+ assert.ok(!result.errors.some(x=>/NTS est obligatoire|mix vedette|Trois curateurs/.test(x)));
+});
