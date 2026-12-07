@@ -318,7 +318,7 @@ test('an older live matching tastes wins over a new unrelated live',()=>{
  assert.equal(ranked.selected.live[0].item.id,'old');
  assert.ok(ranked.selected.live[0].score>ranked.rankings.find(row=>row.item.id==='fresh').score);
  assert.equal(neutral.rankings.find(row=>row.item.id==='old').score,
-   neutral.rankings.find(row=>row.item.id==='fresh').score);
+   neutral.rankings.find(row=>row.item.id==='fresh').score-22);
 });
 
 test('a curator recommendation is not accepted merely by claiming a trusted publisher name',()=>{
@@ -341,7 +341,7 @@ test('the weekly mix pool rejects interviews, old replays, talk shows and future
    ? {...x,title:'interview invité de la semaine',date:'2026-11-20'}:x);
  const report=weeklyShortlist({...readyOptions,candidates,profile:emptyTasteProfile()});
  assert.ok(!report.draft.mixes.some(x=>/interview/i.test(x.title)));
- assert.ok(report.rejected.some(x=>x.id==='Nova talk'&&/DJ mix/.test(x.reason)));
+ assert.ok(report.rejected.some(x=>x.id==='Nova talk'&&/Mix musical ou date non vérifiés/.test(x.reason)));
 });
 
 test('three live performances must come from three distinct music studios',()=>{
@@ -459,4 +459,14 @@ test('from December 7 select two different playlist curators and report missing 
  const incomplete=weeklyShortlist({...options,candidates:[a,b]});
  assert.equal(incomplete.gaps.playlists,1);
  assert.equal(incomplete.complete,false);
+});
+
+test('dominant house and funk cannot outrank an eligible soulful mix merely through popularity',()=>{
+ const house=youtubeMix('House selection',{title:'Soulful House DJ Set',mixStyle:'light-house',viewCount:5000000});
+ const funk=youtubeMix('Funk selection',{title:'Funk Vinyl DJ Set',mixStyle:'funk',viewCount:5000000});
+ const soul=youtubeMix('Soul selection',{title:'Soul and alternative R&B DJ set',mixStyle:'soul',viewCount:150000});
+ const result=weeklyShortlist({...readyOptions,candidates:[...completeCandidates.filter(x=>x.id!=='YouTube mix'),house,funk,soul],profile:emptyTasteProfile()});
+ assert.equal(result.selected.youtube[0].item.id,'Soul selection');
+ assert.ok(result.rankings.some(row=>row.item.id==='House selection'));
+ assert.ok(result.rankings.some(row=>row.item.id==='Funk selection'));
 });

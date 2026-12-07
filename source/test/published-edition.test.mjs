@@ -48,7 +48,7 @@ test('edition 002 is manually published today with the exact verified preview co
   ]);
   const unverified = structuredClone(item);
   unverified.mixes[3].url='https://example.org/not-a-fip-tape';
-  assert.match(validateEdition(unverified,[legacyEdition],legacyItems).join('\\n'),/FIP Tape vérifiés/);
+  assert.match(validateEdition(unverified,[legacyEdition],legacyItems).join('\\n'),/mixtapes FIP ou Double J vérifiées/);
   assert.equal(item.mixes[2].embed.id,'XQoGtWdpKoA');
   assert.ok(item.mixes[2].viewCount >= 100000);
   assert.ok(item.albums.every(x=>x.artwork?.startsWith('https://')&&x.url.startsWith('https://open.spotify.com/album/')));
@@ -67,7 +67,7 @@ test('weighted edition can omit Nova without accepting arbitrary mixes or losing
  const noYoutube={...copy,mixes:[copy.mixes[0],copy.mixes[2]]};
  assert.match(validateEdition(noYoutube,[legacyEdition],legacyItems).join('\n'),/mix YouTube/);
  const bad={...copy,mixes:[...copy.mixes,{...copy.mixes[2],id:'unknown',url:'https://example.org/mix'}]};
- assert.match(validateEdition(bad,[legacyEdition],legacyItems).join('\n'),/FIP Tape vérifiés/);
+ assert.match(validateEdition(bad,[legacyEdition],legacyItems).join('\n'),/mixtapes FIP ou Double J vérifiées/);
  const strict={...copy,mixPolicy:'nts-nova-youtube-v1'};
  assert.match(validateEdition(strict,[legacyEdition],legacyItems).join('\n'),/Radio Nova/);
 });
