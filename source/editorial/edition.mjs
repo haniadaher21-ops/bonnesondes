@@ -66,7 +66,8 @@ export function validateEdition(edition, earlier = [], catalog = []) {
     errors.push('La fenêtre des sorties doit commencer au plus '+albumDays+' jours avant l’édition.');
   }
 
-  const novelty=edition.noveltyPolicy==='no-repeat-v1'?noveltyIndex(earlier,catalog,startsOn):null;
+  const softPlaylistRotation=edition.noveltyPolicy==='no-repeat-v2-soft-playlist';
+  const novelty=edition.noveltyPolicy==='no-repeat-v1'||softPlaylistRotation?noveltyIndex(earlier,catalog,startsOn):null;
   const knownById = new Map();
   const knownByUrl = new Map();
   for (const item of [...catalog, ...earlier.flatMap(editionItems)]) {
@@ -99,7 +100,7 @@ export function validateEdition(edition, earlier = [], catalog = []) {
       const provenance = sourceUrl(item.sourceUrl);
       if (!url || !provenance) errors.push('Liens HTTPS requis pour ' + item.id + '.');
       const key = url && canonicalUrl(url.href);
-      if(novelty){const duplicate=noveltyRejection(item,novelty);if(duplicate)errors.push(duplicate+' : '+item.id+'.');}
+      if(novelty){const duplicate=noveltyRejection(item,novelty,{softPlaylistRotation});if(duplicate)errors.push(duplicate+' : '+item.id+'.');}
       if (ids.has(item.id) || (key && urls.has(key))) errors.push('Doublon : ' + item.id + '.');
       const known = knownById.get(item.id);
       if (known && (known.url !== key || known.format !== item.format)) {
