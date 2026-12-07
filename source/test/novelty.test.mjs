@@ -42,3 +42,20 @@ test('mix curators rotate across YouTube and NTS for four weeks',()=>{
  assert.match(noveltyRejection(other,noveltyIndex([],[first],'2026-12-14')),/récemment/);
  assert.equal(noveltyRejection(other,noveltyIndex([],[first],'2027-01-04')),undefined);
 });
+
+test('new playlist policy softens curator rotation only, retaining historical exact deduplication',()=>{
+ const old={format:'Playlist',creator:'Numero Group',title:'Old selection',id:'old-playlist',source:'Numero Group',sourceUrl:'https://numerogroup.com/blogs/stream/old',url:'https://open.spotify.com/playlist/AAAAAAAAAAAAAAAAAAAAAA',verificationStatus:'source-verified',reason:'Editorial selection'};
+ const fresh={...old,id:'new-playlist',title:'Different selection',url:'https://open.spotify.com/playlist/BBBBBBBBBBBBBBBBBBBBBB'};
+ const earlier=[{number:'004',startsOn:'2026-12-07',playlists:[old]}];
+ const index=noveltyIndex(earlier,[],'2026-12-14');
+ assert.ok(noveltyRejection(fresh,index));
+ assert.equal(noveltyRejection(fresh,index,{softPlaylistRotation:true}),undefined);
+ assert.equal(noveltyRejection(old,index,{softPlaylistRotation:true}),'Contenu déjà proposé');
+ assert.deepEqual(index.recentPlaylistCurators[0],['Numero Group']);
+ const r=weeklyShortlist({candidates:[old,fresh],profile:emptyTasteProfile(),earlier,catalog:[],startsOn:'2026-12-14',now:new Date('2026-12-08T12:00:00Z')});
+ assert.equal(r.draft.noveltyPolicy,'no-repeat-v2-soft-playlist');
+ assert.equal(r.selected.playlists[0].item.id,fresh.id);
+ assert.ok(r.rejected.some(x=>x.id===old.id&&/Déjà|déjà/.test(x.reason)));
+ assert.ok(!validateEdition(r.draft,earlier,[]).some(x=>/récemment.*new-playlist/.test(x)));
+ assert.ok(validateEdition({...r.draft,noveltyPolicy:'no-repeat-v1'},earlier,[]).some(x=>/récemment.*new-playlist/.test(x)));
+});
