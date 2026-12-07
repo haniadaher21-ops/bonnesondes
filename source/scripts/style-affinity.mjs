@@ -23,7 +23,15 @@ for(const [family,values] of Object.entries(families))for(const raw of values){
  const tag=canonical(raw);const set=familyMap.get(tag)??new Set();set.add(family);familyMap.set(tag,set);
 }
 const broad=new Set(['pop','rock','electronic','indie','dance','hip hop','rap','classical','latin']);
-export function musicalTags(tags){return [...new Set((Array.isArray(tags)?tags:[]).map(canonical).filter(t=>familyMap.has(t)))];}
+export function musicalTags(tags){
+  return [...new Set((Array.isArray(tags)?tags:[]).flatMap(raw=>{
+    const tag=canonical(raw);
+    if(familyMap.has(tag))return [tag];
+    // Bandcamp and other catalogues use compound labels such as R&B/Soul.
+    // Accept only documented taxonomy components; never infer a style from prose.
+    return typeof raw==='string' ? raw.split('/').map(canonical).filter(t=>familyMap.has(t)):[];
+  }))];
+}
 export function styleAgreement(left,right){
  const a=musicalTags(left),b=musicalTags(right);
  if(!a.length||!b.length)return 'unknown';

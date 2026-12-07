@@ -8,6 +8,8 @@ const a='11111111-1111-1111-1111-111111111111',b='22222222-2222-2222-2222-222222
 test('tags are musical, normalized and specificity matters',()=>{
  assert.deepEqual(musicalTags(['France','2020s','neo-soul','Neo Soul']),['neo soul']);
  assert.equal(styleAgreement(['neo-soul'],['neo soul']),'specific');
+ assert.deepEqual(musicalTags(['R&B/Soul','hip-hop/rap','unknown/unknown']),['rnb','soul','hip hop']);
+ assert.equal(styleAgreement(['R&B/Soul'],['soul']),'specific');
  assert.equal(styleAgreement(['dream pop'],['indie rock']),'family');
  assert.equal(styleAgreement(['ambient'],['hip hop']),'different');
  assert.equal(styleAgreement(['ambient'],['France']),'unknown');

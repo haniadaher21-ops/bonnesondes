@@ -153,6 +153,7 @@ export function musicPressAlbumReferences(html, articleUrl, mentions) {
     records.push({
       title,creator,sourceUrl:bandcamp[0],method:'bandcamp-album',
       label:mention.editorialSource??'Musical press', ...mention,
+      tags:pressStyleTags(html,{creator,title}),
       ...(albumUrl && {url:albumUrl}),
     });
   }
@@ -192,7 +193,7 @@ export function pressStyleTags(html,record){
   const artist=titleKey(record.creator),album=titleKey(record.title);
   if(!artist||!album)return [];
   const i=sections.findIndex(h=>{
-    const name=titleKey(text(h[1]));
+    const name=titleKey(text(h[1]).replace(/\s*\[[^\]]+\]\s*$/, ''));
     return name===artist+' '+album||name===album+' '+artist;
   });
   if(i<0)return [];
