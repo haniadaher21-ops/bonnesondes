@@ -93,7 +93,7 @@ export function isNtsMix(item) {
     && /^https:\/\/(?:www\.)?nts\.live\/shows\/[a-z0-9-]+\/episodes\/[a-z0-9-]+$/.test(
       new URL(item?.url??'https://invalid.local').origin + new URL(item?.url??'https://invalid.local').pathname);
 }
-import {hasMixAudience,hasMixStyle} from '../editorial/youtube-curation.mjs';
+import {hasMixAudience,hasMixStyle,isTrustedMixCurator} from '../editorial/youtube-curation.mjs';
 export const MIN_YOUTUBE_MIX_VIEWS = 100000;
 export const preferredYouTubeMixStyles = ['rnb','soul','blues','pop','light-house','funk'];
 const forbiddenElectronic = /\b(?:electro(?:nic|nica)?|techno|tech[ -]?house|edm|hardstyle|hard[ -]?house|industrial|trance|rave|dubstep|drum[ -]?(?:and|&|n)[ -]?bass|dnb|psytrance|breakcore|gabber|hardcore[ -]?dance|big[ -]?room|acid[ -]?techno)\b/i;
@@ -119,7 +119,7 @@ export function isFreshMusicMix(item, startsOn, today) {
     || !isoDate(startsOn) || !isoDate(today) || spokenProgram.test(item.title??''))return false;
   // NTS is weekly, Nova can use its last set, and YouTube must reach 100k
   // views. Give YouTube up to a year, favoring freshness within that window.
-  const lookback=item.mixKind==='curated-mix'?365:isFipTape(item)?90:isNovaMix(item)?14:7;
+  const lookback=item.mixKind==='curated-mix'?(isTrustedMixCurator(item)?3650:365):isFipTape(item)?90:isNovaMix(item)?14:7;
   const min=new Date(Date.parse(startsOn)-lookback*86400000).toISOString().slice(0,10);
   const max=new Date(Date.parse(startsOn)-86400000).toISOString().slice(0,10);
   return item.date>=min && item.date<=max && item.date<=today;

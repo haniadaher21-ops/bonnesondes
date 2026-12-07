@@ -106,7 +106,7 @@ function rank(item, profile, today, tasteWeight, previouslySeen, artistIndex, tr
   // A new album must be current, not a years-old review that ranks on reputation alone.
   const freshness = item.format === 'Album' && age >= 0 ? Math.max(0, 36 - 2 * age)
     : item.format === 'Live session' ? 0
-    : item.mixKind==='curated-mix' && age>=0 ? age<=30?26:age<=90?20:age<=180?12:3
+    : item.mixKind==='curated-mix' && age>=0 ? Math.max(0,5-age/73)
     : age>=0 ? Math.max(0,28-age) : 0;
   const novelty = item.playlistOrigin === 'publisher-discovered' ? (previouslySeen ? 16 : 32) : 0;
   // For YouTube, prefer a demonstrable selector/DJ and vinyl-oriented sets
@@ -283,9 +283,8 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
       // evidence when such evidence exists elsewhere in the candidate pool.
       const editorialOrder=group.name==='playlists'&&weightedIndex
         ?diversifyPlaylistRows(eligibleEditorial.length?eligibleEditorial:remaining,{recentCurators,limit:1}):null;
-      const recentMix=row=>group.name==='youtube'&&isoDate(row.item.date)&&row.item.date>=addDays(startsOn,-14)?1:0;
       const trustedMix=row=>group.name==='youtube'&&isTrustedMixCurator(row.item)?1:0;
-      remaining.sort((a,b)=>trustedMix(b)-trustedMix(a)||recentMix(b)-recentMix(a)||repeatedCurator(a)-repeatedCurator(b)||adjusted(b)-adjusted(a));
+      remaining.sort((a,b)=>trustedMix(b)-trustedMix(a)||repeatedCurator(a)-repeatedCurator(b)||adjusted(b)-adjusted(a));
       const entry = editorialOrder?.[0]??remaining[0];
       if (!entry) break;
       const { item } = entry;

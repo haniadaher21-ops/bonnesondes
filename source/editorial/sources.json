@@ -856,5 +856,93 @@
     "playlistTags": [],
     "playlistPagePattern": "^/article/(?:playlists|long-reads)/(?:selections-[a-z0-9-]+|[a-z0-9-]+-selections-playlist)/?$",
     "playlistPageLimit": 12
+  },
+  {
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "spotify-playlist",
+    "id": "soul-sugar-descendents",
+    "name": "Soul Sugar Joint · D'Angelo Descendents",
+    "provider": "Soul Sugar Joint",
+    "curator": "Soul Sugar",
+    "url": "https://open.spotify.com/playlist/0eFESaGndv0sgf8lHPWEcI",
+    "provenance": "https://www.soulsugarjoint.com/blogs/news/dangelo-playlist",
+    "playlistTags": [
+      "soul",
+      "rnb"
+    ]
+  },
+  {
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-page",
+    "id": "soul-sugar-playlists",
+    "name": "Soul Sugar Joint · sélections",
+    "provider": "Soul Sugar Joint",
+    "curator": "Soul Sugar",
+    "url": "https://www.soulsugarjoint.com/blogs/news/dangelo-playlist"
+  },
+  {
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "spotify-playlist",
+    "id": "saving-connie-fine-wine",
+    "name": "Saving Connie · age like fine wine",
+    "provider": "Saving Connie",
+    "curator": "saving connie",
+    "url": "https://open.spotify.com/playlist/17iHfUB3GybTcGfnNrbvtJ",
+    "provenance": "https://www.offradarmag.com/saving-connie-interview"
+  },
+  {
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "spotify-playlist",
+    "id": "somewhere-soul-nmf",
+    "name": "Somewhere Soul · New Music Friday",
+    "provider": "Somewhere Soul",
+    "curator": "Somewhere Soul",
+    "url": "https://open.spotify.com/playlist/0tB0SEV6OkYhtD7X9nFAgr",
+    "provenance": "https://www.somewheresoul.com/"
+  },
+  {
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "spotify-playlist",
+    "id": "indie-folk-central-acoustic",
+    "name": "Indie Folk Central · Acoustic & Indie Folk",
+    "provider": "Indie Folk Central",
+    "curator": "Indie Folk Central",
+    "url": "https://open.spotify.com/playlist/33RsFCcMzdtSD3rNNeFqmR",
+    "provenance": "https://indiefolkcentral.com/",
+    "playlistTags": [
+      "indie folk",
+      "folk",
+      "acoustic"
+    ]
+  },
+  {
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "spotify-playlist",
+    "id": "indie-folk-central-radar",
+    "name": "Indie Folk Central · New Indie Folk Radar",
+    "provider": "Indie Folk Central",
+    "curator": "Indie Folk Central",
+    "url": "https://open.spotify.com/playlist/5rkRsusFIHe9uG7gndGLxA",
+    "provenance": "https://indiefolkcentral.com/",
+    "playlistTags": [
+      "indie folk",
+      "folk"
+    ]
+  },
+  {
+    "format": "Playlist",
+    "mode": "automatic",
+    "method": "curator-page",
+    "id": "indie-folk-central-page",
+    "name": "Indie Folk Central · sélections",
+    "provider": "Indie Folk Central",
+    "curator": "Indie Folk Central",
+    "url": "https://indiefolkcentral.com/"
   }
 ]

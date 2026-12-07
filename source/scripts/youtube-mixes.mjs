@@ -2,7 +2,7 @@ import {documentedMixStyles} from './mix-style-evidence.mjs';
 import {youtubeDescriptionTracks,tracklistEvidence} from './mix-tracklists.mjs';
 import {isoDate,sourceUrl} from '../editorial/edition.mjs';
 import {excludesJazz,excludesElectronicMix} from './recommendation-policy.mjs';
-import {trustedMixChannels,referenceCurators,minimumMixViews,isTrustedMixCurator} from '../editorial/youtube-curation.mjs';
+import {trustedMixChannels,referenceCurators,discoveryCuratorAnchors,minimumMixViews,isTrustedMixCurator} from '../editorial/youtube-curation.mjs';
 
 // Prioritize the listener's R&B, soul, blues, pop and mellow-house taste.
 // 100k for unknown channels; 20k for explicitly identified curators.
@@ -39,7 +39,7 @@ const durationSeconds=value=>{
 };
 const videoId=value=>typeof value==='string' && /^[\w-]{11}$/.test(value);
 const channelIdValid=value=>typeof value==='string' && /^UC[\w-]{22}$/.test(value);
-const youtubeWindowStart=startsOn=>new Date(Date.parse(startsOn)-365*86400000).toISOString().slice(0,10);
+const youtubeWindowStart=(startsOn,days=365)=>new Date(Date.parse(startsOn)-days*86400000).toISOString().slice(0,10);
 const tagsOf=snippet=>Array.isArray(snippet?.tags)?snippet.tags.filter(x=>typeof x==='string').slice(0,40):[];
 
 // Use video-specific titles and tags first, then the video's description.
@@ -68,7 +68,7 @@ export function verifiedYouTubeMix(video, startsOn, today, channel, referenceCha
   const subscribers=channel?.statistics?.subscriberCount===undefined?NaN:Number(channel.statistics.subscriberCount);
   const targeted=targetedMixChannels.find(x=>x.channelId===channelId);
   const ref=referenceChannels.get(channelId);
-  const creator=targeted?.name??(ref&&referenceCurators[ref])??channelTitle;
+  const creator=targeted?.name??(ref&&({...referenceCurators,...discoveryCuratorAnchors})[ref])??channelTitle;
   const sourceId='youtube-mix-'+channelId,sourceUrlValue='https://www.youtube.com/channel/'+channelId;
   const curatorFields={creator,sourceId,sourceUrl:sourceUrlValue,...(ref&&{curatorReferenceId:ref,curatorChannelId:channelId})};
   const trusted=isTrustedMixCurator(curatorFields);
@@ -84,7 +84,7 @@ export function verifiedYouTubeMix(video, startsOn, today, channel, referenceCha
   const respected=Number.isSafeInteger(views)&&views>=minimumMixViews(curatorFields);
   const genericClub=/\b(?:remixes?\s*(?:&|and)\s*mashups?|club music|ultimate club|viral club|party playlist|nonstop disco remix)\b/i.test(title??'');
   if(!videoId(id)||!channelIdValid(channelId)||(channel&&channel.id!==channelId)||!isoDate(date)||!title||!channelTitle
-    || !isoDate(startsOn)||!isoDate(today)||date<youtubeWindowStart(startsOn)||date>=startsOn||date>today
+    || !isoDate(startsOn)||!isoDate(today)||date<youtubeWindowStart(startsOn,trusted?3650:365)||date>=startsOn||date>today
     || status.privacyStatus!=='public'||status.embeddable!==true||length<20*60
     || !(referenceFormat || mixTitle.test(title) || (targeted && (targeted.name==='My Analog Journal' || /the\s*lot\s*radio|hÖr|soulection\s+radio/i.test(title))))||notMix.test(title)||spamTitle.test(title)||forbidden||genericClub
     || snippet.liveBroadcastContent==='live'||!style || !respected)return;
@@ -135,6 +135,8 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
       && genreRules.some(([,re])=>re.test(x)) && !excludesElectronicMix({title:x}) && !/jazz/i.test(x)).slice(0,1);
   const recentStart=new Date(Date.parse(startsOn)-14*86400000).toISOString().slice(0,10);
   const archiveStart=youtubeWindowStart(startsOn);
+  const curatorArchiveStart=youtubeWindowStart(startsOn,3650);
+  const anchors={...referenceCurators,...discoveryCuratorAnchors};
   const before=startsOn+'T00:00:00Z';
   const found=new Set([...referenceMixIds,...watchIds.filter(videoId).slice(0,100)]),errors=[];
   const curatorCoverage=[];
@@ -146,11 +148,11 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
     return response.json();
   };
   // Resolve the supplied examples even if ordinary search never surfaces them.
-  try {const data=await request('videos',{part:'snippet,status,contentDetails,statistics',id:referenceMixIds.join(',')});
+  try {const data=await request('videos',{part:'snippet,status,contentDetails,statistics',id:Object.keys(anchors).join(',')});
     if(!Array.isArray(data.items))throw new Error('YouTube reference lookup invalid response');
-    seeds.push(...data.items.filter(v=>referenceMixIds.includes(v.id)));
+    seeds.push(...data.items.filter(v=>Object.hasOwn(anchors,v.id)));
   }catch(e){errors.push(String(e.message).slice(0,90));}
-  const referenceChannels=new Map(seeds.filter(v=>referenceCurators[v.id]===v.snippet?.channelTitle&&channelIdValid(v.snippet?.channelId)).map(v=>[v.snippet.channelId,v.id]));
+  const referenceChannels=new Map(seeds.filter(v=>anchors[v.id]?.toLowerCase()===v.snippet?.channelTitle?.toLowerCase()&&channelIdValid(v.snippet?.channelId)).map(v=>[v.snippet.channelId,v.id]));
   const sourceIds=[...new Set([...targetedMixChannels.map(x=>x.channelId),...referenceChannels.keys()])];
   // Resolve official uploads playlists in one cheap request, instead of spending
   // the separate search quota on every known channel. Use the channel's actual
@@ -161,14 +163,14 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
     for(const c of data.items)if(sourceIds.includes(c.id)&&typeof c.contentDetails?.relatedPlaylists?.uploads==='string')uploadLists.set(c.id,c);
   }catch(e){errors.push(String(e.message).slice(0,90));}
   for(const id of sourceIds){
-    const c=uploadLists.get(id),name=targetedMixChannels.find(x=>x.channelId===id)?.name??referenceCurators[referenceChannels.get(id)];
+    const c=uploadLists.get(id),name=targetedMixChannels.find(x=>x.channelId===id)?.name??anchors[referenceChannels.get(id)];
     if(!c){curatorCoverage.push({channel:name,status:'uploads-unavailable',found:0});continue;}
     let n=0;
     try{const data=await request('playlistItems',{part:'contentDetails,snippet',playlistId:c.contentDetails.relatedPlaylists.uploads,maxResults:'50'});
       if(!Array.isArray(data.items))throw new Error('YouTube uploads invalid response');
       for(const row of data.items){const vid=row.contentDetails?.videoId??row.snippet?.resourceId?.videoId;
         const published=row.contentDetails?.videoPublishedAt?.slice(0,10);
-        if(videoId(vid)&&(!published||published>=archiveStart)){found.add(vid);n++;}}
+        if(videoId(vid)&&(!published||published>=curatorArchiveStart)){found.add(vid);n++;}}
       curatorCoverage.push({channel:name,status:'ok',found:n});
     }catch(e){errors.push(String(e.message).slice(0,90));curatorCoverage.push({channel:name,status:'error',found:0});}
   }
