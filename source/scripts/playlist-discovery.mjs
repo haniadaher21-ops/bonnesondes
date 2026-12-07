@@ -91,6 +91,15 @@ export function excludedPlaylistCurator(item){
 // Artist-curated selections are interesting when the owner knows the selector,
 // not just when a generic description fits. Keep the threshold separate from
 // track affinity; explicit owner feedback overrides an incidental Spotify score.
+// Match only provenance-backed editorial sources, not a random playlist name.
+export function playlistCuratorPriority(item){
+  if(item?.playlistEditorial!==true||item.verificationStatus!=='source-verified')return 0;
+  const creator=key(item.creator),id=String(item.sourceId??'');
+  if(creator==='solange'&&['solange-fader-selects','solange-selects-direct'].includes(id))return 18;
+  if(creator==='numero group'&&id.startsWith('numero-')&&item.playlistEditorialKind==='historical-theme')return 12;
+  if(creator==='flesh'&&id==='flesh-intimite'&&item.playlistEditorialKind==='place-portrait')return 12;
+  return 0;
+}
 export function artistPlaylistEligibility(item,index,favoriteArtists=[]){
   const archiveSelection=item.sourceId==='crack-selections'||(/^https:\/\/crackmagazine\.net\/article\//i.test(item.sourceUrl??'')&&key(item.creator)==='crack magazine');
   if(item.playlistEditorialKind!=='artist-selection'&&!archiveSelection)return true;
@@ -98,7 +107,7 @@ export function artistPlaylistEligibility(item,index,favoriteArtists=[]){
   const name=key(selector);
   if(!name||name==='qendresa')return false;
   if(index?.blocked?.has(name))return false;
-  return favoriteArtists.some(x=>key(x)===name)||(index?.weights?.get(name)??0)>=25;
+  return (name==='solange'&&playlistCuratorPriority(item)>0)||favoriteArtists.some(x=>key(x)===name)||(index?.weights?.get(name)??0)>=25;
 }
 
 export function publisherPageCandidates(html,page,source,now){
@@ -114,14 +123,22 @@ export function publisherPageCandidates(html,page,source,now){
   }
   // One playlist per editorial article: no accidental attribution of a track
   // list to the wrong embed. Multi-playlist directories are leads, not proof.
-  if(urls.length!==1)return [];
+  const multiple=urls.length!==1;
+  if(multiple){
+    const expected=source.playlistExactId;
+    if(!expected||!urls.some(url=>spotifyPlaylistId(url)===expected))return [];
+    urls=urls.filter(url=>spotifyPlaylistId(url)===expected);
+  }
   const item=spotifyCandidate(urls[0],page);
   if(!item)return [];
   const date=publishedDate(html), age=date?(+now-Date.parse(date))/DAY:Infinity;
   // A dated article about a rolling list is useful only while very recent.
   // Immutable lists can be added later with an explicit publisher guarantee.
-  const tracks=age>=0&&age<=7?explicitRows(html,source.playlistTrackFormat):[];
-  const evidence=tracks.length>=5?{status:'available',method:'publisher-article',sourceUrl:page,playlistId:item.embed.id,publishedOn:date,checkedAt:now.toISOString(),tracks}:null;
+  // An explicitly verified fixed selection may retain dated snapshot evidence;
+  // rolling playlists remain subject to the seven-day rule.
+  const fixed=source.playlistImmutable===true&&source.playlistExactId===item.embed.id;
+  const tracks=!multiple&&age>=0&&(age<=7||fixed)?explicitRows(html,source.playlistTrackFormat):[];
+  const evidence=tracks.length>=5?{status:'available',method:'publisher-article',sourceUrl:page,playlistId:item.embed.id,publishedOn:date,checkedAt:now.toISOString(),...(fixed&&{immutable:true}),tracks}:null;
   const tags=[...new Set([...musicalTags(source.playlistTags),...explicitGenre(html,source)])];
   const artistSample=source.playlistGenreFormat==='indiemono'?indiemonoEvidence(html):[];
   const kind=source.playlistEditorialKind==='personal-portrait'&&/\/lintimite-musicale-(?:du-cafe|de-la-librairie|du-disquaire|du-restaurant|du-bar|du-lieu|de-la-galerie)(?:-|\/)/i.test(page)
@@ -140,7 +157,7 @@ export function verifiedPlaylistArtists(item,now){
   }
   if(!sourceUrl(e.sourceUrl)||canonicalUrl(e.sourceUrl)!==canonicalUrl(item.sourceUrl)||spotifyPlaylistId(item.url)!==e.playlistId)return [];
   const age=(+now-Date.parse(e.publishedOn))/DAY, checked=(+now-Date.parse(e.checkedAt))/DAY;
-  if(!isoDate(e.publishedOn)||!Number.isFinite(age)||age<0||age>7||!Number.isFinite(checked)||checked<0||checked>7)return [];
+  if(!isoDate(e.publishedOn)||!Number.isFinite(age)||age<0||(age>7&&e.immutable!==true)||!Number.isFinite(checked)||checked<0||checked>7)return [];
   const tracks=normalizeTracks(e.tracks);
   return tracks.length>=5?[...new Set(tracks.map(row=>row.artist))]:[];
 }
@@ -171,9 +188,10 @@ export function playlistWorkScore(item,{styles=[],affinity,index,metadata=new Ma
 
   const age=(+now-Date.parse(item.playlistTracklist?.publishedOn))/DAY;
   const freshness=names.length?clamp(1-age/7):0;
-  const points=20*affinityFit+25*styleFit+10*novelty+45*quality;
+  const curatorPriority=playlistCuratorPriority(item);
+  const points=20*affinityFit+25*styleFit+10*novelty+45*quality+curatorPriority;
   const jazz=bad.test(item.title??'')||(item.tags??[]).some(t=>/\bjazz\b/i.test(t));
-  return {points:Math.round(points*100)/100,artists:names.length,affinityFit,styleFit,novelty,quality,freshness,jazz,exploratory,tasteSupported:!jazz&&(affinityFit>=.15||styleFit>=.18)};
+  return {points:Math.round(points*100)/100,artists:names.length,affinityFit,styleFit,novelty,quality,curatorPriority,freshness,jazz,exploratory,tasteSupported:!jazz&&(affinityFit>=.15||styleFit>=.18)};
 }
 
  // Give each curator one representative in a preview. Weekly selection applies
