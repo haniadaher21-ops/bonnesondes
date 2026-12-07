@@ -39,20 +39,22 @@ const clip=(channelId,channelTitle,title,id='abcdefghijk',views='25000')=>({id,s
 const noise='UCAm0DrrOiyi8Mk4T9ODIRmw',carter='UCAXMTH-2JBq2C96-WKlgdmw',analog='UC8TZwtZ17WKFJSmwTZQpBTA';
 test('priority uses verified channel identity, not a copied name; preserve filters',()=>{
  const n=verifiedYouTubeMix(clip(noise,'Noise Complaints','Noise Complaints #12'),'2026-12-07','2026-12-06');
- assert.ok(n);assert.equal(n.mixStyle,'curated');assert.equal(mixCuratorPriority(n),20);
+ assert.ok(n);assert.equal(n.mixStyle,'curated');assert.equal(mixCuratorPriority(n),6);
  assert.equal(mixCuratorPriority({...n,sourceId:'youtube-mix-UC'+'B'.repeat(22)}),0);
  assert.equal(verifiedYouTubeMix(clip(noise,'Noise Complaints','Noise Complaints jazz DJ set'),'2026-12-07','2026-12-06'),undefined);
  assert.equal(verifiedYouTubeMix(clip(noise,'Noise Complaints','Noise Complaints #12','abcdefghijk','19999'),'2026-12-07','2026-12-06'),undefined);
- const a=verifiedYouTubeMix(clip(analog,'My Analog Journal','Soul vinyl mix'),'2026-12-07','2026-12-06');assert.ok(a);assert.equal(mixCuratorPriority(a),6);
- const work=editorialWorkScore(n,{styles:[{tag:'soul',score:85}],now});assert.equal(work.formatCredit,10);assert.equal(work.artistFit,0);assert.equal(work.styleMatch,0);assert.equal(work.discovery,0);
+ const a=verifiedYouTubeMix(clip(analog,'My Analog Journal','Soul vinyl mix'),'2026-12-07','2026-12-06');assert.ok(a);assert.equal(mixCuratorPriority(a),0);
+ const work=editorialWorkScore(n,{styles:[{tag:'soul',score:85}],now});assert.equal(work.artistFit,0);assert.equal(work.styleMatch,0);assert.equal(work.discovery,0);
 });
-test('preferred channels survive pool truncation without guaranteeing a published slot',()=>{
+test('documented formats receive equal credit regardless of curator name',()=>{
  const n=verifiedYouTubeMix(clip(noise,'Noise Complaints','Noise Complaints #12'),'2026-12-07','2026-12-06');
  const c=verifiedYouTubeMix(clip(carter,'Club Carter Radio','Club Carter Radio #21','abcdefghij2'),'2026-12-07','2026-12-06');
  const a=verifiedYouTubeMix(clip(analog,'My Analog Journal','Soul vinyl mix','abcdefghij3'),'2026-12-07','2026-12-06');
  assert.ok(n&&c&&a);assert.deepEqual(new Set(diverseYouTubeMixPool([a,n,c],2).map(x=>x.creator)),new Set(['Noise Complaints','Club Carter Radio']));
  const report=weeklyShortlist({candidates:[a,n,c],profile:emptyTasteProfile(),earlier:[],catalog:[],startsOn:'2026-12-07',now,weightedWeight:1,weightedProfile:{artists:[],known_artist_names:[],excluded_artists:[],style_preferences:[{tag:'soul',score:85}]}});
- assert.equal(report.rankings.find(x=>x.item.id===n.id)?.curatorPriority,20);
- assert.equal(report.rankings.find(x=>x.item.id===a.id)?.curatorPriority,6);
+ assert.equal(report.rankings.find(x=>x.item.id===n.id)?.curatorPriority,6);
+ assert.equal(report.rankings.find(x=>x.item.id===c.id)?.curatorPriority,6);
+ const newSelector=verifiedYouTubeMix(clip('UC'+'B'.repeat(22),'New independent selector','Soul vinyl set','abcdefghij4','120000'),'2026-12-07','2026-12-06');
+ assert.ok(newSelector);assert.equal(mixCuratorPriority(newSelector),6);
  assert.equal(report.selected.mixes.length,3);
 });
