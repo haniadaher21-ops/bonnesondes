@@ -29,3 +29,30 @@ test('collection balances selectors as well as genres',()=>{
  assert.ok(diverseYouTubeMixPool([...candidates,other,pop],4).includes(other));
  assert.ok(diverseYouTubeMixPool([...candidates,other,pop],4).includes(pop));
 });
+
+import {mixCuratorPriority} from '../editorial/youtube-curation.mjs';
+import {weeklyShortlist} from '../scripts/weekly-ranking.mjs';
+import {emptyTasteProfile} from '../editorial/taste-profile.mjs';
+import {editorialWorkScore} from '../scripts/editorial-work-score.mjs';
+const date='2026-12-01', now=new Date('2026-12-06T12:00:00Z');
+const clip=(channelId,channelTitle,title,id='abcdefghijk',views='25000')=>({id,snippet:{title,channelId,channelTitle,publishedAt:date+'T00:00:00Z',description:'',tags:[]},status:{privacyStatus:'public',embeddable:true},contentDetails:{duration:'PT1H'},statistics:{viewCount:views}});
+const noise='UCAm0DrrOiyi8Mk4T9ODIRmw',carter='UCAXMTH-2JBq2C96-WKlgdmw',analog='UC8TZwtZ17WKFJSmwTZQpBTA';
+test('priority uses verified channel identity, not a copied name; preserve filters',()=>{
+ const n=verifiedYouTubeMix(clip(noise,'Noise Complaints','Noise Complaints #12'),'2026-12-07','2026-12-06');
+ assert.ok(n);assert.equal(n.mixStyle,'curated');assert.equal(mixCuratorPriority(n),20);
+ assert.equal(mixCuratorPriority({...n,sourceId:'youtube-mix-UC'+'B'.repeat(22)}),0);
+ assert.equal(verifiedYouTubeMix(clip(noise,'Noise Complaints','Noise Complaints jazz DJ set'),'2026-12-07','2026-12-06'),undefined);
+ assert.equal(verifiedYouTubeMix(clip(noise,'Noise Complaints','Noise Complaints #12','abcdefghijk','19999'),'2026-12-07','2026-12-06'),undefined);
+ const a=verifiedYouTubeMix(clip(analog,'My Analog Journal','Soul vinyl mix'),'2026-12-07','2026-12-06');assert.ok(a);assert.equal(mixCuratorPriority(a),6);
+ const work=editorialWorkScore(n,{styles:[{tag:'soul',score:85}],now});assert.equal(work.formatCredit,10);assert.equal(work.artistFit,0);assert.equal(work.styleMatch,0);assert.equal(work.discovery,0);
+});
+test('preferred channels survive pool truncation without guaranteeing a published slot',()=>{
+ const n=verifiedYouTubeMix(clip(noise,'Noise Complaints','Noise Complaints #12'),'2026-12-07','2026-12-06');
+ const c=verifiedYouTubeMix(clip(carter,'Club Carter Radio','Club Carter Radio #21','abcdefghij2'),'2026-12-07','2026-12-06');
+ const a=verifiedYouTubeMix(clip(analog,'My Analog Journal','Soul vinyl mix','abcdefghij3'),'2026-12-07','2026-12-06');
+ assert.ok(n&&c&&a);assert.deepEqual(new Set(diverseYouTubeMixPool([a,n,c],2).map(x=>x.creator)),new Set(['Noise Complaints','Club Carter Radio']));
+ const report=weeklyShortlist({candidates:[a,n,c],profile:emptyTasteProfile(),earlier:[],catalog:[],startsOn:'2026-12-07',now,weightedWeight:1,weightedProfile:{artists:[],known_artist_names:[],excluded_artists:[],style_preferences:[{tag:'soul',score:85}]}});
+ assert.equal(report.rankings.find(x=>x.item.id===n.id)?.curatorPriority,20);
+ assert.equal(report.rankings.find(x=>x.item.id===a.id)?.curatorPriority,6);
+ assert.equal(report.selected.mixes.length,3);
+});
