@@ -8,7 +8,7 @@ import {publicMixTracklist} from './tracklist-affinity.mjs';
 import {musicalTags} from './style-affinity.mjs';
 const DAY = 86400000;
 const publicFields = ['id','title','creator','format','source','publisher','url','sourceUrl','artwork','date','minutes',
-  'mood','season','genre','embed','officialVideo','videoSourceUrl','mixKind','sourceId','novaMixVerified',
+  'releaseKind','newMusicProofUrl','mood','season','genre','embed','officialVideo','videoSourceUrl','mixKind','sourceId','novaMixVerified',
   'audienceVerified','viewCount','subscriberCount','curatorEstablished','mixStyle','mixStyleVerified',
   'editorialSource','editorialUrl','editorialClaim'];
 
@@ -90,6 +90,7 @@ export function publicEdition(report, earlier, catalog) {
       if (section === 'mixes' && !isFreshMusicMix(item,draft.startsOn,draft.startsOn))
         throw new Error('Le mix n’est pas un DJ set musical de la semaine précédente.');
       if (section === 'albums' && (!isoDate(item.releaseDate) || item.verificationStatus !== 'primary-verified')) throw new Error('Album non vérifié.');
+      if (section === 'albums' && item.releaseKind==='expanded' && !sourceUrl(item.newMusicProofUrl)) throw new Error('Nouveaux titres non vérifiés.');
       if (section === 'live' && item.verificationStatus !== 'performance-verified') throw new Error('Performance non vérifiée.');
       return clean;
     });

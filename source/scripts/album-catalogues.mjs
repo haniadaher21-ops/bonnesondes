@@ -5,7 +5,8 @@ import { normalized, primaryReleaseDate } from './release-metadata.mjs';
 
 export const plain = value => value.replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;/g, "'")
   .replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
-const reissue = /\b(reissue|remaster(?:ed)?|anniversary|deluxe|expanded)\b/i;
+// Expanded titles are leads; the release verifier requires new-music evidence.
+const reissue = /\b(reissue|remaster(?:ed)?|anniversary)\b/i;
 const agent = 'BonnesOndes/1.0 (+https://github.com/haniadaher21-ops/bonnesondes)';
 
 export async function readPublicPage(url, fetcher = fetch) {
@@ -43,7 +44,7 @@ export function ninjaCatalogue(html, origin = 'https://old.ninjatune.net') {
     const creator = plain(cell('artist'));
     const release = plain(cell('release_date')).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
     const path = cell('title').match(/href="(\/release\/[^"?#]+)"/)?.[1];
-    if (plain(cell('type')) !== 'Album' || !title || !creator || !path || !release || reissue.test(title)) continue;
+    if (!['Album','EP'].includes(plain(cell('type'))) || !title || !creator || !path || !release || reissue.test(title)) continue;
     const date = release[3] + '-' + release[2] + '-' + release[1];
     if (!isoDate(date)) continue;
     rows.push({ title, creator, label: plain(cell('label')) || 'Ninja Tune', sourceUrl: origin + path,

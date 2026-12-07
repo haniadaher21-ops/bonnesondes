@@ -1,5 +1,6 @@
 import { canonicalUrl, isoDate, sourceUrl } from '../editorial/edition.mjs';
 import {bandcampAlbum} from './bandcamp-albums.mjs';
+import {primaryEditionKind,labelCompanionRelease} from './release-types.mjs';
 import {listeningResolver} from './album-links.mjs';
 import { text } from './discovery-feeds.mjs';
 import { livePerformer } from './recommendation-policy.mjs';
@@ -41,12 +42,16 @@ export async function verifyAlbums(records, fetcher = fetch) {
       if (!primary || !text(record.title) || !text(record.creator)) throw new Error();
       const html = record.evidenceHtml ?? await readPublicPage(primary.href, fetcher);
       failure = 'Date originale ou identité non confirmée';
-      const structuredDate = primaryReleaseDate(html, record);
+      const companion=record.method==='label-companion'?labelCompanionRelease(html,record):undefined;
+      if(record.method==='label-companion'&&!companion)throw new Error();
+      const structuredDate = companion?.releaseDate??primaryReleaseDate(html, record);
       if (record.releaseDate && structuredDate && record.releaseDate !== structuredDate) throw new Error();
       const releaseDate = record.releaseDate ?? structuredDate;
       const primaryAlbum=record.method==='bandcamp-album'?bandcampAlbum(html,primary.href,record.label):undefined;
       if(record.method==='bandcamp-album' && (!structuredDate || !primaryAlbum))throw new Error();
-      if (/\b(reissue|remaster(?:ed)?|anniversary|deluxe|expanded)\b/i.test(record.title)) throw new Error();
+      const releaseKind=companion?.releaseKind??primaryAlbum?.releaseKind??primaryEditionKind(html,record);
+      if(!releaseKind){failure='Réédition sans nouveaux titres vérifiés';throw new Error();}
+      if(releaseKind==='expanded'&&!structuredDate){failure='Date de l’édition enrichie non vérifiée';throw new Error();}
       if (!releaseDate) throw new Error();
       verifiedReleaseDate = releaseDate;
       failure = 'Lien Spotify de cet album non confirmé';
@@ -72,7 +77,8 @@ export async function verifyAlbums(records, fetcher = fetch) {
         id: 'spotify-' + albumId, title: record.title, creator: record.creator, source: record.label,
         ...(trustedCover && {artwork:cover.href}),
         provider: record.label, format: 'Album', url: spotify.href, sourceUrl: primary.href,
-        releaseDate, releaseProofUrl: record.dateProofUrl ?? primary.href, date: releaseDate, dateKind: 'release', verificationStatus: 'primary-verified',
+        releaseDate, releaseProofUrl: record.dateProofUrl ?? primary.href, date: releaseDate, dateKind: releaseKind==='expanded'?'expanded-release':'release', releaseKind,
+        ...(releaseKind==='expanded'&&{newMusicProofUrl:companion?.newMusicProofUrl??primary.href}), verificationStatus: 'primary-verified',
         embed: { provider: 'spotify', id: albumId }, listeningProofUrl:oembedUrl,listeningMappingUrl:record.url?record.listeningMappingUrl:listening.proof, tags:[...new Set([...(record.tags??[]),...(primaryAlbum?.tags??[])])],
         editorialSource:record.editorialSource,editorialUrl:record.editorialUrl,editorialKind:record.editorialKind,editorialClaim:record.editorialClaim,
         editorialPublishedAt:record.editorialPublishedAt,

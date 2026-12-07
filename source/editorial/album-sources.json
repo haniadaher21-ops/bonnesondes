@@ -89,5 +89,26 @@
     ],
     "url": "https://open.spotify.com/album/7zw4FtCt7MIfGBJTq82bms",
     "listeningProofUrl": "https://open.spotify.com/intl-fr/album/7zw4FtCt7MIfGBJTq82bms"
+  },
+  {
+    "title": "WOR$T GIRL IN AMERICA / wor$t man in america",
+    "creator": "Slayyyter",
+    "label": "RECORDS / Columbia",
+    "method": "label-companion",
+    "baseTitle": "WOR$T GIRL IN AMERICA",
+    "companionTitle": "wor$t man in america",
+    "releaseDate": "2026-12-04",
+    "sourceUrl": "https://www.sonymusic.ca/press_release/slayyyter-announces-new-album",
+    "url": "https://open.spotify.com/album/7u2puM5UcBisapXsAMG5jA",
+    "listeningProofUrl": "https://musicbrainz.org/release/b0241252-7f98-4218-b441-e8c1dcc59738",
+    "editorialSource": "Pitchfork",
+    "editorialUrl": "https://pitchfork.com/story/7-new-albums-you-should-listen-to-now-slayyyter-rockie-rode-and-more/",
+    "editorialKind": "curator-pick",
+    "editorialClaim": "New albums to listen to",
+    "editorialPublishedAt": "2026-12-04",
+    "tags": [
+      "electropop",
+      "pop"
+    ]
   }
 ]

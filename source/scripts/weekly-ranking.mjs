@@ -129,7 +129,7 @@ function rank(item, profile, today, tasteWeight, previouslySeen, artistIndex, tr
 
   const evidence = {
     Album: endorsement ? 'Sélection « ' + endorsement.claim + ' » de ' + (endorsement.source??'un média musical')
-      + ', sortie originale vérifiée (' + date + ')' : 'Aucune recommandation éditoriale attestée',
+      + (item.releaseKind==='expanded'?', édition enrichie vérifiée (':item.releaseKind==='ep'?', EP vérifié (':', sortie originale vérifiée (') + date + ')' : 'Aucune recommandation éditoriale attestée',
     'Radio show': item.mixKind==='curated-mix'
       ? 'Mix '+({rnb:'R&B',soul:'soul',blues:'blues',pop:'pop','light-house':'house douce',funk:'funk'}[item.mixStyle]??'musical')
         +' mis en ligne le '+date+' sur '+(item.provider??item.source)
@@ -151,6 +151,7 @@ function exclusion(item, today, startsOn) {
   if (item.format === 'Album') {
     if (!editorialEndorsement(item)) return 'Aucune recommandation éditoriale vérifiée';
     if (!['primary-verified', 'editor-verified'].includes(item.verificationStatus) || !isoDate(item.releaseDate)) return 'Date originale non vérifiée';
+    if (item.releaseKind==='expanded'&&!sourceUrl(item.newMusicProofUrl)) return 'Nouveaux titres de l’édition non vérifiés';
     if (item.releaseDate > today) return 'Sortie encore à venir';
     const earliest = addDays(startsOn, -30);
     if (item.releaseDate < earliest) return 'Album hors de la fenêtre des 30 derniers jours';
