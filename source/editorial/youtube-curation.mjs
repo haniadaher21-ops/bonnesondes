@@ -36,3 +36,12 @@ export const hasMixStyle=item=>(item?.mixStyleVerified===true&&['rnb','soul','bl
 
 // Curators explicitly declined by the owner; do not rediscover through generic search.
 export const excludedMixCurator=item=>/^(?:bobby nsenga|bobbynsenga|alexrainbirdmusic|alexrainbird music|squirrel radio|cortelyou road radio)$/i.test(String(item?.creator??'').trim());
+
+// A separate editorial preference, not an inferred music/artist affinity.
+// Only verified channels qualify; a matching display name is insufficient.
+const preferredMixChannels=new Set(['UCAm0DrrOiyi8Mk4T9ODIRmw','UCAXMTH-2JBq2C96-WKlgdmw']);
+export function mixCuratorPriority(item){
+  if(!isTrustedMixCurator(item))return 0;
+  const id=String(item.sourceId).slice('youtube-mix-'.length);
+  return preferredMixChannels.has(id)?20:6;
+}
