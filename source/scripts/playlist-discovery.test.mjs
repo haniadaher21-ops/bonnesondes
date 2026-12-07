@@ -88,14 +88,14 @@ test('artist playlists require a familiar selector, not merely a matching genre 
  assert.equal(artistPlaylistEligibility({creator:'flesh',playlistEditorialKind:'place-portrait'},index),true);
 });
 
-import {playlistCuratorPriority} from './playlist-discovery.mjs';
-test('explicit verified editorial references survive weak artist familiarity, not blocked artists',()=>{
+test('editorial examples do not give named playlists a ranking advantage',()=>{
  const item={creator:'Solange',sourceId:'solange-selects-direct',verificationStatus:'source-verified',playlistEditorial:true,playlistEditorialKind:'artist-selection',title:'Solange Selects',tags:['alternative r&b']};
+ const other={...item,creator:'Another Artist',sourceId:'other-editorial',title:'Another Artist Selects'};
  const index=makeWeightedAffinity({artists:[],known_artist_names:[],excluded_artists:[]});
- assert.equal(playlistCuratorPriority(item),18);assert.ok(artistPlaylistEligibility(item,index));
- assert.equal(artistPlaylistEligibility({...item,sourceId:'unknown'},index),false);
- assert.equal(artistPlaylistEligibility(item,makeWeightedAffinity({artists:[],known_artist_names:[],excluded_artists:['Solange']})),false);
- assert.equal(playlistCuratorPriority({...item,verificationStatus:'unverified'}),0);
+ assert.equal(artistPlaylistEligibility(item,index),false);
+ assert.equal(artistPlaylistEligibility(item,index,['Solange']),true);
+ assert.equal(playlistWorkScore(item).points,playlistWorkScore(other).points);
+ assert.equal(playlistWorkScore({...item,creator:'Numero Group',sourceId:'numero-stream',playlistEditorialKind:'historical-theme'}).points,playlistWorkScore({...other,playlistEditorialKind:'historical-theme'}).points);
 });
 test('explicit immutable snapshot retains dated evidence; ambiguous links never get attributed tracks',()=>{
  const old=html.replace('2026-11-30T09','2025-11-30T09');
