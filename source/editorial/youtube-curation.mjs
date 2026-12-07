@@ -36,3 +36,15 @@ export const hasMixStyle=item=>(item?.mixStyleVerified===true&&['rnb','soul','bl
 
 // Curators explicitly declined by the owner; do not rediscover through generic search.
 export const excludedMixCurator=item=>/^(?:bobby nsenga|bobbynsenga|alexrainbirdmusic|alexrainbird music|squirrel radio|cortelyou road radio)$/i.test(String(item?.creator??'').trim());
+
+// Editorial references guide source discovery, not the ranking of names.
+// saving connie is also an owner-approved example of this editorial approach.
+export const editorialReferenceCurators=['Club Carter Radio','Noise Complaints','saving connie'];
+// Small, work-specific credit for a documented listening/selector format.
+// The same evidence has the same value for any verified channel.
+export function mixCuratorPriority(item){
+  if(item?.mixKind!=='curated-mix'||item.verificationStatus!=='source-verified'||item.curatorFormatVerified!==true||!hasMixAudience(item))return 0;
+  const id=String(item.sourceId??'').match(/^youtube-mix-(UC[\w-]{22})$/)?.[1];
+  if(!id||item.sourceUrl!=='https://www.youtube.com/channel/'+id)return 0;
+  return 6;
+}

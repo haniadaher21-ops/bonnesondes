@@ -26,15 +26,16 @@ const add=(s,v)=>{if(v)s.add(v)};
 export function noveltyIndex(earlier=[],catalog=[],startsOn){
   const dated=[...catalog,...earlier.flatMap(e=>['albums','mixes','playlists','live'].flatMap(k=>(e[k]??[]).map(x=>({...x,publishedStartsOn:e.startsOn}))))];
   const ids=new Set(),urls=new Set(),works=new Set(),rotations=new Set(),seriesKeys=new Set(),mixCurators=new Set();
+  const recentPlaylistCurators=Array.from({length:4},()=>new Set());
   for(const x of dated){const date=x.publishedStartsOn??x.shownStartsOn;if(date&&date>startsOn)continue;
     add(ids,x.id);add(urls,urlKey(x));add(works,work(x));
     const age=(Date.parse(startsOn)-Date.parse(date))/86400000;
-    if(Number.isFinite(age)&&age>=0&&age<ROTATION_DAYS){add(rotations,rotation(x));add(seriesKeys,series(x));if(date>='2026-12-07'||youtube(x)||nts(x))add(mixCurators,mixCuratorKey(x));}
-  }return {ids,urls,works,rotations,seriesKeys,mixCurators};
+    if(Number.isFinite(age)&&age>=0&&age<ROTATION_DAYS){if(x.format==='Playlist'&&x.creator)recentPlaylistCurators[Math.max(0,Math.ceil(age/7)-1)].add(x.creator);add(rotations,rotation(x));add(seriesKeys,series(x));if(date>='2026-12-07'||youtube(x)||nts(x))add(mixCurators,mixCuratorKey(x));}
+  }return {ids,urls,works,rotations,seriesKeys,mixCurators,recentPlaylistCurators:recentPlaylistCurators.map(x=>[...x])};
 }
-export function noveltyRejection(x,i){
+export function noveltyRejection(x,i,{softPlaylistRotation=false}={}){
   if((x.id&&i.ids.has(x.id))||(urlKey(x)&&i.urls.has(urlKey(x)))||(work(x)&&i.works.has(work(x))))return 'Contenu déjà proposé';
   if(series(x)&&i.seriesKeys.has(series(x)))return 'Série de mix proposée récemment';
   if(!fip(x)&&mixCuratorKey(x)&&i.mixCurators?.has(mixCuratorKey(x)))return 'Curateur de mix proposé récemment';
-  if(rotation(x)&&i.rotations.has(rotation(x)))return 'Artiste, curateur ou programme proposé récemment';
+  if(!(softPlaylistRotation&&x.format==='Playlist')&&rotation(x)&&i.rotations.has(rotation(x)))return 'Artiste, curateur ou programme proposé récemment';
 }

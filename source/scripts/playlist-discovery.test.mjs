@@ -87,3 +87,21 @@ test('artist playlists require a familiar selector, not merely a matching genre 
  assert.equal(artistPlaylistEligibility({creator:'Joe Kay / Soulection',playlistEditorialKind:'collective-selection'},index),true);
  assert.equal(artistPlaylistEligibility({creator:'flesh',playlistEditorialKind:'place-portrait'},index),true);
 });
+
+test('editorial examples do not give named playlists a ranking advantage',()=>{
+ const item={creator:'Solange',sourceId:'solange-selects-direct',verificationStatus:'source-verified',playlistEditorial:true,playlistEditorialKind:'artist-selection',title:'Solange Selects',tags:['alternative r&b']};
+ const other={...item,creator:'Another Artist',sourceId:'other-editorial',title:'Another Artist Selects'};
+ const index=makeWeightedAffinity({artists:[],known_artist_names:[],excluded_artists:[]});
+ assert.equal(artistPlaylistEligibility(item,index),false);
+ assert.equal(artistPlaylistEligibility(item,index,['Solange']),true);
+ assert.equal(playlistWorkScore(item).points,playlistWorkScore(other).points);
+ assert.equal(playlistWorkScore({...item,creator:'Numero Group',sourceId:'numero-stream',playlistEditorialKind:'historical-theme'}).points,playlistWorkScore({...other,playlistEditorialKind:'historical-theme'}).points);
+});
+test('explicit immutable snapshot retains dated evidence; ambiguous links never get attributed tracks',()=>{
+ const old=html.replace('2026-11-30T09','2025-11-30T09');
+ const fixed={...source,playlistExactId:id,playlistImmutable:true};
+ const [item]=publisherPageCandidates(old,page,fixed,date);
+ assert.equal(item.playlistTracklist.immutable,true);assert.equal(verifiedPlaylistArtists({...item,verificationStatus:'source-verified'},date).length,5);
+ const [specific]=publisherPageCandidates(html.replace('</article>','<iframe src="https://open.spotify.com/playlist/2222222222222222222222"></iframe></article>'),page,fixed,date);
+ assert.equal(specific.url,url);assert.equal(specific.playlistTracklist,null);
+});

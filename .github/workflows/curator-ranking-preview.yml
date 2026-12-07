@@ -1,0 +1,110 @@
+name: Private curator ranking comparison
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/curator-ranking-preview.yml'
+      - 'source/scripts/weekly-ranking.mjs'
+      - 'source/scripts/playlist-discovery.mjs'
+      - 'source/editorial/youtube-curation.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: bonnes-ondes-private-cycle
+  cancel-in-progress: false
+jobs:
+  compare:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'editorial-curator-priority-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - run: npm ci
+      - name: Compare on identical cached candidates and synchronized private profile
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          BONNES_ONDES_RUNNER_TOKEN: ${{ secrets.BONNES_ONDES_RUNNER_TOKEN }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git worktree add --quiet --detach "$RUNNER_TEMP/bonnes-ondes-base" "$BASE_SHA"
+          ln -s "$PWD/node_modules" "$RUNNER_TEMP/bonnes-ondes-base/source/node_modules"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {pathToFileURL} from 'node:url';
+          import {readRunnerProfile,syncRpc} from './private-sync/client.mjs';
+          import {normalizeTasteProfile} from './editorial/taste-profile.mjs';
+          import {weeklyShortlist,nextEditionMonday} from './scripts/weekly-ranking.mjs';
+          import {legacyEdition,legacyItems,publishedFile,readJson,readRecommendationHistory} from './scripts/editorial-files.mjs';
+          const quiet=()=>{};
+          console.log=quiet; console.warn=quiet; console.error=quiet; console.info=quiet; console.debug=quiet;
+          try {
+            const config={url:process.env.SUPABASE_URL,publicKey:process.env.SUPABASE_PUBLISHABLE_KEY};
+            const token=process.env.BONNES_ONDES_RUNNER_TOKEN;
+            const remote=await readRunnerProfile(config,token);
+            const profile=normalizeTasteProfile(remote.profile);
+            assert.ok(profile.weightedProfile?.artists?.length&&profile.weightedProfile?.style_preferences?.length);
+            assert.ok(Array.isArray(remote.state.candidates)&&remote.state.candidates.length);
+            const baseline=await import(pathToFileURL(process.env.RUNNER_TEMP+'/bonnes-ondes-base/source/scripts/weekly-ranking.mjs').href);
+            const now=new Date(),startsOn=nextEditionMonday(now);
+            const earlier=[legacyEdition,...readJson(publishedFile)];
+            const catalog=[...legacyItems,...readRecommendationHistory(startsOn)];
+            const metadata=new Map((remote.state.publicArtistCache??[]).filter(([key,value])=>!key.includes(':')&&['verified','identity','public-style'].includes(value?.status)));
+            const candidates=remote.state.candidates;
+            const options={candidates,profile,earlier,catalog,startsOn,now,weightedWeight:1,weightedProfile:profile.weightedProfile,artistMetadata:metadata};
+            const before=baseline.weeklyShortlist(options),after=weeklyShortlist(options);
+            const ids=rows=>rows.map(x=>x.item.id);
+            assert.deepEqual(ids(before.selected.albums),ids(after.selected.albums));
+            assert.deepEqual(ids(before.selected.live),ids(after.selected.live));
+            const compact=row=>({id:row.item.id,title:row.item.title,creator:row.item.creator,url:row.item.url,score:row.score,priority:row.curatorPriority??row.playlistWork?.curatorPriority??0,style:row.mixUniverse??row.item.playlistEditorialKind});
+            const shortlist=(report,format)=>{
+              const seen=new Set(),rows=[];
+              for(const row of report.rankings.filter(x=>x.item.format===format)){
+                const key=row.item.creator??row.item.sourceId;
+                if(seen.has(key))continue;
+                seen.add(key);rows.push(compact(row));
+                if(rows.length===10)break;
+              }
+              return rows;
+            };
+            const summarize=report=>({mixes:report.selected.mixes.map(compact),playlists:report.selected.playlists.map(compact),topMixes:shortlist(report,'Radio show'),topPlaylists:shortlist(report,'Playlist'),gaps:report.gaps});
+            const eligible=new Map(after.rankings.map(row=>[row.item.id,row]));
+            const rejected=new Map(after.rejected.map(row=>[row.id,row.reason]));
+            const selected=new Set([...after.selected.mixes,...after.selected.playlists].map(row=>row.item.id));
+            const coverage={};
+            for(const item of candidates.filter(x=>['Radio show','Playlist'].includes(x.format))){
+              const key=item.format+': '+(item.creator??item.sourceId??'unknown');
+              const row=coverage[key]??={collected:0,eligible:0,selected:0,reasons:{}};
+              row.collected++;if(eligible.has(item.id))row.eligible++;
+              if(selected.has(item.id))row.selected++;
+              const reason=rejected.get(item.id);
+              if(reason)row.reasons[reason]=(row.reasons[reason]??0)+1;
+            }
+            const result={at:now.toISOString(),startsOn,base:process.env.BASE_SHA,head:process.env.HEAD_SHA,profileRevision:remote.revision,candidateCount:candidates.length,metadataCount:metadata.size,unchangedAlbums:true,unchangedLives:true,before:summarize(before),after:summarize(after),coverage};
+            // Re-read and preserve all current runner state. Do not write to the
+            // profile, candidate store, published editions or any public artifact.
+            const latest=await readRunnerProfile(config,token);
+            assert.equal(latest.revision,remote.revision);
+            assert.equal(JSON.stringify(latest.state),JSON.stringify(remote.state));
+            await syncRpc(config,'bo_runner_state_save',{document:{...latest.state,curatorRankingPreview:result}},{'x-bo-runner':token});
+            const saved=await readRunnerProfile(config,token);
+            assert.equal(saved.state.curatorRankingPreview?.head,result.head);
+            process.stdout.write('Private before/after comparison stored; album and live selections unchanged. No publication.\n');
+          }catch{
+            process.stdout.write('Private comparison failed; no personalized information disclosed.\n');
+            process.exitCode=1;
+          }
+          JS
