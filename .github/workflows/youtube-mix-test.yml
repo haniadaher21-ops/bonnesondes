@@ -1,0 +1,41 @@
+name: Test ciblé des mixes YouTube
+on:
+  push:
+    branches: [main]
+    paths: ['source/editorial/youtube-test-request.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  youtube:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - run: npm ci
+      - run: npm test && npm run typecheck
+      - name: Tester les références et les découvertes réelles
+        env:
+          YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import {collectYouTubeMixes} from './scripts/youtube-mixes.mjs';
+          import {editionForCycle} from './scripts/automation-policy.mjs';
+          import {parisDate} from './editorial/edition.mjs';
+          import {isTrustedMixCurator} from './editorial/youtube-curation.mjs';
+          const now=new Date();
+          const result=await collectYouTubeMixes({startsOn:editionForCycle(now),today:parisDate(now),key:process.env.YOUTUBE_DATA_API_KEY});
+          const {status,found,eligible,recentEligible,references}=result;
+          console.log('YOUTUBE_TEST '+JSON.stringify({status,found,eligible,recentEligible,references,items:result.items.slice(0,30).map(x=>({title:x.title,creator:x.creator,url:x.url,date:x.date,views:x.viewCount,style:x.mixStyle,trusted:isTrustedMixCurator(x)}))}));
+          if(!result.found||!references?.every(x=>x.title))process.exitCode=1;
+          JS

@@ -9,7 +9,7 @@ import {musicalTags} from './style-affinity.mjs';
 const DAY = 86400000;
 const publicFields = ['id','title','creator','format','source','publisher','url','sourceUrl','artwork','date','minutes',
   'releaseKind','newMusicProofUrl','mood','season','genre','embed','officialVideo','videoSourceUrl','mixKind','sourceId','novaMixVerified',
-  'audienceVerified','viewCount','subscriberCount','curatorEstablished','mixStyle','mixStyleVerified',
+  'audienceVerified','viewCount','subscriberCount','curatorEstablished','mixStyle','mixStyleVerified','curatorReferenceId','curatorChannelId','curatorFormatVerified',
   'editorialSource','editorialUrl','editorialClaim'];
 
 export function editionForCycle(at) {

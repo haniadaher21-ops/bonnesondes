@@ -1,4 +1,5 @@
 import {musicalTags,styleAgreement} from './style-affinity.mjs';
+import {isTrustedMixCurator} from '../editorial/youtube-curation.mjs';
 import {editorialEndorsement,isNtsMix,isNovaMix,isFipTape,isYouTubeMix} from './recommendation-policy.mjs';
 const clamp=x=>Math.min(1,Math.max(0,Number.isFinite(x)?x:0));
 const key=x=>String(x??'').normalize('NFKC').toLowerCase().trim().replace(/\s+/gu,' ');
@@ -51,7 +52,7 @@ export function editorialWorkScore(item,{styles=[],affinity,known,now=new Date()
   const newFraction=names.length?names.filter(n=>!knownArtists.has(n)).length/names.length:0;
   const supportedNew=mix&&tracklistVerified&&names.length>=2&&(explicitFit>=.35||documented.some(r=>r.fit>=.35));
   const artistFit=clamp((affinity?.points??0)/30);
-  const tasteSupported=style>=.33||artistFit>=.20;
+  const tasteSupported=style>=.33||artistFit>=.20||(isYouTubeMix(item)&&isTrustedMixCurator(item)&&item.curatorFormatVerified===true);
   const discovery=mix?(tasteSupported&&supportedNew?newFraction:0):(!known&&tasteSupported&&(style>=.33||affinity?.corroborated>0)?1:0);
   const points=mix?40*style+35*artistFit+15*quality+5*discovery+5*freshness:live?40*style+35*artistFit+15*quality+5*discovery+5*freshness:50*style+25*artistFit+15*quality+5*discovery+5*freshness;
   return {points:Math.round(points*100)/100,styleEvidence:tags.length>0,styleMatch:style,artistFit,tasteSupported,quality,discovery,freshness,documentedCredits:documented.length,totalCredits:names.length};

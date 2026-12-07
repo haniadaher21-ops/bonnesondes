@@ -1,5 +1,6 @@
 import { editionImage } from './edition-art.mjs';
 import {noveltyIndex,noveltyRejection} from './novelty.mjs';
+import {hasMixAudience,hasMixStyle} from './youtube-curation.mjs';
 
 /** @param {Date} date */
 export function parisDate(date) {
@@ -149,8 +150,7 @@ export function validateEdition(edition, earlier = [], catalog = []) {
       && sourceUrl(item.url)?.pathname.startsWith(novaPaths[item.sourceId])
       && (item.sourceId==='nova-danse'||item.novaMixVerified===true));
     const youtube=mixes.filter(item=>item?.mixKind==='curated-mix' && item?.embed?.provider==='youtube'
-      && item?.audienceVerified===true && Number.isSafeInteger(item.viewCount) && item.viewCount>=100000
-      && item?.mixStyleVerified===true && ['rnb','soul','blues','pop','light-house','funk'].includes(item.mixStyle)
+      && hasMixAudience(item) && hasMixStyle(item)
       && !/\b(?:electro|electronic|techno|edm|hard[ -]?house|tech[ -]?house|trance|dubstep)\b/i
         .test([item.title,item.mixStyle,...(item.tags??[])].join(' '))
       && sourceUrl(item.url)?.hostname==='www.youtube.com');

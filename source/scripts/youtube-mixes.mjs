@@ -1,18 +1,14 @@
 import {documentedMixStyles} from './mix-style-evidence.mjs';
 import {youtubeDescriptionTracks,tracklistEvidence} from './mix-tracklists.mjs';
 import {isoDate,sourceUrl} from '../editorial/edition.mjs';
-import {excludesJazz,excludesElectronicMix,MIN_YOUTUBE_MIX_VIEWS} from './recommendation-policy.mjs';
+import {excludesJazz,excludesElectronicMix} from './recommendation-policy.mjs';
+import {trustedMixChannels,referenceCurators,minimumMixViews,isTrustedMixCurator} from '../editorial/youtube-curation.mjs';
 
 // Prioritize the listener's R&B, soul, blues, pop and mellow-house taste.
-// Every YouTube result must earn 100,000 genuine reported views on that video.
-export const targetedMixChannels=[
-  {channelId:'UC8TZwtZ17WKFJSmwTZQpBTA',name:'My Analog Journal',q:'soul funk R&B vinyl'},
-  {channelId:'UCJOtExbMu0RqIdiE4nMUPxQ',name:'The Lot Radio',q:'soul R&B soulful house'},
-  {channelId:'UCmfF7JZv26UUKyRedViGIlw',name:'HÖR Berlin',q:'soul funk soulful house'},
-  {channelId:'UCQmEioliO9mSfg3VpcMjPoQ',name:'Soulection',q:'soul R&B mix'},
-];
+// 100k for unknown channels; 20k for explicitly identified curators.
+export const targetedMixChannels=trustedMixChannels;
 // Owner-supplied reference videos: discover their actual metadata and channels via YouTube, never guess their genres.
-export const referenceMixIds=['Gjkdb8Ap3gU','YO4VLJ9yLWU','pIRcOVf4iAY'];
+export const referenceMixIds=Object.keys(referenceCurators);
 export const youtubeMixQueries=[
   'R&B soul vinyl DJ mix',
   '90s RnB neo soul slow jams DJ set',
@@ -60,7 +56,7 @@ export function classifyYouTubeMixStyle(snippet={}) {
     if(pattern.test(text))return style;
 }
 
-export function verifiedYouTubeMix(video, startsOn, today, channel) {
+export function verifiedYouTubeMix(video, startsOn, today, channel, referenceChannels=new Map()) {
   const {snippet={},status={},contentDetails={},statistics={}}=video??{};
   const id=video?.id;
   const date=snippet.publishedAt?.slice(0,10),title=snippet.title?.trim();
@@ -71,30 +67,41 @@ export function verifiedYouTubeMix(video, startsOn, today, channel) {
   const views=statistics.viewCount===undefined?NaN:Number(statistics.viewCount);
   const subscribers=channel?.statistics?.subscriberCount===undefined?NaN:Number(channel.statistics.subscriberCount);
   const targeted=targetedMixChannels.find(x=>x.channelId===channelId);
-  const known=!!targeted||credibleCurators.test(channelTitle??'');
-  const style=classifyYouTubeMixStyle(snippet);
-  const respected=Number.isSafeInteger(views) && views>=MIN_YOUTUBE_MIX_VIEWS;
+  const ref=referenceChannels.get(channelId);
+  const creator=targeted?.name??(ref&&referenceCurators[ref])??channelTitle;
+  const sourceId='youtube-mix-'+channelId,sourceUrlValue='https://www.youtube.com/channel/'+channelId;
+  const curatorFields={creator,sourceId,sourceUrl:sourceUrlValue,...(ref&&{curatorReferenceId:ref,curatorChannelId:channelId})};
+  const trusted=isTrustedMixCurator(curatorFields);
+  const known=trusted||credibleCurators.test(channelTitle??'');
+  const description=String(snippet.description??'');
+  const forbidden=excludesElectronicMix({title,tags:tagsOf(snippet),genre:description.slice(0,250)})||excludesJazz({format:'Radio show',title,tags:tagsOf(snippet),genre:description.slice(0,250)})||/\b(?:ai[ -]generated|made with ai|ai assisted music)\b/i.test(description);
+  const explicitStyle=classifyYouTubeMixStyle(snippet);
+  const parsed=youtubeDescriptionTracks(description,title);
+  // Recognize a curator's numbered radio series, a documented multi-track
+  // session, or an exact owner reference. Never turn a short song into a mix.
+  const referenceFormat=!!ref&&trusted&&(id===ref||/\b(?:club carter radio|the morning[. ]?fm|morning fm)\b/i.test(title??'')||parsed.tracks?.length>=3||/\b(?:tracklist|track list|vinyl selection|record selection|dj set|mixtape|radio show)\b/i.test(description));
+  const style=explicitStyle??(referenceFormat&&!forbidden?'curated':undefined);
+  const respected=Number.isSafeInteger(views)&&views>=minimumMixViews(curatorFields);
+  const genericClub=/\b(?:remixes?\s*(?:&|and)\s*mashups?|club music|ultimate club|viral club|party playlist|nonstop disco remix)\b/i.test(title??'');
   if(!videoId(id)||!channelIdValid(channelId)||(channel&&channel.id!==channelId)||!isoDate(date)||!title||!channelTitle
     || !isoDate(startsOn)||!isoDate(today)||date<youtubeWindowStart(startsOn)||date>=startsOn||date>today
     || status.privacyStatus!=='public'||status.embeddable!==true||length<20*60
-    || !(mixTitle.test(title) || (targeted && (targeted.name==='My Analog Journal' || /the\s*lot\s*radio|hÖr|soulection\s+radio/i.test(title))))||notMix.test(title)||spamTitle.test(title)
+    || !(referenceFormat || mixTitle.test(title) || (targeted && (targeted.name==='My Analog Journal' || /the\s*lot\s*radio|hÖr|soulection\s+radio/i.test(title))))||notMix.test(title)||spamTitle.test(title)||forbidden||genericClub
     || snippet.liveBroadcastContent==='live'||!style || !respected)return;
   const rawTags=tagsOf(snippet);
   const styleTags=documentedMixStyles({title,tags:rawTags,description:snippet.description});
   const tags=[...new Set([...rawTags,...styleTags])];
   const candidate={
-    id:'youtube-'+id,title,creator:targeted?.name??channelTitle,format:'Radio show',
-    source:'YouTube · '+(targeted?.name??channelTitle),provider:'YouTube',sourceId:'youtube-mix-'+channelId,
-    sourceUrl:'https://www.youtube.com/channel/'+channelId,
+    id:'youtube-'+id,title,...curatorFields,format:'Radio show',
+    source:'YouTube · '+creator,provider:'YouTube',
     url:'https://www.youtube.com/watch?v='+id,date,dateKind:'published',
     publishedAt:snippet.publishedAt,minutes:length/60,mixKind:'curated-mix',
-    mixStyle:style,mixStyleVerified:true,
+    mixStyle:style,mixStyleVerified:!!explicitStyle,...(referenceFormat&&{curatorFormatVerified:true}),
     verificationStatus:'source-verified',audienceVerified:true,
     viewCount:views,...(Number.isSafeInteger(subscribers)&&{subscriberCount:subscribers}),curatorEstablished:known,
     officialVideo:true,videoSourceUrl:'https://www.youtube.com/watch?v='+id,
     embed:{provider:'youtube',id},tags,styleEvidence:{tags:styleTags,sourceUrl:'https://www.youtube.com/watch?v='+id},
   };
-  const parsed=youtubeDescriptionTracks(snippet.description,title);
   const evidence=tracklistEvidence(parsed.tracks,candidate.url,'youtube-description',new Date(today+'T00:00:00Z'));
   candidate.tracklist=evidence??{status:parsed.status,...(parsed.unresolvedCount&&{unresolvedCount:parsed.unresolvedCount}),sourceUrl:candidate.url,method:'youtube-description',checkedAt:today+'T00:00:00.000Z'};
   const cover=sourceUrl(snippet.thumbnails?.high?.url??snippet.thumbnails?.medium?.url);
@@ -142,7 +149,8 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
     if(!Array.isArray(data.items))throw new Error('YouTube reference lookup invalid response');
     seeds.push(...data.items.filter(v=>referenceMixIds.includes(v.id)));
   }catch(e){errors.push(String(e.message).slice(0,90));}
-  const sourceIds=[...new Set([...targetedMixChannels.map(x=>x.channelId),...seeds.map(x=>x.snippet?.channelId).filter(channelIdValid)])];
+  const referenceChannels=new Map(seeds.filter(v=>referenceCurators[v.id]===v.snippet?.channelTitle&&channelIdValid(v.snippet?.channelId)).map(v=>[v.snippet.channelId,v.id]));
+  const sourceIds=[...new Set([...targetedMixChannels.map(x=>x.channelId),...referenceChannels.keys()])];
   const referenceQueries=seeds.map(v=>classifyYouTubeMixStyle(v.snippet)).filter(Boolean).map(s=>({'rnb':'R&B neo soul','light-house':'soulful house','soul':'soul vinyl','blues':'blues soul','pop':'alternative pop','funk':'funk disco vinyl'}[s]+' DJ set'));
   const genreQueries=[...new Set([...youtubeMixQueries,...choices.map(x=>x+' soulful vinyl DJ mix'),...referenceQueries])];
   const queries=[...sourceIds.map(channelId=>({channelId,order:'date',since:recentStart})),...genreQueries.map(q=>({q,order:'viewCount',since:recentStart}))];
@@ -175,13 +183,15 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
     }catch(e){errors.push(String(e.message).slice(0,90));}
   }
   for(const video of videos){
-    const picked=verifiedYouTubeMix(video,startsOn,today,channels.get(video.snippet?.channelId));
+    const picked=verifiedYouTubeMix(video,startsOn,today,channels.get(video.snippet?.channelId),referenceChannels);
     if(picked)candidates.push(picked);
   }
   const recent=candidates.filter(v=>v.date>=recentStart);
   const older=candidates.filter(v=>v.date<recentStart);
   const recentPool=diverseYouTubeMixPool(recent,35);
-  const items=[...recentPool,...diverseYouTubeMixPool(older,Math.max(0,35-recentPool.length))];
-  const references=referenceMixIds.map(id=>{const v=videos.find(x=>x.id===id)??seeds.find(x=>x.id===id);const s=v?.snippet;return {id,title:s?.title,channel:s?.channelTitle,date:s?.publishedAt?.slice(0,10),views:v?.statistics?.viewCount,style:s&&classifyYouTubeMixStyle(s),embeddable:v?.status?.embeddable,eligible:candidates.some(c=>c.embed?.id===id),recent:!!s&&s.publishedAt?.slice(0,10)>=recentStart};});
+  const referencePool=older.filter(isTrustedMixCurator).sort((a,b)=>b.date.localeCompare(a.date));
+  const archivePool=diverseYouTubeMixPool(older.filter(v=>!isTrustedMixCurator(v)),35);
+  const items=[...recentPool,...referencePool,...archivePool].slice(0,60);
+  const references=referenceMixIds.map(id=>{const v=videos.find(x=>x.id===id)??seeds.find(x=>x.id===id);const s=v?.snippet;return {id,title:s?.title,channel:s?.channelTitle,date:s?.publishedAt?.slice(0,10),views:v?.statistics?.viewCount,style:candidates.find(c=>c.embed?.id===id)?.mixStyle??(s&&classifyYouTubeMixStyle(s)),durationSeconds:durationSeconds(v?.contentDetails?.duration),minimumViews:referenceChannels.has(s?.channelId)?20000:100000,embeddable:v?.status?.embeddable,eligible:candidates.some(c=>c.embed?.id===id),recent:!!s&&s.publishedAt?.slice(0,10)>=recentStart};});
   return {items,status:errors.length?'partial: '+errors.length+' provider request(s) unavailable':'ok',found:found.size,eligible:candidates.length,recentEligible:recent.length,queries:queries.length,references,watchIds:videos.filter(v=>v.snippet?.publishedAt?.slice(0,10)>=recentStart&&v.status?.privacyStatus==='public'&&v.status?.embeddable===true&&classifyYouTubeMixStyle(v.snippet)).map(v=>v.id).slice(0,100)};
 }

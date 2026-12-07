@@ -93,6 +93,7 @@ export function isNtsMix(item) {
     && /^https:\/\/(?:www\.)?nts\.live\/shows\/[a-z0-9-]+\/episodes\/[a-z0-9-]+$/.test(
       new URL(item?.url??'https://invalid.local').origin + new URL(item?.url??'https://invalid.local').pathname);
 }
+import {hasMixAudience,hasMixStyle} from '../editorial/youtube-curation.mjs';
 export const MIN_YOUTUBE_MIX_VIEWS = 100000;
 export const preferredYouTubeMixStyles = ['rnb','soul','blues','pop','light-house','funk'];
 const forbiddenElectronic = /\b(?:electro(?:nic|nica)?|techno|tech[ -]?house|edm|hardstyle|hard[ -]?house|industrial|trance|rave|dubstep|drum[ -]?(?:and|&|n)[ -]?bass|dnb|psytrance|breakcore|gabber|hardcore[ -]?dance|big[ -]?room|acid[ -]?techno)\b/i;
@@ -102,9 +103,7 @@ export function excludesElectronicMix(item) {
 }
 export function isYouTubeMix(item) {
   return item?.format==='Radio show' && item?.mixKind==='curated-mix'
-    && item.embed?.provider==='youtube' && item.audienceVerified===true
-    && Number.isSafeInteger(item.viewCount) && item.viewCount>=MIN_YOUTUBE_MIX_VIEWS
-    && item.mixStyleVerified===true && preferredYouTubeMixStyles.includes(item.mixStyle)
+    && item.embed?.provider==='youtube' && hasMixAudience(item) && hasMixStyle(item)
     && !excludesElectronicMix(item) && !excludesJazz(item);
 }
 export function isFipTape(item) {

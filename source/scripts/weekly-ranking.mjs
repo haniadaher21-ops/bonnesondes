@@ -1,5 +1,6 @@
 import { canonicalUrl, editionItems, isoDate, parisDate, sourceUrl, validateEdition, playlistQuota } from '../editorial/edition.mjs';
 import {noveltyIndex,noveltyRejection} from '../editorial/novelty.mjs';
+import {isTrustedMixCurator} from '../editorial/youtube-curation.mjs';
 import { buildArtistAffinity, mixTracklistAffinity, verifiedTracklistArtists } from './tracklist-affinity.mjs';
 import { spotifyPlaylistId } from './discovery-feeds.mjs';
 import { normalized } from './weekly-evidence.mjs';
@@ -160,7 +161,7 @@ function exclusion(item, today, startsOn) {
   if (item.format === 'Live session' && !normalized(item.creator)) return 'Artiste de la performance non identifié';
   if (item.format === 'Radio show' && !['source-verified', 'editor-verified'].includes(item.verificationStatus)) return 'Replay individuel à vérifier';
   if (item.format === 'Radio show' && item.mixKind==='curated-mix' && !isYouTubeMix(item))
-    return 'Mix YouTube exclu : moins de 100 000 vues ou style R&B/soul/blues/pop/house douce non vérifié';
+    return 'Mix YouTube exclu : audience minimale ou format musical non vérifié';
   if (item.format === 'Radio show' && !isFreshMusicMix(item,startsOn,today)) return 'Pas un DJ mix musical de la semaine précédente';
   if (item.format === 'Playlist' && (!spotifyPlaylistId(item.url) || item.verificationStatus !== 'source-verified' || !item.creator)) return 'Lien ou curateur non vérifié';
   if (item.format === 'Live session' && item.verificationStatus !== 'performance-verified') return 'Durée ou caractère officiel de la session à vérifier';
@@ -282,7 +283,8 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
       const editorialOrder=group.name==='playlists'&&weightedIndex
         ?diversifyPlaylistRows(eligibleEditorial.length?eligibleEditorial:remaining,{recentCurators,limit:1}):null;
       const recentMix=row=>group.name==='youtube'&&isoDate(row.item.date)&&row.item.date>=addDays(startsOn,-14)?1:0;
-      remaining.sort((a,b)=>recentMix(b)-recentMix(a)||repeatedCurator(a)-repeatedCurator(b)||adjusted(b)-adjusted(a));
+      const trustedMix=row=>group.name==='youtube'&&isTrustedMixCurator(row.item)?1:0;
+      remaining.sort((a,b)=>trustedMix(b)-trustedMix(a)||recentMix(b)-recentMix(a)||repeatedCurator(a)-repeatedCurator(b)||adjusted(b)-adjusted(a));
       const entry = editorialOrder?.[0]??remaining[0];
       if (!entry) break;
       const { item } = entry;

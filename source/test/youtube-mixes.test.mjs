@@ -145,6 +145,8 @@ test('official targeted mix channel does not bypass views or genre',()=>{
  const c={...channel(),id:source.channelId};
  assert.equal(verifiedYouTubeMix(v,'2026-11-23','2026-11-22',c)?.creator,'My Analog Journal');
  v.statistics.viewCount='99999';
+ assert.equal(verifiedYouTubeMix(v,'2026-11-23','2026-11-22',c)?.viewCount,99999);
+ v.statistics.viewCount='19999';
  assert.equal(verifiedYouTubeMix(v,'2026-11-23','2026-11-22',c),undefined);
  v.statistics.viewCount='150000';v.snippet.title='Techno DJ set';
  assert.equal(verifiedYouTubeMix(v,'2026-11-23','2026-11-22',c),undefined);
@@ -156,4 +158,18 @@ test('qualified less viewed pop and blues mixes survive a popularity-heavy pool'
  const blues={id:'blues',mixStyle:'blues',date:'2026-11-23',viewCount:100000};
  const selected=diverseYouTubeMixPool([...soul,pop,blues],35);
  assert.equal(selected.length,35);assert.ok(selected.includes(pop));assert.ok(selected.includes(blues));
+});
+
+test('owner reference format is recognized without inventing a genre; 20k only for verified reference channel',()=>{
+ const v=video('Gjkdb8Ap3gU','do your thing, while I play you some songs | Club Carter Radio #69','2026-11-20','PT42M',40136);
+ v.snippet.channelTitle='Club Carter Radio';v.snippet.tags=[];
+ const refs=new Map([[channelId,'Gjkdb8Ap3gU']]);
+ const item=verifiedYouTubeMix(v,'2026-11-23','2026-11-22',channel(),refs);
+ assert.equal(item?.mixStyle,'curated');assert.equal(item.mixStyleVerified,false);assert.equal(item.curatorFormatVerified,true);
+ assert.equal(verifiedYouTubeMix(v,'2026-11-23','2026-11-22',channel()),undefined);
+ v.statistics.viewCount='19999';assert.equal(verifiedYouTubeMix(v,'2026-11-23','2026-11-22',channel(),refs),undefined);
+ v.statistics.viewCount='40136';v.contentDetails.duration='PT3M';assert.equal(verifiedYouTubeMix(v,'2026-11-23','2026-11-22',channel(),refs),undefined);
+});
+test('commercial club compilations are not editorial alternatives',()=>{
+ assert.equal(verifiedYouTubeMix(video('3C01eaL5_Xw','DJ MIX 2026 - Remixes & Mashups of Popular Songs | Club Music Disco'),'2026-11-23','2026-11-22',channel()),undefined);
 });
