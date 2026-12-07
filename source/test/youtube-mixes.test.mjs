@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {diverseYouTubeMixPool,collectYouTubeMixes,verifiedYouTubeMix,youtubeMixQueries,targetedMixChannels} from '../scripts/youtube-mixes.mjs';
+import {diverseYouTubeMixPool,collectYouTubeMixes,verifiedYouTubeMix,youtubeMixQueries,targetedMixChannels,referenceMixIds} from '../scripts/youtube-mixes.mjs';
 import {isFreshMusicMix} from '../scripts/recommendation-policy.mjs';
 import {rollCandidates} from '../scripts/automation-policy.mjs';
 import {observationReport} from '../scripts/observation-report.mjs';
@@ -53,10 +53,10 @@ test('R&B, soul, blues, pop and mellow soulful house are preferred; techno and e
  noStyle.snippet.tags=[];
  assert.equal(verifiedYouTubeMix(noStyle,'2026-11-23','2026-11-22',channel()),undefined);
 });
-test('reject fake audiences, tiny channels, nine views and unknown subscriber counts',()=>{
+test('actual video audience matters, not subscriber counts',()=>{
  assert.equal(verifiedYouTubeMix(video('3C01eaL5_Xw',undefined,undefined,undefined,9),'2026-11-23','2026-11-22',channel(2)),undefined);
- assert.equal(verifiedYouTubeMix(video(),'2026-11-23','2026-11-22'),undefined);
- assert.equal(verifiedYouTubeMix(video(),'2026-11-23','2026-11-22',channel(2)),undefined);
+ assert.equal(verifiedYouTubeMix(video(),'2026-11-23','2026-11-22')?.viewCount,150000);
+ assert.equal(verifiedYouTubeMix(video(),'2026-11-23','2026-11-22',channel(2))?.viewCount,150000);
  assert.equal(verifiedYouTubeMix(video('3C01eaL5_Xw',undefined,undefined,undefined,9),'2026-11-23','2026-11-22',channel(56000)),undefined);
 });
 test('reject older uploads, short tracks, jazz, interviews and disabled embeds',()=>{
@@ -77,13 +77,14 @@ test('search verifies view counts and subscriber counts through two different of
   if(target.pathname.endsWith('/search')){
     searches++;
     if(target.searchParams.has('channelId'))requestedChannels.push(target.searchParams.get('channelId'));
-    assert.equal(target.searchParams.get('publishedAfter'),'2025-11-23T00:00:00Z');
-    assert.equal(target.searchParams.get('order'),'viewCount');
+    assert.ok(['2025-11-23T00:00:00Z','2026-11-09T00:00:00Z'].includes(target.searchParams.get('publishedAfter')));
+    assert.equal(target.searchParams.get('order'),target.searchParams.has('channelId')?'date':'viewCount');
     return Response.json({items:[{id:{videoId:valid.id}},{id:{videoId:valid.id}}]});
   }
   if(target.pathname.endsWith('/videos')){
     videos++;
     assert.match(target.searchParams.get('part'),/statistics/);
+    if(target.searchParams.get('id')===referenceMixIds.join(','))return Response.json({items:[]});
     return Response.json({items:[valid]});
   }
   if(target.pathname.endsWith('/channels')){
@@ -94,10 +95,11 @@ test('search verifies view counts and subscriber counts through two different of
   throw new Error('Unexpected YouTube endpoint');
  };
  const r=await collectYouTubeMixes({startsOn:'2026-11-23',today:'2026-11-22',profile:{explore:['Soul']},key:'fixture-api-key',fetcher});
- assert.equal(searches,youtubeMixQueries.length+targetedMixChannels.length+1);
+ assert.ok(searches>=youtubeMixQueries.length+targetedMixChannels.length+5);
  assert.deepEqual(requestedChannels,targetedMixChannels.map(x=>x.channelId));
  assert.equal(new Set(requestedChannels).size,4);
- assert.equal(videos,1);assert.equal(channels,1);
+ assert.equal(videos,2);assert.equal(channels,1);
+ assert.equal(r.recentEligible,1);assert.equal(r.references.length,3);
  assert.equal(r.items.length,1);
  assert.equal(r.items[0].title,valid.snippet.title);
  assert.equal(r.status,'ok');

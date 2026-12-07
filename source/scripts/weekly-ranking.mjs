@@ -281,7 +281,8 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
       // evidence when such evidence exists elsewhere in the candidate pool.
       const editorialOrder=group.name==='playlists'&&weightedIndex
         ?diversifyPlaylistRows(eligibleEditorial.length?eligibleEditorial:remaining,{recentCurators,limit:1}):null;
-      remaining.sort((a,b)=>repeatedCurator(a)-repeatedCurator(b)||adjusted(b)-adjusted(a));
+      const recentMix=row=>group.name==='youtube'&&isoDate(row.item.date)&&row.item.date>=addDays(startsOn,-14)?1:0;
+      remaining.sort((a,b)=>recentMix(b)-recentMix(a)||repeatedCurator(a)-repeatedCurator(b)||adjusted(b)-adjusted(a));
       const entry = editorialOrder?.[0]??remaining[0];
       if (!entry) break;
       const { item } = entry;

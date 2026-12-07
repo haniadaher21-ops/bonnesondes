@@ -11,6 +11,8 @@ export const targetedMixChannels=[
   {channelId:'UCmfF7JZv26UUKyRedViGIlw',name:'HÖR Berlin',q:'soul funk soulful house'},
   {channelId:'UCQmEioliO9mSfg3VpcMjPoQ',name:'Soulection',q:'soul R&B mix'},
 ];
+// Owner-supplied reference videos: discover their actual metadata and channels via YouTube, never guess their genres.
+export const referenceMixIds=['Gjkdb8Ap3gU','YO4VLJ9yLWU','pIRcOVf4iAY'];
 export const youtubeMixQueries=[
   'R&B soul vinyl DJ mix',
   '90s RnB neo soul slow jams DJ set',
@@ -71,9 +73,8 @@ export function verifiedYouTubeMix(video, startsOn, today, channel) {
   const targeted=targetedMixChannels.find(x=>x.channelId===channelId);
   const known=!!targeted||credibleCurators.test(channelTitle??'');
   const style=classifyYouTubeMixStyle(snippet);
-  const respected=Number.isSafeInteger(views) && Number.isSafeInteger(subscribers)
-    && views>=MIN_YOUTUBE_MIX_VIEWS && subscribers>=2500;
-  if(!videoId(id)||!channelIdValid(channelId)||channel?.id!==channelId||!isoDate(date)||!title||!channelTitle
+  const respected=Number.isSafeInteger(views) && views>=MIN_YOUTUBE_MIX_VIEWS;
+  if(!videoId(id)||!channelIdValid(channelId)||(channel&&channel.id!==channelId)||!isoDate(date)||!title||!channelTitle
     || !isoDate(startsOn)||!isoDate(today)||date<youtubeWindowStart(startsOn)||date>=startsOn||date>today
     || status.privacyStatus!=='public'||status.embeddable!==true||length<20*60
     || !(mixTitle.test(title) || (targeted && (targeted.name==='My Analog Journal' || /the\s*lot\s*radio|hÖr|soulection\s+radio/i.test(title))))||notMix.test(title)||spamTitle.test(title)
@@ -89,7 +90,7 @@ export function verifiedYouTubeMix(video, startsOn, today, channel) {
     publishedAt:snippet.publishedAt,minutes:length/60,mixKind:'curated-mix',
     mixStyle:style,mixStyleVerified:true,
     verificationStatus:'source-verified',audienceVerified:true,
-    viewCount:views,subscriberCount:subscribers,curatorEstablished:known,
+    viewCount:views,...(Number.isSafeInteger(subscribers)&&{subscriberCount:subscribers}),curatorEstablished:known,
     officialVideo:true,videoSourceUrl:'https://www.youtube.com/watch?v='+id,
     embed:{provider:'youtube',id},tags,styleEvidence:{tags:styleTags,sourceUrl:'https://www.youtube.com/watch?v='+id},
   };
@@ -120,29 +121,43 @@ export function diverseYouTubeMixPool(items,limit=35){
   return out;
 }
 
-export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher=fetch}={}) {
+export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher=fetch,recentOnly=false,watchIds=[]}={}) {
   if(!key||!isoDate(startsOn)||!isoDate(today))return {items:[],status:'not-configured'};
   const choices=(Array.isArray(profile.explore)?profile.explore:[])
     .filter(x=>typeof x==='string'&&/^[\p{L}\d &-]{3,30}$/u.test(x)
       && genreRules.some(([,re])=>re.test(x)) && !excludesElectronicMix({title:x}) && !/jazz/i.test(x)).slice(0,1);
-  const queries=[...targetedMixChannels,...[...youtubeMixQueries,...choices.map(x=>x+' soulful vinyl DJ mix')].map(q=>({q}))];
-  const after=youtubeWindowStart(startsOn)+'T00:00:00Z',before=startsOn+'T00:00:00Z';
-  const found=new Set(),errors=[];
+  const recentStart=new Date(Date.parse(startsOn)-14*86400000).toISOString().slice(0,10);
+  const archiveStart=youtubeWindowStart(startsOn);
+  const before=startsOn+'T00:00:00Z';
+  const found=new Set([...referenceMixIds,...watchIds.filter(videoId).slice(0,100)]),errors=[];
+  const seeds=[];
   const request=async(path,params)=>{
     const response=await fetcher('https://www.googleapis.com/youtube/v3/'+path+'?'+new URLSearchParams(params),
       {signal:AbortSignal.timeout(15000),redirect:'error',headers:{'x-goog-api-key':key}});
     if(!response.ok)throw new Error('YouTube '+path+' '+response.status);
     return response.json();
   };
-  for(const {q,channelId} of queries){
+  // Resolve the supplied examples even if ordinary search never surfaces them.
+  try {const data=await request('videos',{part:'snippet,status,contentDetails,statistics',id:referenceMixIds.join(',')});
+    if(!Array.isArray(data.items))throw new Error('YouTube reference lookup invalid response');
+    seeds.push(...data.items.filter(v=>referenceMixIds.includes(v.id)));
+  }catch(e){errors.push(String(e.message).slice(0,90));}
+  const sourceIds=[...new Set([...targetedMixChannels.map(x=>x.channelId),...seeds.map(x=>x.snippet?.channelId).filter(channelIdValid)])];
+  const referenceQueries=seeds.map(v=>classifyYouTubeMixStyle(v.snippet)).filter(Boolean).map(s=>({'rnb':'R&B neo soul','light-house':'soulful house','soul':'soul vinyl','blues':'blues soul','pop':'alternative pop','funk':'funk disco vinyl'}[s]+' DJ set'));
+  const genreQueries=[...new Set([...youtubeMixQueries,...choices.map(x=>x+' soulful vinyl DJ mix'),...referenceQueries])];
+  const queries=[...sourceIds.map(channelId=>({channelId,order:'date',since:recentStart})),...genreQueries.map(q=>({q,order:'viewCount',since:recentStart}))];
+  // The archive is a fallback, not the source of the weekly discovery pool.
+  // Keep the search-call budget bounded; direct reference lookup is inexpensive.
+  if(!recentOnly)queries.push(...genreQueries.slice(0,5).map(q=>({q,order:'viewCount',since:archiveStart})));
+  for(const {q,channelId,order,since} of queries){
     try{
       const data=await request('search',{part:'snippet',type:'video',videoDuration:'long',
-        order:'viewCount',maxResults:channelId?'50':'25',publishedAfter:after,publishedBefore:before,...(channelId?{channelId}:{q})});
+        order,maxResults:'50',publishedAfter:since+'T00:00:00Z',publishedBefore:before,...(channelId?{channelId}:{q})});
       if(!Array.isArray(data.items))throw new Error('YouTube search invalid response');
       for(const item of data.items)if(videoId(item.id?.videoId))found.add(item.id.videoId);
     }catch(e){errors.push(String(e.message).slice(0,90));}
   }
-  const candidates=[],ids=[...found].slice(0,500),videos=[];
+  const candidates=[],ids=[...found].slice(0,1000),videos=[];
   for(let offset=0;offset<ids.length;offset+=50){
     try{
       const data=await request('videos',{part:'snippet,status,contentDetails,statistics',id:ids.slice(offset,offset+50).join(',')});
@@ -163,6 +178,10 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
     const picked=verifiedYouTubeMix(video,startsOn,today,channels.get(video.snippet?.channelId));
     if(picked)candidates.push(picked);
   }
-  return {items:diverseYouTubeMixPool(candidates),status:errors.length?'partial: '+errors.length+' provider request(s) unavailable':'ok',
-    found:found.size,eligible:candidates.length,queries:queries.length};
+  const recent=candidates.filter(v=>v.date>=recentStart);
+  const older=candidates.filter(v=>v.date<recentStart);
+  const recentPool=diverseYouTubeMixPool(recent,35);
+  const items=[...recentPool,...diverseYouTubeMixPool(older,Math.max(0,35-recentPool.length))];
+  const references=referenceMixIds.map(id=>{const v=videos.find(x=>x.id===id)??seeds.find(x=>x.id===id);const s=v?.snippet;return {id,title:s?.title,channel:s?.channelTitle,date:s?.publishedAt?.slice(0,10),views:v?.statistics?.viewCount,style:s&&classifyYouTubeMixStyle(s),embeddable:v?.status?.embeddable,eligible:candidates.some(c=>c.embed?.id===id),recent:!!s&&s.publishedAt?.slice(0,10)>=recentStart};});
+  return {items,status:errors.length?'partial: '+errors.length+' provider request(s) unavailable':'ok',found:found.size,eligible:candidates.length,recentEligible:recent.length,queries:queries.length,references,watchIds:videos.filter(v=>v.snippet?.publishedAt?.slice(0,10)>=recentStart&&v.status?.privacyStatus==='public'&&v.status?.embeddable===true&&classifyYouTubeMixStyle(v.snippet)).map(v=>v.id).slice(0,100)};
 }

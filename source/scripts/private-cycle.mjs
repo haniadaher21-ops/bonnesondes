@@ -110,8 +110,9 @@ async function runPrivateCycle({mode = 'observe', env = process.env, now = new D
     .filter(item=>item.date<=parisDate(now) && sources.some(source=>source.id===item.sourceId))
     .map(item=>({...item,collectedAt:date,verificationStatus:'source-verified'}));
   mark('youtube-mix-discovery');
-  const youtubeMixes=mode==='collect' ? {items:[],status:'deferred-until-observation'}
-    : await collectYouTubeMixes({startsOn,today:parisDate(now),profile,key:env.YOUTUBE_DATA_API_KEY,fetcher});
+  const youtubeMixes=await collectYouTubeMixes({startsOn,today:parisDate(now),profile,key:env.YOUTUBE_DATA_API_KEY,fetcher,recentOnly:mode==='collect',watchIds:state.youtubeMixWatchIds??[]});
+  if(Array.isArray(youtubeMixes.watchIds))state.youtubeMixWatchIds=youtubeMixes.watchIds;
+  state.youtubeMixDiagnostics={at:date,status:youtubeMixes.status,recentEligible:youtubeMixes.recentEligible??0,eligible:youtubeMixes.eligible??0,found:youtubeMixes.found??0,references:youtubeMixes.references??[]};
   const youtubeMixSummary={status:youtubeMixes.status,found:youtubeMixes.found??0,
     eligible:youtubeMixes.items.length,queries:youtubeMixes.queries??0,
     publicCandidates:youtubeMixes.items.slice(0,12).map(({title,source,date,url})=>({title,source,date,url}))};
