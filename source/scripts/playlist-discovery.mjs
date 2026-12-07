@@ -203,7 +203,7 @@ export function diversifyPlaylistRows(rows,{recentCurators=[],limit=5}={}){
     const score=row=>{
       const work=row.playlistWork??{};
       const curator=key(row.item.creator);
-      const penalty=recent.reduce((n,x,i)=>n+(x.includes(curator)?[24,14,8][i]??0:0),0);
+      const penalty=recent.reduce((n,x,i)=>n+(x.includes(curator)?[24,14,8,4][i]??0:0),0);
       return (work.points??row.score??0)+Number(Boolean(work.tasteSupported))*6+Number(row.item.playlistEditorialKind==='place-portrait')*3-penalty;
     };
     return score(b)-score(a)||String(a.item.id).localeCompare(String(b.item.id));
