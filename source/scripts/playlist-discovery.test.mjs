@@ -87,3 +87,21 @@ test('artist playlists require a familiar selector, not merely a matching genre 
  assert.equal(artistPlaylistEligibility({creator:'Joe Kay / Soulection',playlistEditorialKind:'collective-selection'},index),true);
  assert.equal(artistPlaylistEligibility({creator:'flesh',playlistEditorialKind:'place-portrait'},index),true);
 });
+
+import {playlistCuratorPriority} from './playlist-discovery.mjs';
+test('explicit verified editorial references survive weak artist familiarity, not blocked artists',()=>{
+ const item={creator:'Solange',sourceId:'solange-selects-direct',verificationStatus:'source-verified',playlistEditorial:true,playlistEditorialKind:'artist-selection',title:'Solange Selects',tags:['alternative r&b']};
+ const index=makeWeightedAffinity({artists:[],known_artist_names:[],excluded_artists:[]});
+ assert.equal(playlistCuratorPriority(item),18);assert.ok(artistPlaylistEligibility(item,index));
+ assert.equal(artistPlaylistEligibility({...item,sourceId:'unknown'},index),false);
+ assert.equal(artistPlaylistEligibility(item,makeWeightedAffinity({artists:[],known_artist_names:[],excluded_artists:['Solange']})),false);
+ assert.equal(playlistCuratorPriority({...item,verificationStatus:'unverified'}),0);
+});
+test('explicit immutable snapshot retains dated evidence; ambiguous links never get attributed tracks',()=>{
+ const old=html.replace('2026-11-30T09','2025-11-30T09');
+ const fixed={...source,playlistExactId:id,playlistImmutable:true};
+ const [item]=publisherPageCandidates(old,page,fixed,date);
+ assert.equal(item.playlistTracklist.immutable,true);assert.equal(verifiedPlaylistArtists({...item,verificationStatus:'source-verified'},date).length,5);
+ const [specific]=publisherPageCandidates(html.replace('</article>','<iframe src="https://open.spotify.com/playlist/2222222222222222222222"></iframe></article>'),page,fixed,date);
+ assert.equal(specific.url,url);assert.equal(specific.playlistTracklist,null);
+});
