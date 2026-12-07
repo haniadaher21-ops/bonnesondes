@@ -3,7 +3,7 @@ import {enrichCarterTracklists} from './club-carter-tracklists.mjs';
 import {youtubeDescriptionTracks,tracklistEvidence,clubCarterTracks} from './mix-tracklists.mjs';
 import {isoDate,sourceUrl} from '../editorial/edition.mjs';
 import {excludesJazz,excludesElectronicMix} from './recommendation-policy.mjs';
-import {trustedMixChannels,referenceCurators,discoveryCuratorAnchors,minimumMixViews,isTrustedMixCurator,mixCuratorPriority,excludedMixCurator} from '../editorial/youtube-curation.mjs';
+import {trustedMixChannels,referenceCurators,discoveryCuratorAnchors,minimumMixViews,isTrustedMixCurator,excludedMixCurator} from '../editorial/youtube-curation.mjs';
 
 // Prioritize the listener's R&B, soul, blues, pop and mellow-house taste.
 // 100k for unknown channels; 20k for explicitly identified curators.
@@ -102,8 +102,12 @@ export function verifiedYouTubeMix(video, startsOn, today, channel, referenceCha
   const parsed=carter.length>=3?{tracks:carter,status:'available'}:youtubeDescriptionTracks(description,title);
   // Recognize a curator's numbered radio series, a documented multi-track
   // session, or an exact owner reference. Never turn a short song into a mix.
-  const referenceFormat=trusted&&((!!ref&&id===ref)||/\b(?:club carter radio|the morning[. ]?fm|morning fm|crunchy beats radio)\b/i.test(title??'')||(mixCuratorPriority(curatorFields)===20&&/\b(?:noise complaints|listening session|listening room|dj set|dj mix|vinyl selection)\b/i.test(title??''))||parsed.tracks?.length>=3||/\b(?:tracklist|track list|vinyl selection|record selection|dj set|mixtape|radio show)\b/i.test(description));
-  const style=explicitStyle??(referenceFormat&&!forbidden?'curated':undefined);
+  // Evaluate the episode's format, not a curator's reputation. Trusted
+  // channels can establish the recurring series when explicitly identified.
+  const titleFormat=/\b(?:listening session|listening room|dj set|dj mix|vinyl selection|vinyl set|record selection|mixtape|radio show)\b/i.test(title??'');
+  const documentedFormat=titleFormat||parsed.tracks?.length>=3||/\b(?:tracklist|track list|vinyl selection|record selection|dj set|mixtape|radio show)\b/i.test(description);
+  const referenceFormat=Boolean(documentedFormat||(trusted&&((!!ref&&id===ref)||/\b(?:club carter radio|noise complaints|saving[ ._-]*connie|the morning[. ]?fm|morning fm|crunchy beats radio)\b/i.test(title??''))));
+  const style=explicitStyle??(trusted&&referenceFormat&&!forbidden?'curated':undefined);
   const respected=Number.isSafeInteger(views)&&views>=minimumMixViews(curatorFields)&&!excludedMixCurator(curatorFields);
   const genericClub=/\b(?:remixes?\s*(?:&|and)\s*mashups?|club music|ultimate club|viral club|party playlist|nonstop disco remix)\b/i.test(title??'');
   if(!videoId(id)||!channelIdValid(channelId)||(channel&&channel.id!==channelId)||!isoDate(date)||!title||!channelTitle
@@ -151,11 +155,11 @@ export function diverseYouTubeMixPool(items,limit=35){
   }
   const out=[],used=new Set();
   const add=item=>{if(item&&!used.has(item.id)&&out.length<limit){used.add(item.id);out.push(item);}};
-  // Keep one eligible episode per preferred channel in the candidate pool,
-  // not in the published edition. All videos still pass the normal checks.
-  const preferred=new Map();
-  for(const item of items.filter(x=>mixCuratorPriority(x)===20).sort((a,b)=>b.date.localeCompare(a.date)||b.viewCount-a.viewCount))if(!preferred.has(item.sourceId))preferred.set(item.sourceId,item);
-  for(const item of preferred.values())add(item);
+  // Preserve one representative per verified curated source when possible,
+  // with no per-name reservation; remaining slots balance musical styles.
+  const representatives=new Map();
+  for(const item of items.filter(x=>isTrustedMixCurator(x)&&x.curatorFormatVerified===true).sort((a,b)=>b.date.localeCompare(a.date)||b.viewCount-a.viewCount))if(!representatives.has(item.sourceId))representatives.set(item.sourceId,item);
+  for(const item of representatives.values())add(item);
   for(let i=0;i<Math.max(0,...[...styles.values()].map(b=>b.length))&&out.length<limit;i++){
     for(const bucket of styles.values())add(bucket[i]);
   }
