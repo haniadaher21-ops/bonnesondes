@@ -184,6 +184,7 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
   const known = [...catalog, ...earlier.flatMap(editionItems)];
   const artistIndex = buildArtistAffinity(profile, known);
   const strictNovelty=startsOn>='2026-12-07';
+  const softPlaylistRotation=startsOn>='2026-12-14';
   const novelty=strictNovelty?noveltyIndex(earlier,catalog,startsOn):null;
   const knownIds = new Set(known.map(item => item.id));
   const knownUrls = new Set(known.map(item => canonicalUrl(item.url)));
@@ -192,7 +193,7 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
   for (const item of candidates) {
     let why = exclusion(item, today, startsOn);
     if (knownIds.has(item.id) || knownUrls.has(canonicalUrl(item.url))) why = 'Déjà au catalogue';
-    if(novelty){const duplicate=noveltyRejection(item,novelty);if(duplicate)why=duplicate;}
+    if(novelty){const duplicate=noveltyRejection(item,novelty,{softPlaylistRotation});if(duplicate)why=duplicate;}
     if (why) {
       rejected.push({ id: item.id, title: item.title, format: item.format, url: item.url, reason: why });
       continue;
@@ -288,7 +289,7 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
       // Rotate playlist curators between editions whenever a verified alternative exists.
       const previousCurators = new Set((earlier.at(-1)?.playlists ?? []).map(item=>normalized(item.creator)).filter(Boolean));
       const repeatedCurator = entry => group.name==='playlists' && previousCurators.has(normalized(entry.item.creator)) ? 1 : 0;
-      const recentCurators=earlier.slice(-3).reverse().map(edition=>(edition.playlists??[]).map(item=>item.creator));
+      const recentCurators=softPlaylistRotation?novelty.recentPlaylistCurators:earlier.slice(-3).reverse().map(edition=>(edition.playlists??[]).map(item=>item.creator));
       const eligibleEditorial=remaining.filter(row=>row.playlistWork?.tasteSupported||row.playlistWork?.exploratory);
       // Avoid publishing a playlist without any musical or meaningful editorial
       // evidence when such evidence exists elsewhere in the candidate pool.
@@ -317,7 +318,7 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
   const previous = earlier.at(-1);
   const draft = {
     number: String(Number(previous?.number ?? 1) + 1).padStart(3, '0'),
-    startsOn, label: 'semaine du ' + startsOn, albumWindowStart, albumPolicy:'recent-30-v1', ...(strictNovelty&&{noveltyPolicy:'no-repeat-v1'}), featuredId: (openMixes?picks('mixes'):picks('nts'))[0]?.id,
+    startsOn, label: 'semaine du ' + startsOn, albumWindowStart, albumPolicy:'recent-30-v1', ...(strictNovelty&&{noveltyPolicy:softPlaylistRotation?'no-repeat-v2-soft-playlist':'no-repeat-v1'}), featuredId: (openMixes?picks('mixes'):picks('nts'))[0]?.id,
     mixPolicy:openMixes?'three-open-mixes-v3':allowMissingNova?'nts-youtube-nova-optional-v2':'nts-nova-youtube-v1',
     albums: picks('albums'), mixes: openMixes?picks('mixes'):[...picks('nts'), ...picks('nova'), ...picks('youtube'), ...picks('fip')], playlists: picks('playlists'), live: picks('live'),
   };
