@@ -291,12 +291,13 @@ jobs:
           const selectedSources=JSON.parse(readFileSync('editorial/sources.json','utf8')).filter(x=>['nts-editorial-picks','nts-in-focus','nts-the-nts-guide-to'].includes(x.id));
           assert.equal(selectedSources.length,3);
           const radio=await discover({sources:selectedSources,now});
-          const compact=x=>({title:x.title,creator:x.creator??null,source:x.sourceId,url:x.url,date:x.date,tags:x.tags??[],style:x.mixStyle??null,views:x.viewCount??null,tracks:x.tracklist?.tracks?.length??0});
+          const compact=x=>({title:x.title,creator:x.creator??null,source:x.sourceId,url:x.url,date:x.date,tags:x.tags??[],style:x.mixStyle??null,views:x.viewCount??null,tracks:x.tracklist?.tracks?.length??0,editorialEvidence:x.editorialEvidence??null,editorialProfile:x.curatorEditorialProfile?{score:x.curatorEditorialProfile.score,sampleSize:x.curatorEditorialProfile.sampleSize}:null});
           console.log('FRESH_NTS_SOURCES '+JSON.stringify(radio.sources.map(x=>({source:x.sourceId,status:x.status,count:x.count,errors:x.errors}))));
           console.log('FRESH_NTS_EPISODES '+JSON.stringify(radio.candidates.map(x=>({...compact(x),eligible:isFreshMusicMix(x,startsOn,today)&&!excludesJazz(x)&&!excludesElectronicMix(x)}))));
           const first=await collectYouTubeMixes({startsOn,today,key,recentOnly:true});
           const publicSummary=r=>({status:r.status,found:r.found,eligible:r.eligible,queries:r.queries,discovery:r.discoveryCoverage??null,returned:r.items.length,watched:r.watchChannelIds??[],leads:r.leadChannelIds??[],coverage:r.curatorCoverage,errors:r.requestErrors});
           console.log('FRESH_YOUTUBE_FIRST '+JSON.stringify(publicSummary(first)));
+          console.log('FRESH_EDITORIAL_COMPARE '+JSON.stringify(first.editorialAudit));
           console.log('FRESH_YOUTUBE_UNKNOWN '+JSON.stringify(first.items.filter(x=>!isTrustedMixCurator(x)).map(compact)));
           assert.ok(first.items.every(x=>!excludedMixCurator(x)&&!excludesJazz(x)&&!excludesElectronicMix(x)),'Exclusion non respectée');
           const watch=first.watchChannelIds??[],leads=first.leadChannelIds??[];
