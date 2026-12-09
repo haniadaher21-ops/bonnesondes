@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/curator-ranking-preview.yml'
       - 'source/scripts/weekly-ranking.mjs'
+      - 'source/scripts/editorial-work-score.mjs'
+      - 'source/scripts/youtube-mixes.mjs'
       - 'source/scripts/playlist-discovery.mjs'
       - 'source/editorial/youtube-curation.mjs'
 permissions:
@@ -14,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   compare:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'editorial-curator-priority-v2'
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'editorial-curator-priority-v2' || github.head_ref == 'mix-editorial-affinity-v2')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -69,7 +71,7 @@ jobs:
             const ids=rows=>rows.map(x=>x.item.id);
             assert.deepEqual(ids(before.selected.albums),ids(after.selected.albums));
             assert.deepEqual(ids(before.selected.live),ids(after.selected.live));
-            const compact=row=>({id:row.item.id,title:row.item.title,creator:row.item.creator,url:row.item.url,score:row.score,priority:row.curatorPriority??row.playlistWork?.curatorPriority??0,style:row.mixUniverse??row.item.playlistEditorialKind});
+            const compact=row=>({id:row.item.id,title:row.item.title,creator:row.item.creator,url:row.item.url,score:row.score,priority:row.curatorPriority??row.playlistWork?.curatorPriority??0,style:row.mixUniverse??row.item.playlistEditorialKind,...(row.item.format==='Radio show'&&{editorialWork:row.editorialWork,verifiedTracklist:row.tracklistAffinity?.available===true})});
             const shortlist=(report,format)=>{
               const seen=new Set(),rows=[];
               for(const row of report.rankings.filter(x=>x.item.format===format)){
