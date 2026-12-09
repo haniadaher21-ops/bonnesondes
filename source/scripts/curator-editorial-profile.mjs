@@ -3,9 +3,9 @@
 const clamp=n=>Math.max(0,Math.min(1,n));
 const clean=s=>String(s??'').normalize('NFKC').replace(/\s+/g,' ').trim();
 const titleFormat=/\b(?:listening (?:session|room|bar)|record (?:selection|shop|store|collection)|vinyl (?:set|mix|selection|session)|all[- ]vinyl|turntable session|radio show|in focus|guide to|mixtape|guest mix|guest selection|presents|live (?:at|from))\b/i;
-const episodeFormat=/\b(?:series|sessions?|radio|(?:vol(?:ume)?|episode|ep|#)\s*\.?\s*\d+)\b/i;
-const intent=/\b(?:discography|retrospective|tribute to|in focus|guide to|a journey through|explor(?:e|ing|ation of)|dedicated to|influences|from .{2,35} to |record collection|deep cuts|rare records|record digging|selector|curated by)\b/i;
-const culture=/\b(?:record (?:shop|store|label)|listening (?:bar|room)|community radio|independent radio|music collective|guest selector|guest mix|guest dj|in collaboration with|hosted by|selected by|filmed at|recorded at|live (?:at|from))\b/i;
+const episodeFormat=/\b(?:series|sessions?|radio|(?:vol(?:ume)?|episode|ep|part)\s*\.?\s*\d+)\b|#\s*\d+\b/i;
+const intent=/\b(?:handpicked|hand-picked|carefully (?:curated|selected)|curat(?:ed|ing) (?:selection|mixes|music)|discography|retrospective|tribute to|in focus|guide to|a journey through|explor(?:e|ing|ation of)|dedicated to|influences|from .{2,35} to |record collection|deep cuts|rare records|record digging|selector|curated by)\b/i;
+const culture=/\b(?:music community|independent music|guest artists?|guest djs?|record (?:shop|store|label)|listening (?:bar|room)|community radio|independent radio|music collective|guest selector|guest mix|guest dj|in collaboration with|hosted by|selected by|filmed at|recorded at|live (?:at|from))\b/i;
 const ambientSeo=/\b(?:music for (?:studying|study|sleep|work|relaxing)|study music|songs for study|background music|background playlist|sleep sounds|white noise|24\/7|viral hits|top hits|best \d+ (?:songs|hits)|nonstop hits)\b/i;
 const party=/\b(?:party mix|club mix|club throwback|live party session|party playlist|club music|gym mix|workout music|party hits|ultimate party|nonstop party)\b/i;
 const moodPlaylist=/\b(?:indie playlist|dream pop playlist|chill playlist|night drive playlist|sad playlist|aesthetic playlist)\b/i;
@@ -13,11 +13,19 @@ const contextWords=/\b(?:record|selection|selected|music|artist|sound|scene|infl
 const stripLinks=s=>String(s??'').replace(/https?:\/\/\S+|(?:^|\s)#[\w-]+/g,' ');
 // Capture a bounded public metadata signal. A generic numbered DJ mix alone
 // cannot establish a recurring artistic concept.
-export function episodeEditorialEvidence(item,{description='',tags=[]}={}){
+export function episodeEditorialEvidence(item,{description='',tags=[],channelDescription=''}={}){
   const title=clean(item?.title), desc=stripLinks(description).slice(0,1500);
-  const titleText=title.replace(/(?:\||·)\s*[^|]*$/,'');
+  const titleText=title.split(/\s*\|\s*|\s+·\s+/)[0];
   const text=title+' '+desc;
-  const format=titleFormat.test(title)||titleFormat.test(desc);
+  const about=stripLinks(channelDescription).slice(0,2000);
+  const channelFormat=titleFormat.test(about)||/\b(?:dj (?:set|session)|radio (?:station|broadcast)|music (?:curation|selection))\b/i.test(about);
+  const channelIntent=intent.test(about);
+  const channelCulture=culture.test(about);
+  const channelContext=about.split(/\s+/).filter(Boolean).length>=30&&(about.match(contextWords)??[]).length>=4;
+  const brand=clean(item?.creator).toLowerCase();
+  const segments=title.toLowerCase().split(/\s*\|\s*|\s+·\s+|\s+[-–—]\s+/);
+  const branded=brand.length>=5&&segments.some(s=>s===brand||s.startsWith(brand+' #')||s.startsWith(brand+' vol')||s.startsWith(brand+' episode')||s.startsWith(brand+' radio'));
+  const format=titleFormat.test(title)||titleFormat.test(desc)||(branded&&episodeFormat.test(title));
   const series=episodeFormat.test(title)||/\b(?:weekly|monthly|series|episode)\b/i.test(desc);
   const theme=intent.test(text);
   const cultural=culture.test(text);
@@ -28,8 +36,8 @@ export function episodeEditorialEvidence(item,{description='',tags=[]}={}){
   const generic=ambientSeo.test(title+' '+tagText)||party.test(title+' '+tagText)
     ||(moodPlaylist.test(title)&&!format&&!theme&&!cultural);
   const seoList=title.split('|').some(x=>(x.match(/,/g)??[]).length>=4);
-  return {version:1,format,series,theme,cultural,context,trackCount:Math.min(100,trackCount),artistCount:Math.min(100,artistCount),generic,seoList,
-    seriesKey:series&&format?clean(titleText.replace(/(?:\b(?:vol(?:ume)?|episode|ep)\s*\.?\s*|#)\d+.*$/i,'').replace(/\b\d+\s*$/,'')).toLowerCase().slice(0,100):''};
+  return {version:1,format,series,theme,cultural,context,channelFormat,channelIntent,channelCulture,channelContext,branded,trackCount:Math.min(100,trackCount),artistCount:Math.min(100,artistCount),generic,seoList,
+    seriesKey:branded?brand:series?clean(titleText.replace(/(?:\b(?:vol(?:ume)?|episode|ep|part)\s*\.?\s*|#)\s*\d+.*$/i,'').replace(/\b\d+\s*$/,'')).toLowerCase().slice(0,100):''};
 }
 export function curatorEditorialProfile(items){
   const unique=new Map();
@@ -43,12 +51,12 @@ export function curatorEditorialProfile(items){
   const rate=fn=>rows.filter(fn).length/n;
   const seriesCounts=new Map();
   for(const row of rows)if(row.seriesKey)seriesCounts.set(row.seriesKey,(seriesCounts.get(row.seriesKey)??0)+1);
-  const recurring=[...seriesCounts.values()].some(n=>n>=2)||rows.filter(x=>x.series&&x.format&&x.cultural).length>=2;
-  const identity=clamp(.65*rate(x=>x.format)+.35*Number(recurring));
-  const intention=rate(x=>x.theme);
+  const recurring=[...seriesCounts].some(([key,n])=>n>=2&&key.length>=5)||rows.filter(x=>x.series&&x.format&&x.cultural).length>=2;
+  const identity=clamp(.65*Math.max(rate(x=>x.format),.65*rate(x=>x.channelFormat),recurring?.7:0)+.35*Number(recurring));
+  const intention=Math.max(rate(x=>x.theme),.65*rate(x=>x.channelIntent));
   const selection=rows.reduce((s,x)=>s+Math.min(1,(x.artistCount??0)/8)*Math.min(1,(x.trackCount??0)/8),0)/n;
-  const culture=rate(x=>x.cultural);
-  const presentation=rate(x=>x.context);
+  const culture=Math.max(rate(x=>x.cultural),.65*rate(x=>x.channelCulture));
+  const presentation=Math.max(rate(x=>x.context),.65*rate(x=>x.channelContext));
   const genericRate=rate(x=>x.generic),seoRate=rate(x=>x.seoList);
   const raw=.30*identity+.25*intention+.20*selection+.15*culture+.10*presentation;
   // Generic signals cannot be cancelled by sheer popularity or many uploads.
@@ -60,8 +68,8 @@ export function curatorEditorialProfile(items){
 export function episodeEditorialFit(evidence){
   if(evidence?.version!==1)return null;
   const track=Math.min(1,(evidence.artistCount??0)/8)*Math.min(1,(evidence.trackCount??0)/8);
-  return clamp(.30*Number(evidence.format)+.25*Number(evidence.theme)+.20*track
-    +.15*Number(evidence.cultural)+.10*Number(evidence.context)-.35*Number(evidence.generic)-.08*Number(evidence.seoList));
+  return clamp(.30*Math.max(Number(evidence.format),evidence.channelFormat?.5:0)+.25*Math.max(Number(evidence.theme),evidence.channelIntent?.5:0)+.20*track
+    +.15*Math.max(Number(evidence.cultural),evidence.channelCulture?.5:0)+.10*Math.max(Number(evidence.context),evidence.channelContext?.5:0)-.35*Number(evidence.generic)-.08*Number(evidence.seoList));
 }
 export function profiledEditorialFit(item){
   const episode=episodeEditorialFit(item?.editorialEvidence);
