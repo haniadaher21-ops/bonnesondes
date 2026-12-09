@@ -172,7 +172,34 @@ export function diverseYouTubeMixPool(items,limit=35){
   return out;
 }
 
-export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher=fetch,recentOnly=false,watchIds=[]}={}) {
+// A watched channel is a discovery lead, not a trusted curator. It still
+// has to meet the ordinary audience, style, age and availability checks.
+export const MAX_DISCOVERED_CHANNELS=12;
+export function discoveredMixChannels(items,previous=[],known=[],{partial=false}={}){
+  const knownIds=new Set(known),oldIds=new Set(previous.filter(channelIdValid)),byChannel=new Map();
+  for(const item of items){
+    const id=String(item.sourceId??'').match(/^youtube-mix-(UC[\w-]{22})$/)?.[1];
+    if(!id||knownIds.has(id)||isTrustedMixCurator(item)||excludedMixCurator(item)
+      ||item.verificationStatus!=='source-verified'||item.curatorFormatVerified!==true
+      ||item.mixStyleVerified!==true||item.officialVideo!==true||item.audienceVerified!==true
+      ||!Number.isSafeInteger(item.viewCount)||item.viewCount<minimumMixViews(item))continue;
+    const rows=byChannel.get(id)??new Map();
+    if(item.embed?.id)rows.set(item.embed.id,item);
+    byChannel.set(id,rows);
+  }
+  const eligible=[...byChannel].map(([id,rows])=>({id,count:rows.size,
+    tracklists:[...rows.values()].filter(x=>x.tracklist?.status==='available').length}))
+    .filter(x=>x.count>=2||x.tracklists>=1)
+    .sort((a,b)=>b.tracklists-a.tracklists||b.count-a.count||a.id.localeCompare(b.id));
+  const fresh=eligible.filter(x=>!oldIds.has(x.id));
+  const retained=eligible.filter(x=>oldIds.has(x.id));
+  // Leave room for new discoveries without losing the entire watch list each day.
+  const ordered=[...fresh.slice(0,4),...retained,...fresh.slice(4)].map(x=>x.id);
+  if(partial)for(const id of oldIds)if(!knownIds.has(id)&&!ordered.includes(id))ordered.push(id);
+  return ordered.slice(0,MAX_DISCOVERED_CHANNELS);
+}
+
+export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher=fetch,recentOnly=false,watchIds=[],watchChannelIds=[]}={}) {
   if(!key||!isoDate(startsOn)||!isoDate(today))return {items:[],status:'not-configured'};
   const choices=(Array.isArray(profile.explore)?profile.explore:[])
     .filter(x=>typeof x==='string'&&/^[\p{L}\d &-]{3,30}$/u.test(x)
@@ -197,7 +224,10 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
     seeds.push(...data.items.filter(v=>Object.hasOwn(anchors,v.id)));
   }catch(e){errors.push(String(e.message).slice(0,90));}
   const referenceChannels=new Map(seeds.filter(v=>anchors[v.id]?.toLowerCase()===v.snippet?.channelTitle?.toLowerCase()&&channelIdValid(v.snippet?.channelId)).map(v=>[v.snippet.channelId,v.id]));
-  const sourceIds=[...new Set([...targetedMixChannels.map(x=>x.channelId),...referenceChannels.keys()])];
+  const knownSourceIds=[...new Set([...targetedMixChannels.map(x=>x.channelId),...referenceChannels.keys()])];
+  const watchedSources=[...new Set((Array.isArray(watchChannelIds)?watchChannelIds:[]).filter(channelIdValid))]
+    .filter(id=>!knownSourceIds.includes(id)).slice(0,MAX_DISCOVERED_CHANNELS);
+  const sourceIds=[...knownSourceIds,...watchedSources];
   // Resolve official uploads playlists in one cheap request, instead of spending
   // the separate search quota on every known channel. Use the channel's actual
   // relatedPlaylists.uploads ID, never a guessed ID.
@@ -207,22 +237,25 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
     for(const c of data.items)if(sourceIds.includes(c.id)&&typeof c.contentDetails?.relatedPlaylists?.uploads==='string')uploadLists.set(c.id,c);
   }catch(e){errors.push(String(e.message).slice(0,90));}
   for(const id of sourceIds){
-    const c=uploadLists.get(id),name=targetedMixChannels.find(x=>x.channelId===id)?.name??anchors[referenceChannels.get(id)];
+    const c=uploadLists.get(id),name=targetedMixChannels.find(x=>x.channelId===id)?.name??anchors[referenceChannels.get(id)]??c?.snippet?.title??id;
+    const watched=watchedSources.includes(id);
     if(!c){curatorCoverage.push({channel:name,status:'uploads-unavailable',found:0});continue;}
     let n=0;
-    try{const data=await request('playlistItems',{part:'contentDetails,snippet',playlistId:c.contentDetails.relatedPlaylists.uploads,maxResults:'50'});
+    try{const data=await request('playlistItems',{part:'contentDetails,snippet',playlistId:c.contentDetails.relatedPlaylists.uploads,maxResults:watched?'12':'50'});
       if(!Array.isArray(data.items))throw new Error('YouTube uploads invalid response');
       for(const row of data.items){const vid=row.contentDetails?.videoId??row.snippet?.resourceId?.videoId;
         const published=row.contentDetails?.videoPublishedAt?.slice(0,10);
-        if(videoId(vid)&&(!published||published>=curatorArchiveStart)){found.add(vid);publicUploadIds.add(vid);n++;}}
-      curatorCoverage.push({channel:name,status:'ok',found:n});
+        if(videoId(vid)&&(!published||published>=(watched?archiveStart:curatorArchiveStart))){found.add(vid);publicUploadIds.add(vid);n++;}}
+      curatorCoverage.push({channel:name,status:'ok',found:n,...(watched&&{discovered:true})});
     }catch(e){errors.push(String(e.message).slice(0,90));curatorCoverage.push({channel:name,status:'error',found:0});}
   }
   // A small search budget remains for *new* curators, not known channels.
   const discoveryQueries=['indie rock alternative pop vinyl listening session','dream pop indie folk curated radio mix','alternative hip hop filmed radio selection','trip hop downtempo listening room mix','city pop world music vinyl selector session','neo soul alternative R&B filmed DJ session'];
   const genreQueries=[...new Set([...discoveryQueries,...choices.map(x=>x+' curated radio mix')])];
-  const queries=genreQueries.map(q=>({q,order:'viewCount',since:recentStart}));
-  if(!recentOnly)queries.push(...genreQueries.slice(0,2).map(q=>({q,order:'viewCount',since:archiveStart})));
+  // Explore editorial formats and relevance, not just the largest channels.
+  // Keep the search-call budget unchanged.
+  const queries=genreQueries.map((q,i)=>({q,order:['relevance','date','viewCount'][i%3],since:recentStart}));
+  if(!recentOnly)queries.push(...genreQueries.slice(0,2).map(q=>({q,order:'relevance',since:archiveStart})));
   for(const {q,channelId,order,since} of queries){
     try{
       const data=await request('search',{part:'snippet',type:'video',videoDuration:'long',
@@ -231,7 +264,7 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
       for(const item of data.items)if(videoId(item.id?.videoId))found.add(item.id.videoId);
     }catch(e){errors.push(String(e.message).slice(0,90));}
   }
-  const candidates=[],ids=[...found].slice(0,1000),videos=[];
+  const candidates=[],ids=[...found].slice(0,1500),videos=[];
   for(let offset=0;offset<ids.length;offset+=50){
     try{
       const data=await request('videos',{part:'snippet,status,contentDetails,statistics',id:ids.slice(offset,offset+50).join(',')});
@@ -255,6 +288,7 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
   // The supplied examples measure recall, but are already known to the owner.
   // Never count them as fresh discoveries or put them in the recommendation pool.
   const discoveries=candidates.filter(v=>!referenceMixIds.includes(v.embed?.id));
+  const nextWatchChannelIds=discoveredMixChannels(discoveries,watchedSources,knownSourceIds,{partial:errors.length>0});
   const recent=discoveries.filter(v=>v.date>=recentStart);
   const older=discoveries.filter(v=>v.date<recentStart);
   for(const row of curatorCoverage){row.eligible=discoveries.filter(v=>v.creator===row.channel).length;row.recentEligible=recent.filter(v=>v.creator===row.channel).length;}
@@ -266,5 +300,5 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
   const items=carterTracks.items;
   for(const row of curatorCoverage)row.retained=items.filter(v=>v.creator===row.channel).length;
   const references=referenceMixIds.map(id=>{const v=videos.find(x=>x.id===id)??seeds.find(x=>x.id===id);const s=v?.snippet;return {id,title:s?.title,channel:s?.channelTitle,date:s?.publishedAt?.slice(0,10),views:v?.statistics?.viewCount,style:candidates.find(c=>c.embed?.id===id)?.mixStyle??(s&&classifyYouTubeMixStyle(s)),durationSeconds:durationSeconds(v?.contentDetails?.duration),minimumViews:referenceChannels.has(s?.channelId)?20000:100000,embeddable:v?.status?.embeddable,eligible:candidates.some(c=>c.embed?.id===id),rejectionChecks:v?{genreExcluded:excludesJazz({format:'Radio show',title:s?.title,tags:tagsOf(episodeMetadata(s)),genre:String(episodeMetadata(s)?.description??'').slice(0,250)})||excludesElectronicMix({title:s?.title,tags:tagsOf(episodeMetadata(s)),genre:String(episodeMetadata(s)?.description??'').slice(0,250)}),titleExcluded:notMix.test(s?.title??'')||spamTitle.test(s?.title??''),belowAudience:Number(v.statistics?.viewCount)<20000,unavailable:v.status?.privacyStatus!=='public'||v.status?.embeddable!==true,tooShort:durationSeconds(v.contentDetails?.duration)<1200}:undefined,recent:!!s&&s.publishedAt?.slice(0,10)>=recentStart};});
-  return {items,carterTracklists:{attempted:carterTracks.attempted,available:carterTracks.available},status:errors.length?'partial: '+errors.length+' provider request(s) unavailable':'ok',found:found.size,eligible:discoveries.length,recentEligible:recent.length,queries:queries.length,references,curatorCoverage,requestErrors:Object.fromEntries([...new Set(errors)].map(x=>[x,errors.filter(y=>y===x).length])),watchIds:videos.filter(v=>v.snippet?.publishedAt?.slice(0,10)>=recentStart&&v.status?.privacyStatus==='public'&&v.status?.embeddable===true&&classifyYouTubeMixStyle(v.snippet)).map(v=>v.id).slice(0,100)};
+  return {items,carterTracklists:{attempted:carterTracks.attempted,available:carterTracks.available},status:errors.length?'partial: '+errors.length+' provider request(s) unavailable':'ok',found:found.size,eligible:discoveries.length,recentEligible:recent.length,queries:queries.length,references,curatorCoverage,watchChannelIds:nextWatchChannelIds,requestErrors:Object.fromEntries([...new Set(errors)].map(x=>[x,errors.filter(y=>y===x).length])),watchIds:videos.filter(v=>v.snippet?.publishedAt?.slice(0,10)>=recentStart&&v.status?.privacyStatus==='public'&&v.status?.embeddable===true&&classifyYouTubeMixStyle(v.snippet)).map(v=>v.id).slice(0,100)};
 }
