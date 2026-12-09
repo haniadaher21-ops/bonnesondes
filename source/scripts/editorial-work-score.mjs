@@ -1,3 +1,4 @@
+import {profiledEditorialFit} from './curator-editorial-profile.mjs';
 import {musicalTags,styleAgreement} from './style-affinity.mjs';
 import {isTrustedMixCurator,editorialReferenceCurators,trustedMixChannels,referenceCurators,discoveryCuratorAnchors} from '../editorial/youtube-curation.mjs';
 import {editorialEndorsement,isNtsMix,isNovaMix,isFipTape,isEditorialRadioMix,isYouTubeMix,excludesJazz,excludesElectronicMix} from './recommendation-policy.mjs';
@@ -28,6 +29,10 @@ export function mixEditorialFit(item){
   if(item?.format!=='Radio show'||!['source-verified','editor-verified'].includes(item.verificationStatus)
       ||excludesJazz(item)||excludesElectronicMix(item))return 0;
   if(isEditorialRadioMix(item))return .95;
+  // Fresh, source-specific evidence replaces name-based credit. Cached rows
+  // without this evidence retain their legacy behavior until recollected.
+  const profiled=profiledEditorialFit(item);
+  if(profiled!==null&&(isYouTubeMix(item)||isNtsMix(item)||isNovaMix(item)))return profiled;
   if(isYouTubeMix(item)&&item.curatorFormatVerified===true){
     const channelId=String(item.sourceId??'').match(/^youtube-mix-(UC[\w-]{22})$/)?.[1];
     const verifiedName=trustedMixChannels.find(c=>c.channelId===channelId)?.name
