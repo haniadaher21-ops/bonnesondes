@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/curator-ranking-preview.yml'
       - 'source/scripts/weekly-ranking.mjs'
+      - 'source/editorial/mix-diversity.mjs'
       - 'source/scripts/editorial-work-score.mjs'
       - 'source/scripts/youtube-mixes.mjs'
       - 'source/scripts/playlist-discovery.mjs'
@@ -41,9 +42,12 @@ jobs:
           BONNES_ONDES_RUNNER_TOKEN: ${{ secrets.BONNES_ONDES_RUNNER_TOKEN }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          INTERIM_SHA: 8bd3aa76cc2619b8aee43f0723ae70acd109317c
         run: |
           git worktree add --quiet --detach "$RUNNER_TEMP/bonnes-ondes-base" "$BASE_SHA"
           ln -s "$PWD/node_modules" "$RUNNER_TEMP/bonnes-ondes-base/source/node_modules"
+          git worktree add --quiet --detach "$RUNNER_TEMP/bonnes-ondes-interim" "$INTERIM_SHA"
+          ln -s "$PWD/node_modules" "$RUNNER_TEMP/bonnes-ondes-interim/source/node_modules"
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
           import {pathToFileURL} from 'node:url';
@@ -67,11 +71,13 @@ jobs:
             const metadata=new Map((remote.state.publicArtistCache??[]).filter(([key,value])=>!key.includes(':')&&['verified','identity','public-style'].includes(value?.status)));
             const candidates=remote.state.candidates;
             const options={candidates,profile,earlier,catalog,startsOn,now,weightedWeight:1,weightedProfile:profile.weightedProfile,artistMetadata:metadata};
-            const before=baseline.weeklyShortlist(options),after=weeklyShortlist(options);
+            const interimEngine=await import(pathToFileURL(process.env.RUNNER_TEMP+'/bonnes-ondes-interim/source/scripts/weekly-ranking.mjs').href);
+            const before=baseline.weeklyShortlist(options),interim=interimEngine.weeklyShortlist(options),after=weeklyShortlist(options);
             const ids=rows=>rows.map(x=>x.item.id);
             assert.deepEqual(ids(before.selected.albums),ids(after.selected.albums));
             assert.deepEqual(ids(before.selected.live),ids(after.selected.live));
-            const compact=row=>({id:row.item.id,title:row.item.title,creator:row.item.creator,url:row.item.url,score:row.score,priority:row.curatorPriority??row.playlistWork?.curatorPriority??0,style:row.mixUniverse??row.item.playlistEditorialKind,...(row.item.format==='Radio show'&&{editorialWork:row.editorialWork,verifiedTracklist:row.tracklistAffinity?.available===true})});
+            for(const section of ['albums','playlists','live'])assert.deepEqual(ids(interim.selected[section]),ids(after.selected[section]));
+            const compact=row=>({id:row.item.id,title:row.item.title,creator:row.item.creator,url:row.item.url,score:row.score,priority:row.curatorPriority??row.playlistWork?.curatorPriority??0,style:row.mixUniverse??row.item.playlistEditorialKind,...(row.item.format==='Radio show'&&{editorialWork:row.editorialWork,genreProfile:row.mixGenreProfile,diversityAdjustment:row.mixDiversityAdjustment,adjustedScore:row.mixAdjustedScore,verifiedTracklist:row.tracklistAffinity?.available===true})});
             const shortlist=(report,format)=>{
               const seen=new Set(),rows=[];
               for(const row of report.rankings.filter(x=>x.item.format===format)){
@@ -95,7 +101,7 @@ jobs:
               const reason=rejected.get(item.id);
               if(reason)row.reasons[reason]=(row.reasons[reason]??0)+1;
             }
-            const result={at:now.toISOString(),startsOn,base:process.env.BASE_SHA,head:process.env.HEAD_SHA,profileRevision:remote.revision,candidateCount:candidates.length,metadataCount:metadata.size,unchangedAlbums:true,unchangedLives:true,before:summarize(before),after:summarize(after),coverage};
+            const result={at:now.toISOString(),startsOn,base:process.env.BASE_SHA,head:process.env.HEAD_SHA,profileRevision:remote.revision,candidateCount:candidates.length,metadataCount:metadata.size,unchangedAlbums:true,unchangedLives:true,before:summarize(before),interim:summarize(interim),after:summarize(after),unchangedPlaylists:true,coverage};
             // Re-read and preserve all current runner state. Do not write to the
             // profile, candidate store, published editions or any public artifact.
             const latest=await readRunnerProfile(config,token);

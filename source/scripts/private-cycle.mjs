@@ -294,7 +294,7 @@ async function runPrivateCycle({mode = 'observe', env = process.env, now = new D
           const selected=Object.values(comparison.after.selected).flat().some(row=>row.item.id===item.id);
           return {id:item.id,title:item.title,creator:item.creator,sourceId:item.sourceId,format:item.format,
             eligible:!!eligible,selected,score:eligible?.score,curatorPriority:eligible?.curatorPriority??eligible?.playlistWork?.curatorPriority,
-            ...(item.format==='Radio show'&&{mixUniverse:eligible?.mixUniverse,editorialWork:eligible?.editorialWork,
+            ...(item.format==='Radio show'&&{mixUniverse:eligible?.mixUniverse,mixGenreProfile:eligible?.mixGenreProfile,mixDiversityAdjustment:eligible?.mixDiversityAdjustment,mixAdjustedScore:eligible?.mixAdjustedScore,editorialWork:eligible?.editorialWork,
               tracklistStatus:item.tracklist?.status??'unknown',trackCount:item.tracklist?.tracks?.length??0,
               verifiedTracklist:eligible?.tracklistAffinity?.available===true}),
             reason:rejected?.reason??(eligible?(selected?'selected':'not-selected'):failedSources.has(item.sourceId)?'source-unavailable':'filtered-before-ranking')};

@@ -2,7 +2,7 @@ import { canonicalUrl, editionItems, isoDate, parisDate, sourceUrl, validateEdit
 import {noveltyIndex,noveltyRejection,mixCuratorKey} from '../editorial/novelty.mjs';
 import {isTrustedMixCurator,mixCuratorPriority,referenceCurators,excludedMixCurator} from '../editorial/youtube-curation.mjs';
 import {lessPreferredGenre,ownerStylePenalty} from '../editorial/owner-style-preferences.mjs';
-import {mixDiversityBonus,mixUniverse} from '../editorial/mix-diversity.mjs';
+import {mixDiversityBonus,mixGenreProfile,summarizeMixProfile} from '../editorial/mix-diversity.mjs';
 import { buildArtistAffinity, mixTracklistAffinity, verifiedTracklistArtists } from './tracklist-affinity.mjs';
 import { spotifyPlaylistId } from './discovery-feeds.mjs';
 import { normalized } from './weekly-evidence.mjs';
@@ -256,7 +256,11 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
       row.curatorPriorityApplied=row.curatorPriority*(row.editorialWork?.editorialFit!==undefined?1-weightedWeight:1);
       row.score+=row.curatorPriorityApplied;
     }
-    if(item.format==='Radio show')row.mixUniverse=mixUniverse(item,candidateArtistCredits(item,now).map(name=>{const data=artistMetadata.get(name.normalize('NFKC').toLowerCase().trim().replace(/\s+/gu,' '));return ['verified','identity','public-style'].includes(data?.status)?data.tags??[]:[];}));
+    if(item.format==='Radio show'){
+      const trackGenres=candidateArtistCredits(item,now).map(name=>{const data=artistMetadata.get(name.normalize('NFKC').toLowerCase().trim().replace(/\s+/gu,' '));return ['verified','identity','public-style'].includes(data?.status)?data.tags??[]:[];});
+      row.mixGenreProfile=mixGenreProfile(item,trackGenres);
+      row.mixUniverse=summarizeMixProfile(row.mixGenreProfile);
+    }
     rankings.push(row);
   }
   rankings.sort((a, b) => b.score - a.score || a.item.id.localeCompare(b.item.id));
@@ -307,6 +311,10 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
       const entry = editorialOrder?.[0]??remaining[0];
       if (!entry) break;
       const { item } = entry;
+      if(group.name==='mixes'){
+        entry.mixDiversityAdjustment=mixDiversityBonus(entry,chosen);
+        entry.mixAdjustedScore=adjusted(entry);
+      }
       chosen.push(entry);
       ids.add(item.id);
       urls.add(canonicalUrl(item.url));
