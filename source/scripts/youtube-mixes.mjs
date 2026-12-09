@@ -254,7 +254,8 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
   const genreQueries=[...new Set([...discoveryQueries,...choices.map(x=>x+' curated radio mix')])];
   // Explore editorial formats and relevance, not just the largest channels.
   // Keep the search-call budget unchanged.
-  const queries=genreQueries.map((q,i)=>({q,order:['relevance','date','viewCount'][i%3],since:recentStart}));
+  const dayOffset=Math.floor(Date.parse(today)/86400000)%3;
+  const queries=genreQueries.map((q,i)=>({q,order:['relevance','date','viewCount'][(i+dayOffset)%3],since:recentStart}));
   if(!recentOnly)queries.push(...genreQueries.slice(0,2).map(q=>({q,order:'relevance',since:archiveStart})));
   for(const {q,channelId,order,since} of queries){
     try{
