@@ -53,6 +53,9 @@ jobs:
           import {pathToFileURL} from 'node:url';
           import {readRunnerProfile,syncRpc} from './private-sync/client.mjs';
           import {normalizeTasteProfile} from './editorial/taste-profile.mjs';
+          import {mixCuratorKey} from './editorial/novelty.mjs';
+          import {mixFormatFamily,mixGenreProfile} from './editorial/mix-diversity.mjs';
+          import {canonicalUrl} from './editorial/edition.mjs';
           import {weeklyShortlist,nextEditionMonday} from './scripts/weekly-ranking.mjs';
           import {legacyEdition,legacyItems,publishedFile,readJson,readRecommendationHistory} from './scripts/editorial-files.mjs';
           const quiet=()=>{};
@@ -101,7 +104,29 @@ jobs:
               const reason=rejected.get(item.id);
               if(reason)row.reasons[reason]=(row.reasons[reason]??0)+1;
             }
-            const result={at:now.toISOString(),startsOn,base:process.env.BASE_SHA,head:process.env.HEAD_SHA,profileRevision:remote.revision,candidateCount:candidates.length,metadataCount:metadata.size,unchangedAlbums:true,unchangedLives:true,before:summarize(before),interim:summarize(interim),after:summarize(after),unchangedPlaylists:true,coverage};
+            // Dedicated four-week replay: only radio shows, fixed corpus, no
+            // provider calls, no fabricated future tracklist verification.
+            const simulateMixes=engine=>{
+              const history=[...earlier],weeks=[],usedIds=new Set(),usedUrls=new Set(),usedCurators=new Set();
+              const mixCandidates=candidates.filter(x=>x.format==='Radio show');
+              for(let i=0;i<4;i++){
+                const monday=new Date(Date.parse(startsOn)+i*7*86400000).toISOString().slice(0,10);
+                const clock=i===0?now:new Date(Date.parse(monday)-6*3600000);
+                const r=engine.weeklyShortlist({...options,candidates:mixCandidates,earlier:history,startsOn:monday,now:clock});
+                assert.ok(r.selected.albums.length===0&&r.selected.playlists.length===0&&r.selected.live.length===0);
+                const selected=r.selected.mixes.map(row=>({...compact(row),date:row.item.date,tags:row.item.tags??[],source:row.item.source,curatorKey:mixCuratorKey(row.item),formatFamily:mixFormatFamily(row.item),genreWeights:mixGenreProfile(row.item).weights,historyPenalty:row.mixHistoryPenalty??0,tracks:row.item.tracklist?.tracks?.length??0}));
+                for(const row of r.selected.mixes){
+                  const id=row.item.id,url=canonicalUrl(row.item.url),curator=mixCuratorKey(row.item);
+                  assert.ok(!usedIds.has(id)&&!usedUrls.has(url));
+                  usedIds.add(id);usedUrls.add(url);if(curator)usedCurators.add(curator);
+                }
+                weeks.push({startsOn:monday,eligible:r.rankings.length,missing:r.gaps.mixes??0,selected});
+                history.push({startsOn:monday,number:String(900+i),mixes:r.selected.mixes.map(x=>x.item),albums:[],live:[],playlists:[]});
+              }
+              return {weeks,uniqueMixes:usedIds.size,uniqueCurators:usedCurators.size};
+            };
+            const fourWeekMixes={corpus:'cached-radio-shows-only',candidateCount:candidates.filter(x=>x.format==='Radio show').length,before:simulateMixes(baseline),after:simulateMixes({weeklyShortlist})};
+            const result={fourWeekMixes,at:now.toISOString(),startsOn,base:process.env.BASE_SHA,head:process.env.HEAD_SHA,profileRevision:remote.revision,candidateCount:candidates.length,metadataCount:metadata.size,unchangedAlbums:true,unchangedLives:true,before:summarize(before),interim:summarize(interim),after:summarize(after),unchangedPlaylists:true,coverage};
             // Re-read and preserve all current runner state. Do not write to the
             // profile, candidate store, published editions or any public artifact.
             const latest=await readRunnerProfile(config,token);
