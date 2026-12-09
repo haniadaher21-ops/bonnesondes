@@ -110,8 +110,9 @@ async function runPrivateCycle({mode = 'observe', env = process.env, now = new D
     .filter(item=>item.date<=parisDate(now) && sources.some(source=>source.id===item.sourceId))
     .map(item=>({...item,collectedAt:date,verificationStatus:'source-verified'}));
   mark('youtube-mix-discovery');
-  const youtubeMixes=await collectYouTubeMixes({startsOn,today:parisDate(now),profile,key:env.YOUTUBE_DATA_API_KEY,fetcher,recentOnly:mode==='collect',watchIds:state.youtubeMixWatchIds??[]});
+  const youtubeMixes=await collectYouTubeMixes({startsOn,today:parisDate(now),profile,key:env.YOUTUBE_DATA_API_KEY,fetcher,recentOnly:mode==='collect',watchIds:state.youtubeMixWatchIds??[],watchChannelIds:state.youtubeMixWatchChannelIds??[]});
   if(Array.isArray(youtubeMixes.watchIds))state.youtubeMixWatchIds=youtubeMixes.watchIds;
+  if(Array.isArray(youtubeMixes.watchChannelIds))state.youtubeMixWatchChannelIds=youtubeMixes.watchChannelIds;
   state.youtubeMixDiagnostics={at:date,status:youtubeMixes.status,recentEligible:youtubeMixes.recentEligible??0,eligible:youtubeMixes.eligible??0,found:youtubeMixes.found??0,references:youtubeMixes.references??[],curatorCoverage:youtubeMixes.curatorCoverage??[],requestErrors:youtubeMixes.requestErrors??{}};
   const youtubeMixSummary={status:youtubeMixes.status,found:youtubeMixes.found??0,
     eligible:youtubeMixes.items.length,queries:youtubeMixes.queries??0,
