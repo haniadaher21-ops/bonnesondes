@@ -252,8 +252,9 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
     if(item.format==='Radio show'&&openMixes){
       // The weighted work score already includes editorial affinity. Keep the
       // previous generic format bonus only for the unweighted share.
-      row.curatorPriority=mixCuratorPriority(item)*(row.editorialWork?.editorialFit!==undefined?1-weightedWeight:1);
-      row.score+=row.curatorPriority;
+      row.curatorPriority=mixCuratorPriority(item);
+      row.curatorPriorityApplied=row.curatorPriority*(row.editorialWork?.editorialFit!==undefined?1-weightedWeight:1);
+      row.score+=row.curatorPriorityApplied;
     }
     if(item.format==='Radio show')row.mixUniverse=mixUniverse(item,candidateArtistCredits(item,now).map(name=>{const data=artistMetadata.get(name.normalize('NFKC').toLowerCase().trim().replace(/\s+/gu,' '));return ['verified','identity','public-style'].includes(data?.status)?data.tags??[]:[];}));
     rankings.push(row);
