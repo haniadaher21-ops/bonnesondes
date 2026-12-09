@@ -155,11 +155,17 @@ export function diverseYouTubeMixPool(items,limit=35){
   }
   const out=[],used=new Set();
   const add=item=>{if(item&&!used.has(item.id)&&out.length<limit){used.add(item.id);out.push(item);}};
-  // Preserve one representative per verified curated source when possible,
-  // with no per-name reservation; remaining slots balance musical styles.
+  // Preserve breadth of each verified curated source when possible; this is
+  // a collection guarantee, not a reservation in a published edition.
   const representatives=new Map();
-  for(const item of items.filter(x=>isTrustedMixCurator(x)&&x.curatorFormatVerified===true).sort((a,b)=>b.date.localeCompare(a.date)||b.viewCount-a.viewCount))if(!representatives.has(item.sourceId))representatives.set(item.sourceId,item);
-  for(const item of representatives.values())add(item);
+  for(const item of items.filter(x=>isTrustedMixCurator(x)&&x.curatorFormatVerified===true).sort((a,b)=>b.date.localeCompare(a.date)||b.viewCount-a.viewCount)){
+    const rows=representatives.get(item.sourceId)??[];
+    rows.push(item);representatives.set(item.sourceId,rows);
+  }
+  // One representative from every source, then a second distinct episode when
+  // capacity allows. Prefer a documented tracklist for the second opportunity.
+  for(const rows of representatives.values())add(rows[0]);
+  for(const rows of representatives.values())add(rows.slice(1).find(x=>x.tracklist?.status==='available')??rows[1]);
   for(let i=0;i<Math.max(0,...[...styles.values()].map(b=>b.length))&&out.length<limit;i++){
     for(const bucket of styles.values())add(bucket[i]);
   }
