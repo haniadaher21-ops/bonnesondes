@@ -210,8 +210,10 @@ export function discoveredMixChannels(items,previous=[],known=[],{partial=false,
   const eligible=[...byChannel].map(([id,rows])=>({id,count:rows.size,
     tracklists:[...rows.values()].filter(x=>x.tracklist?.status==='available').length,
     profile:[...rows.values()].find(x=>x.curatorEditorialProfile)?.curatorEditorialProfile,
-    best:Math.max(0,...[...rows.values()].map(x=>profiledEditorialFit(x)??0))}))
-    .filter(x=>(x.count>=2||x.tracklists>=1)&&(!useEditorial||x.profile?.score>=.40&&x.best>=.40))
+    best:Math.max(0,...[...rows.values()].map(x=>profiledEditorialFit(x)??0)),
+    directEvidence:[...rows.values()].some(x=>x.editorialEvidence?.format&&(x.editorialEvidence.theme||x.editorialEvidence.cultural))}))
+    .filter(x=>(x.count>=2||x.tracklists>=1)&&(!useEditorial||x.profile?.score>=.40&&x.best>=.40
+      &&(x.count>=2||x.directEvidence)))
     .sort((a,b)=>(useEditorial?(b.profile.score-a.profile.score||b.best-a.best):0)||b.tracklists-a.tracklists||b.count-a.count||a.id.localeCompare(b.id));
   const fresh=eligible.filter(x=>!oldIds.has(x.id));
   const retained=eligible.filter(x=>oldIds.has(x.id));
