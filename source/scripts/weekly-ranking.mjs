@@ -249,7 +249,12 @@ export function weeklyShortlist({ candidates, sources = [], profile, earlier, ca
     // over older inferred Spotify affinities, but never bans mixed selections.
     const preferencePenalty=ownerStylePenalty(item);
     if(preferencePenalty){row.score-=preferencePenalty;if(row.playlistWork)row.playlistWork={...row.playlistWork,points:row.playlistWork.points-preferencePenalty};}
-    if(item.format==='Radio show'&&openMixes){row.curatorPriority=mixCuratorPriority(item);row.score+=row.curatorPriority;}
+    if(item.format==='Radio show'&&openMixes){
+      // The weighted work score already includes editorial affinity. Keep the
+      // previous generic format bonus only for the unweighted share.
+      row.curatorPriority=mixCuratorPriority(item)*(row.editorialWork?.editorialFit!==undefined?1-weightedWeight:1);
+      row.score+=row.curatorPriority;
+    }
     if(item.format==='Radio show')row.mixUniverse=mixUniverse(item,candidateArtistCredits(item,now).map(name=>{const data=artistMetadata.get(name.normalize('NFKC').toLowerCase().trim().replace(/\s+/gu,' '));return ['verified','identity','public-style'].includes(data?.status)?data.tags??[]:[];}));
     rankings.push(row);
   }
