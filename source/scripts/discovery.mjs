@@ -1,3 +1,4 @@
+import {episodeEditorialEvidence,attachCuratorEditorialProfiles} from './curator-editorial-profile.mjs';
 import { canonicalUrl, isoDate, sourceUrl } from '../editorial/edition.mjs';
 import { editorialFeed, parseFeed, reviewedArtist, spotifyCandidate, text } from './discovery-feeds.mjs';
 
@@ -224,8 +225,12 @@ async function verifyCandidate(item, source, request) {
     if(resolved&&(resolved.origin!=='https://www.nts.live'||resolved.pathname!==new URL(item.url).pathname)){
       await response.body?.cancel();throw new Error('Épisode NTS redirigé hors de sa fiche.');
     }
-    const tags=ntsEpisodePageGenres(await response.text(),item.title);
-    return {...item,tags:[...new Set([...(item.tags??[]),...tags])]};
+    const html=await response.text();
+    const tags=ntsEpisodePageGenres(html,item.title);
+    const episode={...item,tags:[...new Set([...(item.tags??[]),...tags])]};
+    // Use only an actual episode meta description, not the entire website.
+    const desc=[...html.matchAll(/<meta\b[^>]*>/gi)].find(m=>/\b(?:name|property)=["'](?:description|og:description)["']/i.test(m[0]))?.[0]?.match(/\bcontent=["']([^"']*)["']/i)?.[1]??'';
+    return {...episode,editorialEvidence:episodeEditorialEvidence(episode,{description:desc})};
   }
   if (source.method === 'bandcamp-notes' && item.format === 'Album') {
     let links = item.bandcampUrls ?? [];
@@ -365,7 +370,8 @@ export async function discover({ sources, manual = [], existing = [], profile, f
     manualItems.push({ ...item, sourceId: item.sourceId ?? 'manual', collectedAt, verificationStatus: 'editor-verified',
       ...(item.format === 'Album' && { dateKind: 'release', releaseDate: item.date }) });
   }
-  const { candidates, duplicates } = deduplicate([...manualItems, ...outcomes.flatMap(outcome => outcome.items)], existing);
+  const { candidates:rawCandidates, duplicates } = deduplicate([...manualItems, ...outcomes.flatMap(outcome => outcome.items)], existing);
+  const candidates=attachCuratorEditorialProfiles(rawCandidates);
   const leads = deduplicate(outcomes.flatMap(outcome => outcome.leads)).candidates;
   const coverage = Object.fromEntries(formats.map(format => {
     const items = candidates.filter(item => item.format === format);
