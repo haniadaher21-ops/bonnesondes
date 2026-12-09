@@ -69,7 +69,7 @@ test('reject older uploads, short tracks, jazz, interviews and disabled embeds',
  assert.equal(verifiedYouTubeMix({...video(),snippet:{...video().snippet,tags:['jazz']}},'2026-11-23','2026-11-22',channel()),undefined);
 });
 test('search verifies view counts and subscriber counts through two different official APIs',async()=>{
- let searches=0,videos=0,channels=0,uploads=0;const valid=video();const requestedChannels=[];
+ let searches=0,videos=0,channels=0,uploads=0;const valid=video();const requestedChannels=[];const searchOrders=new Set();
  const fetcher=async(url,args)=>{
   const target=new URL(url);
   assert.equal(args.headers['x-goog-api-key'],'fixture-api-key');
@@ -78,7 +78,8 @@ test('search verifies view counts and subscriber counts through two different of
     searches++;
     if(target.searchParams.has('channelId'))requestedChannels.push(target.searchParams.get('channelId'));
     assert.ok(['2025-11-23T00:00:00Z','2026-11-09T00:00:00Z'].includes(target.searchParams.get('publishedAfter')));
-    assert.equal(target.searchParams.get('order'),target.searchParams.has('channelId')?'date':'viewCount');
+    const order=target.searchParams.get('order');
+    assert.ok(['date','relevance','viewCount'].includes(order));searchOrders.add(order);
     return Response.json({items:[{id:{videoId:valid.id}},{id:{videoId:valid.id}}]});
   }
   if(target.pathname.endsWith('/videos')){
@@ -102,6 +103,7 @@ test('search verifies view counts and subscriber counts through two different of
  };
  const r=await collectYouTubeMixes({startsOn:'2026-11-23',today:'2026-11-22',profile:{explore:['Soul']},key:'fixture-api-key',fetcher});
  assert.ok(searches<=9);
+ assert.deepEqual([...searchOrders].sort(),['date','relevance','viewCount']);
  assert.deepEqual(requestedChannels,[]);
  assert.equal(uploads,targetedMixChannels.length);
  assert.equal(r.curatorCoverage.length,targetedMixChannels.length);
