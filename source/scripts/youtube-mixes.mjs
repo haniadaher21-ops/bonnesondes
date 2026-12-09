@@ -1,3 +1,4 @@
+import {episodeEditorialEvidence,attachCuratorEditorialProfiles,profiledEditorialFit} from './curator-editorial-profile.mjs';
 import {documentedMixStyles} from './mix-style-evidence.mjs';
 import {enrichCarterTracklists} from './club-carter-tracklists.mjs';
 import {youtubeDescriptionTracks,tracklistEvidence,clubCarterTracks} from './mix-tracklists.mjs';
@@ -131,6 +132,7 @@ export function verifiedYouTubeMix(video, startsOn, today, channel, referenceCha
   };
   const evidence=tracklistEvidence(parsed.tracks,candidate.url,'youtube-description',new Date(today+'T00:00:00Z'));
   candidate.tracklist=evidence??{status:parsed.status,...(parsed.unresolvedCount&&{unresolvedCount:parsed.unresolvedCount}),sourceUrl:candidate.url,method:'youtube-description',checkedAt:today+'T00:00:00.000Z'};
+  candidate.editorialEvidence=episodeEditorialEvidence(candidate,{description:episode.description,tags:rawTags});
   const cover=sourceUrl(snippet.thumbnails?.high?.url??snippet.thumbnails?.medium?.url);
   if(cover && (cover.hostname==='i.ytimg.com'||cover.hostname==='img.youtube.com'))candidate.artwork=cover.href;
   return candidate;
@@ -145,7 +147,8 @@ export function diverseYouTubeMixPool(items,limit=35){
     bucket.push(item);styles.set(item.mixStyle,bucket);
   }
   for(const [style,bucket] of styles){
-    bucket.sort((a,b)=>Number(b.curatorEstablished)-Number(a.curatorEstablished)
+    bucket.sort((a,b)=>(profiledEditorialFit(b)??.35)-(profiledEditorialFit(a)??.35)
+      || Number(b.curatorEstablished)-Number(a.curatorEstablished)
       || Number(b.tracklist?.status==='available')-Number(a.tracklist?.status==='available')
       || b.date.localeCompare(a.date)||b.viewCount-a.viewCount);
     const byCurator=new Map();
@@ -198,15 +201,18 @@ export function discoveredMixChannels(items,previous=[],known=[],{partial=false}
     if(!id||knownIds.has(id)||isTrustedMixCurator(item)||excludedMixCurator(item)
       ||item.verificationStatus!=='source-verified'||item.curatorFormatVerified!==true
       ||item.mixStyleVerified!==true||item.officialVideo!==true||item.audienceVerified!==true
-      ||!Number.isSafeInteger(item.viewCount)||item.viewCount<minimumMixViews(item))continue;
+      ||!Number.isSafeInteger(item.viewCount)||item.viewCount<minimumMixViews(item)
+      ||item.editorialEvidence?.generic===true)continue;
     const rows=byChannel.get(id)??new Map();
     if(item.embed?.id)rows.set(item.embed.id,item);
     byChannel.set(id,rows);
   }
   const eligible=[...byChannel].map(([id,rows])=>({id,count:rows.size,
-    tracklists:[...rows.values()].filter(x=>x.tracklist?.status==='available').length}))
-    .filter(x=>x.count>=2||x.tracklists>=1)
-    .sort((a,b)=>b.tracklists-a.tracklists||b.count-a.count||a.id.localeCompare(b.id));
+    tracklists:[...rows.values()].filter(x=>x.tracklist?.status==='available').length,
+    profile:[...rows.values()].find(x=>x.curatorEditorialProfile)?.curatorEditorialProfile,
+    best:Math.max(0,...[...rows.values()].map(x=>profiledEditorialFit(x)??0))}))
+    .filter(x=>(x.count>=2||x.tracklists>=1)&&x.profile?.score>=.40&&x.best>=.40)
+    .sort((a,b)=>b.profile.score-a.profile.score||b.best-a.best||b.tracklists-a.tracklists||b.count-a.count||a.id.localeCompare(b.id));
   const fresh=eligible.filter(x=>!oldIds.has(x.id));
   const retained=eligible.filter(x=>oldIds.has(x.id));
   // Leave room for new discoveries without losing the entire watch list each day.
@@ -321,7 +327,7 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
   }
   // The supplied examples measure recall, but are already known to the owner.
   // Never count them as fresh discoveries or put them in the recommendation pool.
-  const discoveries=candidates.filter(v=>!referenceMixIds.includes(v.embed?.id));
+  const discoveries=attachCuratorEditorialProfiles(candidates.filter(v=>!referenceMixIds.includes(v.embed?.id)));
   const searchUnknown=videos.filter(v=>searchVideoIds.has(v.id)&&!knownSourceIds.includes(v.snippet?.channelId));
   const discoveryCoverage={searches:searchCoverage,unknownVideos:searchUnknown.length,
     unknownChannels:new Set(searchUnknown.map(v=>v.snippet?.channelId).filter(channelIdValid)).size,
@@ -355,7 +361,7 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
   const archivePool=diverseYouTubeMixPool(older.filter(v=>!isTrustedMixCurator(v)),35);
   const pool=diverseYouTubeMixPool([...recentPool,...referencePool,...archivePool],90);
   const carterTracks=await enrichCarterTracklists(pool,{fetcher,now:new Date(today+'T00:00:00Z')});
-  const items=carterTracks.items;
+  const items=attachCuratorEditorialProfiles(carterTracks.items.map(item=>item.editorialEvidence?.version===1&&item.tracklist?.status==='available'?{...item,editorialEvidence:{...item.editorialEvidence,trackCount:Math.min(100,item.tracklist.tracks?.length??0),artistCount:Math.min(100,new Set((item.tracklist.tracks??[]).map(t=>String(t.artist??'').trim().toLowerCase()).filter(Boolean)).size)}}:item));
   for(const row of curatorCoverage)row.retained=items.filter(v=>v.creator===row.channel).length;
   const references=referenceMixIds.map(id=>{const v=videos.find(x=>x.id===id)??seeds.find(x=>x.id===id);const s=v?.snippet;return {id,title:s?.title,channel:s?.channelTitle,date:s?.publishedAt?.slice(0,10),views:v?.statistics?.viewCount,style:candidates.find(c=>c.embed?.id===id)?.mixStyle??(s&&classifyYouTubeMixStyle(s)),durationSeconds:durationSeconds(v?.contentDetails?.duration),minimumViews:referenceChannels.has(s?.channelId)?20000:100000,embeddable:v?.status?.embeddable,eligible:candidates.some(c=>c.embed?.id===id),rejectionChecks:v?{genreExcluded:excludesJazz({format:'Radio show',title:s?.title,tags:tagsOf(episodeMetadata(s)),genre:String(episodeMetadata(s)?.description??'').slice(0,250)})||excludesElectronicMix({title:s?.title,tags:tagsOf(episodeMetadata(s)),genre:String(episodeMetadata(s)?.description??'').slice(0,250)}),titleExcluded:notMix.test(s?.title??'')||spamTitle.test(s?.title??''),belowAudience:Number(v.statistics?.viewCount)<20000,unavailable:v.status?.privacyStatus!=='public'||v.status?.embeddable!==true,tooShort:durationSeconds(v.contentDetails?.duration)<1200}:undefined,recent:!!s&&s.publishedAt?.slice(0,10)>=recentStart};});
   return {items,carterTracklists:{attempted:carterTracks.attempted,available:carterTracks.available},status:errors.length?'partial: '+errors.length+' provider request(s) unavailable':'ok',found:found.size,eligible:discoveries.length,recentEligible:recent.length,queries:queries.length,discoveryCoverage,references,curatorCoverage,watchChannelIds:nextWatchChannelIds,leadChannelIds:nextLeadChannelIds,requestErrors:Object.fromEntries([...new Set(errors)].map(x=>[x,errors.filter(y=>y===x).length])),watchIds:videos.filter(v=>v.snippet?.publishedAt?.slice(0,10)>=recentStart&&v.status?.privacyStatus==='public'&&v.status?.embeddable===true&&classifyYouTubeMixStyle(v.snippet)).map(v=>v.id).slice(0,100)};
