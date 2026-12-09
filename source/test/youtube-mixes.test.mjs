@@ -91,22 +91,25 @@ test('search verifies view counts and subscriber counts through two different of
   if(target.pathname.endsWith('/playlistItems')){
     uploads++;
     assert.ok(target.searchParams.get('playlistId').startsWith('fixture-uploads-'));
+    assert.equal(target.searchParams.get('maxResults'),target.searchParams.get('playlistId')==='fixture-uploads-'+channelId?'12':'50');
     return Response.json({items:[{contentDetails:{videoId:valid.id,videoPublishedAt:valid.snippet.publishedAt}}]});
   }
   if(target.pathname.endsWith('/channels')){
-    if(target.searchParams.get('part')==='contentDetails,snippet')return Response.json({items:targetedMixChannels.map(x=>({id:x.channelId,contentDetails:{relatedPlaylists:{uploads:'fixture-uploads-'+x.channelId}}}))});
+    if(target.searchParams.get('part')==='contentDetails,snippet')return Response.json({items:[...targetedMixChannels,{channelId}].map(x=>({id:x.channelId,snippet:{title:'Fixture selector'},contentDetails:{relatedPlaylists:{uploads:'fixture-uploads-'+x.channelId}}}))});
     channels++;
     assert.equal(target.searchParams.get('id'),channelId);
     return Response.json({items:[channel()]});
   }
   throw new Error('Unexpected YouTube endpoint');
  };
- const r=await collectYouTubeMixes({startsOn:'2026-11-23',today:'2026-11-22',profile:{explore:['Soul']},key:'fixture-api-key',fetcher});
+ const r=await collectYouTubeMixes({startsOn:'2026-11-23',today:'2026-11-22',profile:{explore:['Soul']},key:'fixture-api-key',fetcher,watchChannelIds:[channelId]});
  assert.ok(searches<=9);
  assert.deepEqual([...searchOrders].sort(),['date','relevance','viewCount']);
  assert.deepEqual(requestedChannels,[]);
- assert.equal(uploads,targetedMixChannels.length);
- assert.equal(r.curatorCoverage.length,targetedMixChannels.length);
+ assert.equal(uploads,targetedMixChannels.length+1);
+ assert.equal(r.curatorCoverage.length,targetedMixChannels.length+1);
+ assert.ok(r.curatorCoverage.some(x=>x.discovered===true));
+ assert.deepEqual(r.watchChannelIds,[]); // One episode without a tracklist does not establish a source.
  assert.equal(videos,2);assert.equal(channels,1);
  assert.equal(r.recentEligible,1);assert.equal(r.references.length,3);
  assert.equal(r.items.length,1);
