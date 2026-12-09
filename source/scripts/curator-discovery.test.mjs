@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {discoveredMixChannels,MAX_DISCOVERED_CHANNELS} from './youtube-mixes.mjs';
+import {discoveredMixChannels,MAX_DISCOVERED_CHANNELS,linkedCuratorChannels} from './youtube-mixes.mjs';
 import {minimumMixViews} from '../editorial/youtube-curation.mjs';
 
 const channel=n=>'UC'+String(n).padStart(22,'0');
@@ -30,4 +30,13 @@ test('watch list is bounded, revalidated and resilient to partial provider failu
   assert.ok(watched.includes(channel(1)));
   assert.deepEqual(discoveredMixChannels([],previous,[],{partial:true}),previous);
   assert.deepEqual(discoveredMixChannels([],previous),[]);
+});
+
+test('linked channels are bounded public leads, not arbitrary mentions or spoofed hosts',()=>{
+  const text='Guest: https://www.youtube.com/@GuestSelector\n'
+    +'Channel: https://youtube.com/channel/'+channel(42)+'?sub_confirmation=1\n'
+    +'Duplicate https://www.youtube.com/@guestselector\n'
+    +'@not-a-url https://youtube.com.evil.test/@Bad https://youtube.com/watch?v=abc https://youtu.be/abc';
+  assert.deepEqual(linkedCuratorChannels([text]),[{handle:'@GuestSelector'},{id:channel(42)}]);
+  assert.equal(linkedCuratorChannels([Array.from({length:40},(_,i)=>'https://youtube.com/@guest'+i).join(' ')]).length,30);
 });
