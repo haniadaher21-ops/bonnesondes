@@ -35,9 +35,8 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           BONNES_ONDES_RUNNER_TOKEN: ${{ secrets.BONNES_ONDES_RUNNER_TOKEN }}
-          YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BEFORE_SHA: d856bd7756a3866f42366c93eb24aff75a882ce7
+          BEFORE_SHA: b8b41b2372447ee248fb72a66ed9da9575fb66f6
         run: |
           git worktree add --quiet --detach "$RUNNER_TEMP/bo-mixes-before" "$BEFORE_SHA"
           ln -s "$PWD/node_modules" "$RUNNER_TEMP/bo-mixes-before/source/node_modules"
@@ -49,7 +48,6 @@ jobs:
           import {normalizeTasteProfile} from './editorial/taste-profile.mjs';
           import {weeklyShortlist,nextEditionMonday} from './scripts/weekly-ranking.mjs';
           import {legacyEdition,legacyItems,publishedFile,readJson,readRecommendationHistory} from './scripts/editorial-files.mjs';
-          import {collectYouTubeMixes} from './scripts/youtube-mixes.mjs';
           import {discover} from './scripts/discovery.mjs';
           import {enrichRadioTracklists} from './scripts/mix-tracklists.mjs';
           import {attachCuratorEditorialProfiles} from './scripts/curator-editorial-profile.mjs';
@@ -72,22 +70,11 @@ jobs:
             const previous=remote.state.candidates.filter(x=>x.format==='Radio show');
             assert.ok(previous.length);
             stage='collection';
-            // Public queries only. Never pass private Spotify preferences to providers.
-            // Stop further search calls after the first 429 in this preview.
-            let searchLimited=false;
-            const fetcher=async(url,options)=>{
-              const u=new URL(url);
-              const search=u.hostname==='www.googleapis.com'&&u.pathname.endsWith('/search');
-              if(search&&searchLimited)return new Response(JSON.stringify({error:{errors:[{reason:'previewSearchBackoff'}]}}),{status:429});
-              const response=await fetch(url,options);
-              if(search&&response.status===429)searchLimited=true;
-              return response;
-            };
-            const [radio,youtube]=await Promise.all([
-              discover({sources,now,existing:known,fetcher}),
-              collectYouTubeMixes({startsOn,today,key:process.env.YOUTUBE_DATA_API_KEY,fetcher,recentOnly:true,
-                watchIds:remote.state.youtubeMixWatchIds??[],watchChannelIds:remote.state.youtubeMixWatchChannelIds??[],leadChannelIds:remote.state.youtubeMixLeadChannelIds??[]})
-            ]);
+            // Use the existing verified YouTube cache for this regression.
+            // No further YouTube searches while the API is rate-limited.
+            const fetcher=fetch;
+            const radio=await discover({sources,now,existing:known,fetcher});
+            const youtube={items:[],status:'cache-only; no YouTube requests',found:0,eligible:0,requestErrors:{}};
             const fresh=[...radio.candidates,...youtube.items.map(x=>({...x,collectedAt:date}))].filter(x=>x.format==='Radio show');
             const rolled=rollCandidates(previous,fresh,now);
             const failed=new Set(radio.sources.filter(x=>x.status==='error').map(x=>x.sourceId));
@@ -108,7 +95,7 @@ jobs:
             const before=baseline.weeklyShortlist(options),after=weeklyShortlist(options);
             const freshIds=new Set(fresh.map(x=>x.id));
             const compact=row=>({id:row.item.id,title:row.item.title,creator:row.item.creator,source:row.item.source,sourceId:row.item.sourceId,url:row.item.url,date:row.item.date,
-              tags:row.item.tags??[],style:row.mixUniverse,score:row.score,adjustedScore:row.mixAdjustedScore,diversityAdjustment:row.mixDiversityAdjustment,
+              tags:row.item.tags??[],style:row.mixUniverse,score:row.score,adjustedScore:row.mixAdjustedScore,diversityAdjustment:row.mixDiversityAdjustment,historyPenalty:row.mixHistoryPenalty??0,
               editorialFit:row.editorialWork?.editorialFit,styleMatch:row.editorialWork?.styleMatch,artistFit:row.editorialWork?.artistFit,
               curatorScore:row.item.curatorEditorialProfile?.score,sampleSize:row.item.curatorEditorialProfile?.sampleSize,
               tracks:row.item.tracklist?.tracks?.length??0,verifiedTracklist:row.tracklistAffinity?.available===true,fresh:freshIds.has(row.item.id)});
