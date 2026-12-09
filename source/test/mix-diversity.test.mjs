@@ -8,9 +8,9 @@ test('diversity rewards a different musical universe, not a different label for 
  const first=item('Neo Soul & R&B','rnb');
  assert.equal(mixUniverse(first),'soul-rnb');
  assert.equal(mixDiversityBonus(item('Soul selection','soul'),[first]),-18);
- assert.equal(mixDiversityBonus(item('Dream pop vinyl session','pop'),[first]),24);
- assert.equal(mixDiversityBonus(item('Indie folk session','folk'),[first]),24);
- assert.equal(mixDiversityBonus(item('Hip-hop radio set','rap'),[first]),24);
+ assert.equal(mixDiversityBonus(item('Dream pop vinyl session','pop'),[first]),14);
+ assert.equal(mixDiversityBonus(item('Indie folk session','folk'),[first]),14);
+ assert.equal(mixDiversityBonus(item('Hip-hop radio set','rap'),[first]),14);
  assert.equal(mixDiversityBonus(item('Funk vinyl set','funk'),[first]),0);
  assert.equal(mixUniverse(item('A handpicked selection','curated')),'');
 });
@@ -65,13 +65,13 @@ test('a verified mixed episode is not collapsed to its first classified genre',(
  assert.equal(mixUniverse(carter),'eclectic');
  assert.deepEqual(Object.keys(profile.weights).sort(),['alternative','funk-house','soul-rnb']);
  assert.ok(Math.abs(profile.weights.alternative-1/3)<1e-8);
- assert.equal(mixDiversityBonus(carter,[item('Late Night R&B','rnb')]),2);
+ assert.equal(mixDiversityBonus(carter,[item('Late Night R&B','rnb')]),-1.33);
  assert.equal(mixDiversityBonus(item('Soul selection','soul'),[item('Late Night R&B','rnb')]),-18);
 });
 test('eclectic profiles compare their actual genre overlap, not their shared summary',()=>{
  const a=item('Indie pop and folk','pop'),b=item('Hip hop and reggae','rap');
  assert.equal(mixUniverse(a),'eclectic');assert.equal(mixUniverse(b),'eclectic');
- assert.equal(mixDiversityBonus(b,[a]),24);
+ assert.equal(mixDiversityBonus(b,[a]),14);
  assert.equal(mixDiversityBonus(a,[a]),-18);
  assert.equal(mixDiversityBonus(item('Funk and house','funk'),[a]),0);
  assert.equal(mixDiversityBonus(item('A handpicked selection','curated'),[a]),0);
@@ -83,6 +83,9 @@ test('style evidence is deduplicated and sparse artist metadata cannot define a 
  assert.equal(a.evidence,'artists');assert.equal(a.documentedArtists,3);
  assert.equal(Object.keys(a.weights).length,3);
  assert.deepEqual(mixGenreProfile(item('City pop','global')).weights,{global:1});
+ assert.deepEqual(mixGenreProfile(item('Hip hop & Salsa','rap')).weights,{'hip-hop':.5,global:.5});
+ assert.equal(mixUniverse(x,[['indie rock'],['dream pop'],['hip hop']]),'alternative');
+ assert.ok(mixGenreProfile(x,[['indie rock'],['dream pop'],['hip hop']]).weights['hip-hop']>0);
  assert.deepEqual(mixGenreProfile(item('Indie folk','folk')).weights,{folk:1});
  assert.deepEqual(mixGenreProfile(item('Soulful house','light-house')).weights,{'funk-house':1});
  const y={...item('Radio #1','soul',['soul','soul','soul','funk']),styleEvidence:{tags:['soul','indie pop','soul']}};

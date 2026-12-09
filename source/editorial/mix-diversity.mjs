@@ -5,7 +5,7 @@ const genreFamilies=[
  ['folk',/\b(?:folk|americana|acoustic|singer songwriter|country)\b/i],
  ['hip-hop',/\b(?:hip hop|rap|grime|boom bap|cloud rap)\b/i],
  ['soul-rnb',/\b(?:r\s*&\s*b|rnb|soul|motown|blues|slow jams|new jack swing)\b/i],
- ['global',/\b(?:city pop|reggae|dub|bossa nova|samba|cumbia|afrobeats|afropop|highlife|world music|latin|mpb)\b/i],
+ ['global',/\b(?:city pop|reggae|dub|bossa nova|samba|salsa|bolero|cumbia|afrobeats|afropop|highlife|world music|latin|mpb)\b/i],
  ['downtempo',/\b(?:trip hop|downtempo|ambient|chillwave)\b/i],
  ['funk-house',/\b(?:funk|house|disco|boogie)\b/i]
 ];
@@ -13,7 +13,7 @@ const primary={rnb:'soul-rnb',soul:'soul-rnb',blues:'soul-rnb',pop:'alternative'
 // Treat compound styles as one family rather than double-counting their words.
 function familiesOf(text){
  const s=norm(text).replace(/\b(?:soulful|deep|mellow|light|soft|chill|funky|disco|organic|balearic|afro|vocal)\s+house\b/g,'house').replace(/\b(?:soul|jazz)\s+funk\b/g,'funk');
- const withoutGlobal=s.replace(/\bcity pop\b/g,'').replace(/\bindie folk\b/g,'folk');
+ const withoutGlobal=s.replace(/\b(?:city|latin) pop\b/g,'').replace(/\bindie folk\b/g,'folk');
  return genreFamilies.filter(([family,p])=>p.test(family==='alternative'?withoutGlobal:s)).map(([family])=>family);
 }
 const unique=values=>[...new Set(values)];
@@ -54,7 +54,7 @@ export function mixGenreProfile(item,trackGenres=[]){
 export function summarizeMixProfile(profile){
  const ranked=Object.entries(profile?.weights??{}).sort((a,b)=>b[1]-a[1]);
  if(!ranked.length)return '';
- return ranked.length===1||ranked[0][1]>=.8?ranked[0][0]:'eclectic';
+ return ranked.length===1||ranked[0][1]>=(profile.evidence==='artists'?2/3:.8)?ranked[0][0]:'eclectic';
 }
 // Backward-compatible human-readable summary; never use this label to compute
 // overlap, since two eclectic episodes can cover very different genres.
@@ -68,6 +68,8 @@ export function mixDiversityBonus(item,chosen){
  // Repeated same-family sets retain the old -18 per match. A house/funk-only
  // set gets no diversity reward, and unknown evidence never creates novelty.
  const novelty=Object.entries(weights).filter(([f])=>preferred(f)).reduce((acc,[f,w])=>acc+Math.max(0,w-Math.max(0,...prior.map(p=>p[f]??0))),0);
- const overlap=prior.reduce((acc,p)=>acc+Object.entries(weights).filter(([f])=>preferred(f)).reduce((a,[f,w])=>a+Math.min(w,p[f]??0),0),0);
- return Math.round((24*novelty-18*overlap)*100)/100;
+ const overlap=prior.reduce((acc,p)=>acc+Object.entries(weights).reduce((a,[f,w])=>a+Math.min(w,p[f]??0),0),0);
+ // Cap positive novelty below the repeat penalty: a new genre must not
+ // overwhelm a substantially stronger editorial/musical candidate.
+ return Math.round((14*novelty-18*overlap)*100)/100;
 }
