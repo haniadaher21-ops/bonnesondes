@@ -73,3 +73,38 @@ export function mixDiversityBonus(item,chosen){
  // overwhelm a substantially stronger editorial/musical candidate.
  return Math.round((14*novelty-18*overlap)*100)/100;
 }
+
+// Cross-curator repetition: the same mood compilation can recur under a
+// different name or channel. Keep artist-led/scene-led formats distinct.
+export function mixFormatFamily(item){
+ const title=norm(String(item?.title??'').split(/[|｜]/)[0]);
+ const genres=mixGenreProfile(item).weights;
+ if(/\b(?:in focus|guide to|mixtape de|tribute to|retrospective|discography|dedicated to)\b/i.test(title))return '';
+ if((genres['soul-rnb']??0)>=.5&&/\b(?:late night|soft girl|slow jams|throwbacks?|old school|chill|mood|rnb playlist|r&b playlist|r&b mix|rnb mix)\b/i.test(title))return 'mood-rnb';
+ if(/\b(?:indie playlist|dream pop playlist|chill playlist|night drive playlist|music for studying)\b/i.test(title))return 'mood-playlist';
+ return '';
+}
+export function mixHistoryPenalty(item,earlier=[],startsOn){
+ const format=mixFormatFamily(item);
+ if(!format)return 0;
+ const weights=mixGenreProfile(item).weights;
+ let penalty=0;
+ for(const edition of earlier){
+   const age=(Date.parse(startsOn)-Date.parse(edition.startsOn))/86400000;
+   if(!Number.isFinite(age)||age<=0||age>28)continue;
+   if((edition.mixes??[]).some(old=>mixFormatFamily(old)===format)){
+     penalty+=age<=7?12:age<=14?8:age<=21?5:3;
+   }
+ }
+ // The history penalty is about repeated formula, not a ban on soul/R&B.
+ return Math.min(20,penalty);
+}
+// No points for novelty alone: positive bonus depends on corroborated
+// musical affinity. Retain the overlap penalty. No blanket folk exclusion.
+export function mixSelectionDiversity(row,chosen){
+ const raw=mixDiversityBonus(row,chosen);
+ if(raw<=0||!row?.editorialWork)return raw;
+ const {styleMatch=0,artistFit=0}=row.editorialWork;
+ const confidence=Math.min(1,Math.max(0,(styleMatch-.40)/.40,artistFit/.35));
+ return Math.round(raw*.60*confidence*100)/100;
+}
