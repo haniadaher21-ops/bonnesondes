@@ -1,6 +1,6 @@
-import {profiledEditorialFit} from './curator-editorial-profile.mjs';
+import {profiledEditorialFit,episodeEditorialEvidence} from './curator-editorial-profile.mjs';
 import {musicalTags,styleAgreement} from './style-affinity.mjs';
-import {isTrustedMixCurator,editorialReferenceCurators,trustedMixChannels,referenceCurators,discoveryCuratorAnchors} from '../editorial/youtube-curation.mjs';
+import {isTrustedMixCurator} from '../editorial/youtube-curation.mjs';
 import {editorialEndorsement,isNtsMix,isNovaMix,isFipTape,isEditorialRadioMix,isYouTubeMix,excludesJazz,excludesElectronicMix} from './recommendation-policy.mjs';
 const clamp=x=>Math.min(1,Math.max(0,Number.isFinite(x)?x:0));
 const key=x=>String(x??'').normalize('NFKC').toLowerCase().trim().replace(/\s+/gu,' ');
@@ -29,15 +29,13 @@ export function mixEditorialFit(item){
   if(item?.format!=='Radio show'||!['source-verified','editor-verified'].includes(item.verificationStatus)
       ||excludesJazz(item)||excludesElectronicMix(item))return 0;
   if(isEditorialRadioMix(item))return .95;
-  // Fresh, source-specific evidence replaces name-based credit. Cached rows
-  // without this evidence retain their legacy behavior until recollected.
-  const profiled=profiledEditorialFit(item);
-  if(profiled!==null&&(isYouTubeMix(item)||isNtsMix(item)||isNovaMix(item))){
-    const evidence=item.editorialEvidence,p=item.curatorEditorialProfile;
-    // Sparse descriptions and missing tracklists are uncertainty, not a
-    // negative judgment. A provisional floor applies only to previously
-    // verified radio/curator sources with no documented generic signal.
-    // Unknown channels never gain trust or this prior from their own claims.
+  // Apply the same episode evidence model to archived and refreshed items.
+  // Missing descriptions are unknown; a known channel never gets a perfect
+  // score simply because an old candidate predates the evidence schema.
+  const evidence=item.editorialEvidence?.version===1?item.editorialEvidence:episodeEditorialEvidence(item,{tags:item.tags});
+  const profiled=profiledEditorialFit({...item,editorialEvidence:evidence})??0;
+  if(isYouTubeMix(item)||isNtsMix(item)||isNovaMix(item)){
+    const p=item.curatorEditorialProfile;
     const negative=evidence.generic||evidence.seoList||(p?.genericRate??0)>=.25;
     if(!negative){
       if(isYouTubeMix(item)&&isTrustedMixCurator(item)&&item.curatorFormatVerified===true){
@@ -48,15 +46,7 @@ export function mixEditorialFit(item){
     }
     return profiled;
   }
-  if(isYouTubeMix(item)&&item.curatorFormatVerified===true){
-    const channelId=String(item.sourceId??'').match(/^youtube-mix-(UC[\w-]{22})$/)?.[1];
-    const verifiedName=trustedMixChannels.find(c=>c.channelId===channelId)?.name
-      ?? ((item.curatorChannelId===channelId)&&({...referenceCurators,...discoveryCuratorAnchors})[item.curatorReferenceId]);
-    const trusted=isTrustedMixCurator(item);
-    if(trusted&&verifiedName===item.creator&&editorialReferenceCurators.includes(verifiedName))return 1;
-    return trusted?.75:.55;
-  }
-  return (isNtsMix(item)||isNovaMix(item))?.35:isYouTubeMix(item)?.20:0;
+  return 0;
 }
 // Only episode / release / performance tags and independently enriched track
 // credits. Never substitute the channel or DJ's own artist style for the set.
@@ -94,7 +84,7 @@ export function editorialWorkScore(item,{styles=[],affinity,known,now=new Date()
   const supportedNew=mix&&tracklistVerified&&names.length>=2&&(explicitFit>=.35||documented.some(r=>r.fit>=.35));
   const artistFit=clamp((affinity?.points??0)/30);
   const editorialFit=mix?mixEditorialFit(item):0;
-  const editorialExploration=mix&&editorialFit>=.75&&!tags.length
+  const editorialExploration=mix&&(editorialFit>=.75||(isYouTubeMix(item)&&isTrustedMixCurator(item)&&item.curatorFormatVerified===true&&editorialFit>=.5))&&!tags.length
     &&(documented.length===0||style>=.18)
     &&(isYouTubeMix(item)||(isEditorialRadioMix(item)&&tracklistVerified));
   const tasteSupported=style>=.33||artistFit>=.20||(isYouTubeMix(item)&&isTrustedMixCurator(item)&&item.curatorFormatVerified===true)||editorialExploration;
