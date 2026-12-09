@@ -194,7 +194,7 @@ export function linkedCuratorChannels(descriptions){
   }
   return [...found.values()];
 }
-export function discoveredMixChannels(items,previous=[],known=[],{partial=false}={}){
+export function discoveredMixChannels(items,previous=[],known=[],{partial=false,useEditorial=true}={}){
   const knownIds=new Set(known),oldIds=new Set(previous.filter(channelIdValid)),byChannel=new Map();
   for(const item of items){
     const id=String(item.sourceId??'').match(/^youtube-mix-(UC[\w-]{22})$/)?.[1];
@@ -202,7 +202,7 @@ export function discoveredMixChannels(items,previous=[],known=[],{partial=false}
       ||item.verificationStatus!=='source-verified'||item.curatorFormatVerified!==true
       ||item.mixStyleVerified!==true||item.officialVideo!==true||item.audienceVerified!==true
       ||!Number.isSafeInteger(item.viewCount)||item.viewCount<minimumMixViews(item)
-      ||item.editorialEvidence?.generic===true)continue;
+      ||(useEditorial&&item.editorialEvidence?.generic===true))continue;
     const rows=byChannel.get(id)??new Map();
     if(item.embed?.id)rows.set(item.embed.id,item);
     byChannel.set(id,rows);
@@ -211,8 +211,8 @@ export function discoveredMixChannels(items,previous=[],known=[],{partial=false}
     tracklists:[...rows.values()].filter(x=>x.tracklist?.status==='available').length,
     profile:[...rows.values()].find(x=>x.curatorEditorialProfile)?.curatorEditorialProfile,
     best:Math.max(0,...[...rows.values()].map(x=>profiledEditorialFit(x)??0))}))
-    .filter(x=>(x.count>=2||x.tracklists>=1)&&x.profile?.score>=.40&&x.best>=.40)
-    .sort((a,b)=>b.profile.score-a.profile.score||b.best-a.best||b.tracklists-a.tracklists||b.count-a.count||a.id.localeCompare(b.id));
+    .filter(x=>(x.count>=2||x.tracklists>=1)&&(!useEditorial||x.profile?.score>=.40&&x.best>=.40))
+    .sort((a,b)=>(useEditorial?(b.profile.score-a.profile.score||b.best-a.best):0)||b.tracklists-a.tracklists||b.count-a.count||a.id.localeCompare(b.id));
   const fresh=eligible.filter(x=>!oldIds.has(x.id));
   const retained=eligible.filter(x=>oldIds.has(x.id));
   // Leave room for new discoveries without losing the entire watch list each day.
@@ -361,8 +361,14 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
   const archivePool=diverseYouTubeMixPool(older.filter(v=>!isTrustedMixCurator(v)),35);
   const pool=diverseYouTubeMixPool([...recentPool,...referencePool,...archivePool],90);
   const carterTracks=await enrichCarterTracklists(pool,{fetcher,now:new Date(today+'T00:00:00Z')});
-  const items=attachCuratorEditorialProfiles(carterTracks.items.map(item=>item.editorialEvidence?.version===1&&item.tracklist?.status==='available'?{...item,editorialEvidence:{...item.editorialEvidence,trackCount:Math.min(100,item.tracklist.tracks?.length??0),artistCount:Math.min(100,new Set((item.tracklist.tracks??[]).map(t=>String(t.artist??'').trim().toLowerCase()).filter(Boolean)).size)}}:item));
+  const updated=new Map(carterTracks.items.map(item=>[item.id,item.editorialEvidence?.version===1&&item.tracklist?.status==='available'?{...item,editorialEvidence:{...item.editorialEvidence,trackCount:Math.min(100,item.tracklist.tracks?.length??0),artistCount:Math.min(100,new Set((item.tracklist.tracks??[]).map(t=>String(t.artist??'').trim().toLowerCase()).filter(Boolean)).size)}}:item]));
+  const profiled=new Map(attachCuratorEditorialProfiles(discoveries.map(item=>updated.get(item.id)??item)).map(item=>[item.id,item]));
+  const items=carterTracks.items.map(item=>profiled.get(item.id)??item);
+  // Same underlying candidates, two admissions; no profile or taste data in audit.
+  const baselineWatch=discoveredMixChannels(discoveries,watchedSources,knownSourceIds,{partial:errors.length>0,useEditorial:false});
+  const editorialAudit={before:baselineWatch,after:nextWatchChannelIds,
+    channels:[...new Map(discoveries.filter(x=>x.curatorEditorialProfile).map(x=>[x.sourceId,{id:x.sourceId.slice('youtube-mix-'.length),creator:x.creator,...x.curatorEditorialProfile}])).values()].map(({sampleIds,sourceKey,...row})=>row)};
   for(const row of curatorCoverage)row.retained=items.filter(v=>v.creator===row.channel).length;
   const references=referenceMixIds.map(id=>{const v=videos.find(x=>x.id===id)??seeds.find(x=>x.id===id);const s=v?.snippet;return {id,title:s?.title,channel:s?.channelTitle,date:s?.publishedAt?.slice(0,10),views:v?.statistics?.viewCount,style:candidates.find(c=>c.embed?.id===id)?.mixStyle??(s&&classifyYouTubeMixStyle(s)),durationSeconds:durationSeconds(v?.contentDetails?.duration),minimumViews:referenceChannels.has(s?.channelId)?20000:100000,embeddable:v?.status?.embeddable,eligible:candidates.some(c=>c.embed?.id===id),rejectionChecks:v?{genreExcluded:excludesJazz({format:'Radio show',title:s?.title,tags:tagsOf(episodeMetadata(s)),genre:String(episodeMetadata(s)?.description??'').slice(0,250)})||excludesElectronicMix({title:s?.title,tags:tagsOf(episodeMetadata(s)),genre:String(episodeMetadata(s)?.description??'').slice(0,250)}),titleExcluded:notMix.test(s?.title??'')||spamTitle.test(s?.title??''),belowAudience:Number(v.statistics?.viewCount)<20000,unavailable:v.status?.privacyStatus!=='public'||v.status?.embeddable!==true,tooShort:durationSeconds(v.contentDetails?.duration)<1200}:undefined,recent:!!s&&s.publishedAt?.slice(0,10)>=recentStart};});
-  return {items,carterTracklists:{attempted:carterTracks.attempted,available:carterTracks.available},status:errors.length?'partial: '+errors.length+' provider request(s) unavailable':'ok',found:found.size,eligible:discoveries.length,recentEligible:recent.length,queries:queries.length,discoveryCoverage,references,curatorCoverage,watchChannelIds:nextWatchChannelIds,leadChannelIds:nextLeadChannelIds,requestErrors:Object.fromEntries([...new Set(errors)].map(x=>[x,errors.filter(y=>y===x).length])),watchIds:videos.filter(v=>v.snippet?.publishedAt?.slice(0,10)>=recentStart&&v.status?.privacyStatus==='public'&&v.status?.embeddable===true&&classifyYouTubeMixStyle(v.snippet)).map(v=>v.id).slice(0,100)};
+  return {items,carterTracklists:{attempted:carterTracks.attempted,available:carterTracks.available},status:errors.length?'partial: '+errors.length+' provider request(s) unavailable':'ok',found:found.size,eligible:discoveries.length,recentEligible:recent.length,queries:queries.length,discoveryCoverage,editorialAudit,references,curatorCoverage,watchChannelIds:nextWatchChannelIds,leadChannelIds:nextLeadChannelIds,requestErrors:Object.fromEntries([...new Set(errors)].map(x=>[x,errors.filter(y=>y===x).length])),watchIds:videos.filter(v=>v.snippet?.publishedAt?.slice(0,10)>=recentStart&&v.status?.privacyStatus==='public'&&v.status?.embeddable===true&&classifyYouTubeMixStyle(v.snippet)).map(v=>v.id).slice(0,100)};
 }
