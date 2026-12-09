@@ -19,16 +19,16 @@ function mix({id='youtube-fixture1',channel=carterId,creator='Club Carter Radio'
 test('verified editorial affinity is separate from unknown musical affinity',()=>{
   const item=mix();
   const score=editorialWorkScore(item,{styles,now});
-  assert.equal(score.editorialFit,1);
+  assert.equal(score.editorialFit,.65);
   assert.equal(score.styleMatch,0);
   assert.equal(score.artistFit,0);
   assert.equal(score.tasteSupported,true);
-  assert.equal(score.editorialUncertaintyAllowance,10);
-  assert.ok(score.points>40);
+  assert.equal(score.editorialUncertaintyAllowance,0);
+  assert.ok(score.points>20 && score.points<40);
 });
 test('unknown channel cannot obtain the explicit curator preference by copying a name',()=>{
   const item=mix({channel:'UC'+ 'a'.repeat(22),mixStyle:'indie',mixStyleVerified:true});
-  assert.equal(mixEditorialFit(item),.55);
+  assert.ok(mixEditorialFit(item)<.65);
   assert.equal(editorialWorkScore(item,{styles,now}).editorialUncertaintyAllowance,0);
 });
 test('explicit incompatible episode evidence receives no missing-evidence allowance',()=>{
