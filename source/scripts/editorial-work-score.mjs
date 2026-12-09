@@ -1,6 +1,6 @@
 import {musicalTags,styleAgreement} from './style-affinity.mjs';
-import {isTrustedMixCurator} from '../editorial/youtube-curation.mjs';
-import {editorialEndorsement,isNtsMix,isNovaMix,isFipTape,isEditorialRadioMix,isYouTubeMix} from './recommendation-policy.mjs';
+import {isTrustedMixCurator,editorialReferenceCurators,trustedMixChannels,referenceCurators,discoveryCuratorAnchors} from '../editorial/youtube-curation.mjs';
+import {editorialEndorsement,isNtsMix,isNovaMix,isFipTape,isEditorialRadioMix,isYouTubeMix,excludesJazz,excludesElectronicMix} from './recommendation-policy.mjs';
 const clamp=x=>Math.min(1,Math.max(0,Number.isFinite(x)?x:0));
 const key=x=>String(x??'').normalize('NFKC').toLowerCase().trim().replace(/\s+/gu,' ');
 const mixTags={rnb:'rnb',soul:'soul',blues:'blues',pop:'pop',indie:'indie rock',rock:'rock',folk:'folk',rap:'hip hop',global:'',downtempo:'downtempo','light-house':'house',funk:'funk'};
@@ -22,6 +22,22 @@ export function albumStyleFit(tags,styles){
   }).sort((a,b)=>b-a);
   return clamp((scores[0]??0)+.08*(scores[1]??0));
 }
+// Editorial affinity is independent of the musical artists and genres. Only
+// verified episode formats qualify; a display name alone cannot establish trust.
+export function mixEditorialFit(item){
+  if(item?.format!=='Radio show'||!['source-verified','editor-verified'].includes(item.verificationStatus)
+      ||excludesJazz(item)||excludesElectronicMix(item))return 0;
+  if(isEditorialRadioMix(item))return .95;
+  if(isYouTubeMix(item)&&item.curatorFormatVerified===true){
+    const channelId=String(item.sourceId??'').match(/^youtube-mix-(UC[\w-]{22})$/)?.[1];
+    const verifiedName=trustedMixChannels.find(c=>c.channelId===channelId)?.name
+      ?? ((item.curatorChannelId===channelId)&&({...referenceCurators,...discoveryCuratorAnchors})[item.curatorReferenceId]);
+    const trusted=isTrustedMixCurator(item);
+    if(trusted&&verifiedName===item.creator&&editorialReferenceCurators.includes(verifiedName))return 1;
+    return trusted?.75:.55;
+  }
+  return (isNtsMix(item)||isNovaMix(item))?.35:isYouTubeMix(item)?.20:0;
+}
 // Only episode / release / performance tags and independently enriched track
 // credits. Never substitute the channel or DJ's own artist style for the set.
 export function editorialWorkScore(item,{styles=[],affinity,known,now=new Date(),credits=[],metadata=new Map(),knownArtists=new Set(),tracklistVerified=false}={}){
@@ -36,9 +52,14 @@ export function editorialWorkScore(item,{styles=[],affinity,known,now=new Date()
   const explicitFit=(album||live||!isYouTubeMix(item))?albumStyleFit(tags,styles):styleFit(tags,styles);
   let style=explicitFit;
   if(mix&&tracklistVerified&&documented.length){
-    // Coverage-weighted average: one artist does not define a long mix.
-    const trackFit=documented.reduce((sum,row)=>sum+row.fit,0)/Math.max(1,names.length);
-    style=tags.length ? .75*explicitFit+.25*trackFit:trackFit;
+    // Unknown artist metadata is not negative evidence. Estimate fit on the
+    // documented subset, then discount sparse coverage rather than counting
+    // every unobserved artist as incompatible. One artist cannot define a set.
+    const coverage=documented.length/Math.max(1,names.length);
+    const reliability=Math.min(1,documented.length/4)*(.55+.45*coverage);
+    const observedFit=documented.reduce((sum,row)=>sum+row.fit,0)/documented.length;
+    style=tags.length ? (1-.35*reliability)*explicitFit+.35*reliability*observedFit
+      : observedFit*reliability;
   }
   // An artist's genres are a weaker proxy for a specific performance.
   if(live&&!tags.length&&documented.length)style=.6*documented.reduce((s,r)=>s+r.fit,0)/Math.max(1,names.length);
@@ -47,14 +68,21 @@ export function editorialWorkScore(item,{styles=[],affinity,known,now=new Date()
   if(live)quality=item.verificationStatus==='performance-verified'&&item.officialVideo===true ? .8:0;
   if(mix)quality=(isNtsMix(item)||isNovaMix(item)||isEditorialRadioMix(item)||isYouTubeMix(item))&&['source-verified','editor-verified'].includes(item.verificationStatus)?(.75+(tracklistVerified ? .25:0)):0;
   const age=(+now-Date.parse(item.releaseDate??item.date))/86400000;
-  const window=live?90:mix?(item.mixKind==='curated-mix'?(isTrustedMixCurator(item)?3650:365):14):30;
+  const window=live?90:mix?(item.mixKind==='curated-mix'?(isTrustedMixCurator(item)?3650:365):365):30;
   const freshness=Number.isFinite(age)&&age>=0?clamp(1-age/window):0;
   const newFraction=names.length?names.filter(n=>!knownArtists.has(n)).length/names.length:0;
   const supportedNew=mix&&tracklistVerified&&names.length>=2&&(explicitFit>=.35||documented.some(r=>r.fit>=.35));
   const artistFit=clamp((affinity?.points??0)/30);
-  const tasteSupported=style>=.33||artistFit>=.20||(isYouTubeMix(item)&&isTrustedMixCurator(item)&&item.curatorFormatVerified===true);
+  const editorialFit=mix?mixEditorialFit(item):0;
+  const editorialExploration=mix&&editorialFit>=.75&&!tags.length
+    &&(documented.length===0||style>=.18)
+    &&(isYouTubeMix(item)||(isEditorialRadioMix(item)&&tracklistVerified));
+  const tasteSupported=style>=.33||artistFit>=.20||(isYouTubeMix(item)&&isTrustedMixCurator(item)&&item.curatorFormatVerified===true)||editorialExploration;
   const discovery=mix?(tasteSupported&&supportedNew?newFraction:0):(!known&&tasteSupported&&(style>=.33||affinity?.corroborated>0)?1:0);
-  const unobservedArtistAllowance=mix&&item.curatorFormatVerified===true&&!names.length&&style>=.33?4:0;
-  const points=mix?40*style+35*artistFit+15*quality+5*discovery+5*freshness+unobservedArtistAllowance:live?40*style+35*artistFit+15*quality+5*discovery+5*freshness:50*style+25*artistFit+15*quality+5*discovery+5*freshness;
-  return {points:Math.round(points*100)/100,styleEvidence:tags.length>0,styleMatch:style,artistFit,tasteSupported,quality,discovery,freshness,documentedCredits:documented.length,totalCredits:names.length};
+  // A bounded exploration allowance is separate from musical affinity. It is
+  // never awarded when episode genre evidence actually contradicts the profile.
+  const editorialUncertaintyAllowance=editorialExploration&&editorialFit>=.90
+    ? 10*(1-Math.min(1,documented.length/4)):0;
+  const points=mix?30*style+25*artistFit+25*editorialFit+10*quality+5*discovery+5*freshness+editorialUncertaintyAllowance:live?40*style+35*artistFit+15*quality+5*discovery+5*freshness:50*style+25*artistFit+15*quality+5*discovery+5*freshness;
+  return {points:Math.round(points*100)/100,styleEvidence:tags.length>0,styleMatch:style,artistFit,tasteSupported,quality,discovery,freshness,documentedCredits:documented.length,totalCredits:names.length,...(mix&&{editorialFit,editorialExploration,editorialUncertaintyAllowance})};
 }
