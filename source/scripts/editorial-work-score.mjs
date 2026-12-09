@@ -56,7 +56,7 @@ export function editorialWorkScore(item,{styles=[],affinity,known,now=new Date()
     // documented subset, then discount sparse coverage rather than counting
     // every unobserved artist as incompatible. One artist cannot define a set.
     const coverage=documented.length/Math.max(1,names.length);
-    const reliability=Math.min(1,documented.length/4)*(.55+.45*coverage);
+    const reliability=documented.length===1?Math.min(.2,.85*coverage):Math.min(1,documented.length/4)*(.55+.45*coverage);
     const observedFit=documented.reduce((sum,row)=>sum+row.fit,0)/documented.length;
     style=tags.length ? (1-.35*reliability)*explicitFit+.35*reliability*observedFit
       : observedFit*reliability;
