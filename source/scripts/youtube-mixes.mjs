@@ -132,7 +132,7 @@ export function verifiedYouTubeMix(video, startsOn, today, channel, referenceCha
   };
   const evidence=tracklistEvidence(parsed.tracks,candidate.url,'youtube-description',new Date(today+'T00:00:00Z'));
   candidate.tracklist=evidence??{status:parsed.status,...(parsed.unresolvedCount&&{unresolvedCount:parsed.unresolvedCount}),sourceUrl:candidate.url,method:'youtube-description',checkedAt:today+'T00:00:00.000Z'};
-  candidate.editorialEvidence=episodeEditorialEvidence(candidate,{description:episode.description,tags:rawTags});
+  candidate.editorialEvidence=episodeEditorialEvidence(candidate,{description:episode.description,tags:rawTags,channelDescription:channel?.snippet?.description??''});
   const cover=sourceUrl(snippet.thumbnails?.high?.url??snippet.thumbnails?.medium?.url);
   if(cover && (cover.hostname==='i.ytimg.com'||cover.hostname==='img.youtube.com'))candidate.artwork=cover.href;
   return candidate;
@@ -316,7 +316,7 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
   const channelIds=[...new Set(videos.map(x=>x.snippet?.channelId).filter(channelIdValid))];
   for(let offset=0;offset<channelIds.length;offset+=50){
     try{
-      const data=await request('channels',{part:'statistics',id:channelIds.slice(offset,offset+50).join(',')});
+      const data=await request('channels',{part:'statistics,snippet',id:channelIds.slice(offset,offset+50).join(',')});
       if(!Array.isArray(data.items))throw new Error('YouTube channels invalid response');
       for(const channel of data.items)channels.set(channel.id,channel);
     }catch(e){errors.push(String(e.message).slice(0,90));}
@@ -353,6 +353,16 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
     if(!channelIdValid(id)||skipLeads.has(id))continue;
     nextLeadChannelIds.push(id);skipLeads.add(id);
   }
+  // A strong single episode merits a one-cycle probe, not admission. Keep
+  // link-derived leads and editorial probes distinct in the audit.
+  const editorialProbeIds=[];
+  for(const item of discoveries.filter(x=>!isTrustedMixCurator(x)&&x.curatorEditorialProfile?.sampleSize===1
+      &&x.curatorEditorialProfile.score>=.45&&x.editorialEvidence?.format&& !x.editorialEvidence.generic
+      &&(x.editorialEvidence.theme||x.editorialEvidence.cultural)).sort((a,b)=>(profiledEditorialFit(b)??0)-(profiledEditorialFit(a)??0))){
+    const id=item.sourceId.slice('youtube-mix-'.length);
+    if(!channelIdValid(id)||skipLeads.has(id)||nextLeadChannelIds.length+editorialProbeIds.length>=MAX_LINKED_CURATOR_LEADS)continue;
+    editorialProbeIds.push(id);skipLeads.add(id);
+  }
   const recent=discoveries.filter(v=>v.date>=recentStart);
   const older=discoveries.filter(v=>v.date<recentStart);
   for(const row of curatorCoverage){row.eligible=discoveries.filter(v=>v.creator===row.channel).length;row.recentEligible=recent.filter(v=>v.creator===row.channel).length;}
@@ -366,9 +376,9 @@ export async function collectYouTubeMixes({startsOn,today,profile={},key,fetcher
   const items=carterTracks.items.map(item=>profiled.get(item.id)??item);
   // Same underlying candidates, two admissions; no profile or taste data in audit.
   const baselineWatch=discoveredMixChannels(discoveries,watchedSources,knownSourceIds,{partial:errors.length>0,useEditorial:false});
-  const editorialAudit={before:baselineWatch,after:nextWatchChannelIds,
+  const editorialAudit={before:baselineWatch,after:nextWatchChannelIds,linkedLeads:nextLeadChannelIds,editorialProbeIds,
     channels:[...new Map(discoveries.filter(x=>x.curatorEditorialProfile).map(x=>[x.sourceId,{id:x.sourceId.slice('youtube-mix-'.length),creator:x.creator,...x.curatorEditorialProfile}])).values()].map(({sampleIds,sourceKey,...row})=>row)};
   for(const row of curatorCoverage)row.retained=items.filter(v=>v.creator===row.channel).length;
   const references=referenceMixIds.map(id=>{const v=videos.find(x=>x.id===id)??seeds.find(x=>x.id===id);const s=v?.snippet;return {id,title:s?.title,channel:s?.channelTitle,date:s?.publishedAt?.slice(0,10),views:v?.statistics?.viewCount,style:candidates.find(c=>c.embed?.id===id)?.mixStyle??(s&&classifyYouTubeMixStyle(s)),durationSeconds:durationSeconds(v?.contentDetails?.duration),minimumViews:referenceChannels.has(s?.channelId)?20000:100000,embeddable:v?.status?.embeddable,eligible:candidates.some(c=>c.embed?.id===id),rejectionChecks:v?{genreExcluded:excludesJazz({format:'Radio show',title:s?.title,tags:tagsOf(episodeMetadata(s)),genre:String(episodeMetadata(s)?.description??'').slice(0,250)})||excludesElectronicMix({title:s?.title,tags:tagsOf(episodeMetadata(s)),genre:String(episodeMetadata(s)?.description??'').slice(0,250)}),titleExcluded:notMix.test(s?.title??'')||spamTitle.test(s?.title??''),belowAudience:Number(v.statistics?.viewCount)<20000,unavailable:v.status?.privacyStatus!=='public'||v.status?.embeddable!==true,tooShort:durationSeconds(v.contentDetails?.duration)<1200}:undefined,recent:!!s&&s.publishedAt?.slice(0,10)>=recentStart};});
-  return {items,carterTracklists:{attempted:carterTracks.attempted,available:carterTracks.available},status:errors.length?'partial: '+errors.length+' provider request(s) unavailable':'ok',found:found.size,eligible:discoveries.length,recentEligible:recent.length,queries:queries.length,discoveryCoverage,editorialAudit,references,curatorCoverage,watchChannelIds:nextWatchChannelIds,leadChannelIds:nextLeadChannelIds,requestErrors:Object.fromEntries([...new Set(errors)].map(x=>[x,errors.filter(y=>y===x).length])),watchIds:videos.filter(v=>v.snippet?.publishedAt?.slice(0,10)>=recentStart&&v.status?.privacyStatus==='public'&&v.status?.embeddable===true&&classifyYouTubeMixStyle(v.snippet)).map(v=>v.id).slice(0,100)};
+  return {items,carterTracklists:{attempted:carterTracks.attempted,available:carterTracks.available},status:errors.length?'partial: '+errors.length+' provider request(s) unavailable':'ok',found:found.size,eligible:discoveries.length,recentEligible:recent.length,queries:queries.length,discoveryCoverage,editorialAudit,references,curatorCoverage,watchChannelIds:nextWatchChannelIds,leadChannelIds:[...nextLeadChannelIds,...editorialProbeIds],requestErrors:Object.fromEntries([...new Set(errors)].map(x=>[x,errors.filter(y=>y===x).length])),watchIds:videos.filter(v=>v.snippet?.publishedAt?.slice(0,10)>=recentStart&&v.status?.privacyStatus==='public'&&v.status?.embeddable===true&&classifyYouTubeMixStyle(v.snippet)).map(v=>v.id).slice(0,100)};
 }
