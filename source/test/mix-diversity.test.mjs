@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mixUniverse,mixDiversityBonus,mixGenreProfile} from '../editorial/mix-diversity.mjs';
+import {mixUniverse,mixDiversityBonus,mixGenreProfile,mixFormatFamily,mixHistoryPenalty,mixSelectionDiversity} from '../editorial/mix-diversity.mjs';
 import {verifiedYouTubeMix,diverseYouTubeMixPool} from '../scripts/youtube-mixes.mjs';
 import {hasMixStyle} from '../editorial/youtube-curation.mjs';
 const item=(title,mixStyle,tags=[])=>({format:'Radio show',title,mixStyle,tags});
@@ -33,7 +33,7 @@ test('collection balances selectors as well as genres',()=>{
 import {mixCuratorPriority} from '../editorial/youtube-curation.mjs';
 import {weeklyShortlist} from '../scripts/weekly-ranking.mjs';
 import {emptyTasteProfile} from '../editorial/taste-profile.mjs';
-import {editorialWorkScore} from '../scripts/editorial-work-score.mjs';
+import {editorialWorkScore,mixEditorialFit} from '../scripts/editorial-work-score.mjs';
 const date='2026-12-01', now=new Date('2026-12-06T12:00:00Z');
 const clip=(channelId,channelTitle,title,id='abcdefghijk',views='25000')=>({id,snippet:{title,channelId,channelTitle,publishedAt:date+'T00:00:00Z',description:'',tags:[]},status:{privacyStatus:'public',embeddable:true},contentDetails:{duration:'PT1H'},statistics:{viewCount:views}});
 const noise='UCAm0DrrOiyi8Mk4T9ODIRmw',carter='UCAXMTH-2JBq2C96-WKlgdmw',analog='UC8TZwtZ17WKFJSmwTZQpBTA';
@@ -90,4 +90,28 @@ test('style evidence is deduplicated and sparse artist metadata cannot define a 
  assert.deepEqual(mixGenreProfile(item('Soulful house','light-house')).weights,{'funk-house':1});
  const y={...item('Radio #1','soul',['soul','soul','soul','funk']),styleEvidence:{tags:['soul','indie pop','soul']}};
  assert.deepEqual(mixGenreProfile(y).weights,{'soul-rnb':.5,alternative:.5});
+});
+
+test('weekly rotation penalizes repeated mood R&B across different curators, not all R&B',()=>{
+ const old={...item('Soft Girl R&B Mix Vol. 2','rnb'),creator:'A'};
+ const next={...item('Late Night R&B Playlist Vol. 12','rnb'),creator:'B'};
+ const editorial={...item('In Focus: A Soul Artist','soul'),creator:'C'};
+ const history=[{startsOn:'2026-11-30',mixes:[old]},{startsOn:'2026-12-07',mixes:[old]}];
+ assert.equal(mixFormatFamily(next),'mood-rnb');
+ assert.equal(mixHistoryPenalty(next,history,'2026-12-14'),20);
+ assert.equal(mixHistoryPenalty(editorial,history,'2026-12-14'),0);
+ assert.equal(mixHistoryPenalty(next,history,'2027-01-11'),0);
+});
+test('positive diversity needs affinity, while similar genre overlap still counts',()=>{
+ const first=item('Late Night R&B','rnb'),folk=item('Occitan Folk Revival','folk');
+ assert.equal(mixSelectionDiversity({item:folk,editorialWork:{styleMatch:.40,artistFit:0}},[first]),0);
+ assert.ok(mixSelectionDiversity({item:folk,editorialWork:{styleMatch:.57,artistFit:0}},[first])<4);
+ assert.equal(mixSelectionDiversity({item:folk,editorialWork:{styleMatch:.8,artistFit:.4}},[first]),8.4);
+ assert.equal(mixSelectionDiversity({item:first,editorialWork:{styleMatch:.9,artistFit:.4}},[first]),-18);
+});
+test('old cached reference does not gain a perfect score simply from missing editorial evidence',()=>{
+ const n=verifiedYouTubeMix(clip(noise,'Noise Complaints','Noise Complaints #12'),'2026-12-07','2026-12-06');
+ const {editorialEvidence,curatorEditorialProfile,...cached}=n;
+ assert.equal(mixEditorialFit(cached),mixEditorialFit(n));
+ assert.ok(mixEditorialFit(cached)<1);
 });
