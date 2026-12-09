@@ -944,5 +944,37 @@
     "method": "abc-dinner-mix",
     "url": "https://www.abc.net.au/listen/programs/the-dinner-mix",
     "mixKind": "editorial-mixtape"
+  },
+  {
+    "id": "nts-editorial-picks",
+    "name": "NTS · Picks",
+    "provider": "NTS",
+    "format": "Radio show",
+    "mode": "automatic",
+    "method": "nts-editorial-picks",
+    "url": "https://www.nts.live/nts-picks",
+    "mixKind": "dj-set"
+  },
+  {
+    "id": "nts-in-focus",
+    "name": "NTS · In Focus",
+    "provider": "NTS",
+    "format": "Radio show",
+    "mode": "automatic",
+    "method": "nts-episodes",
+    "url": "https://www.nts.live/shows/in-focus",
+    "feed": "https://www.nts.live/api/v2/shows/in-focus/episodes",
+    "mixKind": "dj-set"
+  },
+  {
+    "id": "nts-the-nts-guide-to",
+    "name": "NTS · NTS Guide to",
+    "provider": "NTS",
+    "format": "Radio show",
+    "mode": "automatic",
+    "method": "nts-episodes",
+    "url": "https://www.nts.live/shows/the-nts-guide-to",
+    "feed": "https://www.nts.live/api/v2/shows/the-nts-guide-to/episodes",
+    "mixKind": "dj-set"
   }
 ]
