@@ -79,7 +79,7 @@ test('verified recurring branded series and channel context count without a priv
 });
 
 test('a single mix with a large tracklist and promotional channel description is not sufficient for following',()=>{
-  const item=mix(1,1,{id:'youtube-'+String(1).padStart(11,'0'),title:'Independent selector 1 Vol. 12 | 90s hip hop classics',date:'2026-12-01',
+  const item=mix(1,1,{id:'youtube-'+String(1).padStart(11,'0'),creator:'Sample Radio',title:'Sample Radio Vol. 12 | 90s hip hop classics',date:'2026-12-01',
     tracklist:{status:'available',tracks:Array.from({length:15},(_,i)=>({artist:'Artist '+i,title:'Track '+i}))}});
   const evidence=episodeEditorialEvidence(item,{channelDescription:'A handpicked selection of music and vinyl sessions from a record shop.'});
   const rows=attachCuratorEditorialProfiles([{...item,editorialEvidence:evidence}]);
