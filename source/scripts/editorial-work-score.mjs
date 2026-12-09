@@ -32,7 +32,22 @@ export function mixEditorialFit(item){
   // Fresh, source-specific evidence replaces name-based credit. Cached rows
   // without this evidence retain their legacy behavior until recollected.
   const profiled=profiledEditorialFit(item);
-  if(profiled!==null&&(isYouTubeMix(item)||isNtsMix(item)||isNovaMix(item)))return profiled;
+  if(profiled!==null&&(isYouTubeMix(item)||isNtsMix(item)||isNovaMix(item))){
+    const evidence=item.editorialEvidence,p=item.curatorEditorialProfile;
+    // Sparse descriptions and missing tracklists are uncertainty, not a
+    // negative judgment. A provisional floor applies only to previously
+    // verified radio/curator sources with no documented generic signal.
+    // Unknown channels never gain trust or this prior from their own claims.
+    const negative=evidence.generic||evidence.seoList||(p?.genericRate??0)>=.25;
+    if(!negative){
+      if(isYouTubeMix(item)&&isTrustedMixCurator(item)&&item.curatorFormatVerified===true){
+        const documented=(Number(evidence.context)+Number(evidence.theme)+Number(evidence.cultural)+Number((evidence.artistCount??0)>=4))/4;
+        return Math.max(profiled,.65*(1-.5*documented));
+      }
+      if(isNtsMix(item)||isNovaMix(item))return Math.max(profiled,.35);
+    }
+    return profiled;
+  }
   if(isYouTubeMix(item)&&item.curatorFormatVerified===true){
     const channelId=String(item.sourceId??'').match(/^youtube-mix-(UC[\w-]{22})$/)?.[1];
     const verifiedName=trustedMixChannels.find(c=>c.channelId===channelId)?.name
