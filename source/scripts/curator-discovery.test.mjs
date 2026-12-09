@@ -66,3 +66,14 @@ test('NTS editorial profiles separate different shows found on the same discover
   assert.notEqual(rows[0].curatorEditorialProfile.sourceKey,rows[1].curatorEditorialProfile.sourceKey);
   assert.ok(profiledEditorialFit(rows[0])>profiledEditorialFit(rows[1]));
 });
+
+test('verified recurring branded series and channel context count without a privileged name',()=>{
+  const make=(v,creator,title,about)=>{const item=mix(1,v,{id:'youtube-'+v,title,creator,date:'2026-12-01'});return {...item,editorialEvidence:episodeEditorialEvidence(item,{channelDescription:about})};};
+  const about='We are an independent radio and music community. A handpicked selection of records and music, exploring different scenes and artist influences, recorded with guest DJs and selected by a record shop.';
+  const rows=attachCuratorEditorialProfiles([make(1,'Example Radio','Example Radio #46',about),make(2,'Example Radio','Example Radio #47',about)]);
+  const renamed=attachCuratorEditorialProfiles([make(1,'Another Radio','Another Radio #46',about),make(2,'Another Radio','Another Radio #47',about)]);
+  assert.equal(rows[0].curatorEditorialProfile.identity,1);
+  assert.equal(rows[0].curatorEditorialProfile.score,renamed[0].curatorEditorialProfile.score);
+  assert.ok(rows[0].curatorEditorialProfile.score>=.4);
+  assert.deepEqual(discoveredMixChannels(rows),[channel(1)]);
+});
