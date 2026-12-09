@@ -1,3 +1,4 @@
+import {episodeEditorialEvidence,attachCuratorEditorialProfiles} from './curator-editorial-profile.mjs';
 import { canonicalUrl, isoDate, sourceUrl } from '../editorial/edition.mjs';
 import { editorialFeed, parseFeed, reviewedArtist, spotifyCandidate, text } from './discovery-feeds.mjs';
 
@@ -22,6 +23,53 @@ export function ntsEpisodePageGenres(html,title){
   if(!head)return [];
   const section=html.slice(head.index+head[0].length,head.index+head[0].length+16000).split(/<h[134]\b|You Might Also Like|Tracklist/i)[0];
   return [...new Set([...section.matchAll(/<a\b[^>]*href=["'](?:https:\/\/www\.nts\.live)?\/explore\/genre\/[a-z0-9-]+\/?["'][^>]*>([\s\S]*?)<\/a>/gi)].map(m=>plain(m[1])).filter(x=>x&&x.length<=80))].slice(0,20);
+}
+
+// An editorial NTS page is a source of leads, not proof of episode metadata.
+// Only same-origin exact episode links can enter the official API verification.
+export function ntsEditorialEpisodeLinks(html,base='https://www.nts.live/nts-picks',limit=24){
+  const found=new Map();
+  for(const match of String(html).matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']+)["']/gi)){
+    try{
+      const url=new URL(match[1].replace(/&amp;/g,'&'),base);
+      if(url.origin!=='https://www.nts.live'||url.username||url.password)continue;
+      const parts=url.pathname.match(/^\/shows\/([a-z0-9-]+)\/episodes\/([a-z0-9-]+)\/?$/);
+      if(!parts)continue;
+      const [,show,alias]=parts,key=show+'/'+alias;
+      if(!found.has(key))found.set(key,{show,alias,url:'https://www.nts.live/shows/'+show+'/episodes/'+alias});
+      if(found.size>=limit)break;
+    }catch{}
+  }
+  return [...found.values()];
+}
+export async function collectNtsEditorialPicks({request,feed,source,onError=()=>{}}){
+  const response=await request(feed);
+  if(response.url&&new URL(response.url).origin!=='https://www.nts.live'){
+    await response.body?.cancel();throw new Error('Sélection NTS redirigée hors source.');
+  }
+  const picks=ntsEditorialEpisodeLinks(await response.text(),feed);
+  const byShow=new Map();
+  for(const pick of picks){
+    if(!byShow.has(pick.show)&&byShow.size>=12)continue;
+    const ids=byShow.get(pick.show)??new Set();
+    ids.add(pick.alias);byShow.set(pick.show,ids);
+  }
+  const items=[];
+  for(const [show,aliases] of byShow){
+    try{
+      const url='https://www.nts.live/api/v2/shows/'+show+'/episodes';
+      const res=await request(url);
+      if(res.url&&new URL(res.url).origin!=='https://www.nts.live'){
+        await res.body?.cancel();throw new Error('API NTS redirigée hors source.');
+      }
+      const payload=await res.json();
+      if(!Array.isArray(payload?.results))throw new Error('Liste des épisodes NTS absente.');
+      const confirmed=payload.results.filter(e=>e.show_alias===show&&aliases.has(e.episode_alias));
+      items.push(...ntsCandidates({results:confirmed},source));
+    }catch(error){onError(error.message);}
+  }
+  const positions=new Map(picks.map((p,i)=>[p.url,i]));
+  return items.sort((a,b)=>positions.get(a.url)-positions.get(b.url)).slice(0,12);
 }
 
 function ntsCandidates(payload, source) {
@@ -171,14 +219,18 @@ async function verifyCandidate(item, source, request) {
     if (resolved && (resolved.hostname.replace(/^www\./,'') !== 'radiofrance.fr' || resolved.pathname !== url.pathname))
       throw new Error('Épisode FIP Tape redirigé hors de sa fiche.');
   }
-  if (source.method === 'nts-episodes') {
+  if (['nts-episodes','nts-editorial-picks'].includes(source.method)) {
     const response=await request(item.url);
     const resolved=response.url&&sourceUrl(response.url);
     if(resolved&&(resolved.origin!=='https://www.nts.live'||resolved.pathname!==new URL(item.url).pathname)){
       await response.body?.cancel();throw new Error('Épisode NTS redirigé hors de sa fiche.');
     }
-    const tags=ntsEpisodePageGenres(await response.text(),item.title);
-    return {...item,tags:[...new Set([...(item.tags??[]),...tags])]};
+    const html=await response.text();
+    const tags=ntsEpisodePageGenres(html,item.title);
+    const episode={...item,tags:[...new Set([...(item.tags??[]),...tags])]};
+    // Use only an actual episode meta description, not the entire website.
+    const desc=[...html.matchAll(/<meta\b[^>]*>/gi)].find(m=>/\b(?:name|property)=["'](?:description|og:description)["']/i.test(m[0]))?.[0]?.match(/\bcontent=["']([^"']*)["']/i)?.[1]??'';
+    return {...episode,editorialEvidence:episodeEditorialEvidence(episode,{description:desc})};
   }
   if (source.method === 'bandcamp-notes' && item.format === 'Album') {
     let links = item.bandcampUrls ?? [];
@@ -219,6 +271,7 @@ async function collect(source, request, collectedAt) {
     switch (source.method) {
       case 'abc-dinner-mix': items=await collectDinnerMix({request,url:feed}); break;
       case 'nts-episodes': items = ntsCandidates(await (await request(feed)).json(), source); break;
+      case 'nts-editorial-picks': items=await collectNtsEditorialPicks({request,feed,source,onError:message=>outcome.errors.push(message)}); break;
       case 'youtube-atom': items = youtubeCandidates(await (await request(feed)).text(), source); break;
       case 'spotify-playlist': items = [spotifyCandidate(source.url, source.provenance ?? feed)].filter(Boolean).map(item=>source.playlistEditorialKind&&source.provenance?{...item,playlistEditorial:true,playlistEditorialKind:source.playlistEditorialKind,tags:source.playlistTags??[]}:item); break;
       case 'curator-editorial-page':
@@ -270,7 +323,7 @@ async function collect(source, request, collectedAt) {
       }
       default: throw new Error('Connecteur inconnu.');
     }
-    for (const item of items.slice(0, source.method === 'youtube-atom' ? 15 : source.method==='curator-archive'?16:8)) {
+    for (const item of items.slice(0, source.method === 'youtube-atom' ? 15 : source.method==='curator-archive'?16:source.method==='nts-editorial-picks'?12:8)) {
       let verified = item;
       try {
         verified = await verifyCandidate(item, source, request);
@@ -317,7 +370,8 @@ export async function discover({ sources, manual = [], existing = [], profile, f
     manualItems.push({ ...item, sourceId: item.sourceId ?? 'manual', collectedAt, verificationStatus: 'editor-verified',
       ...(item.format === 'Album' && { dateKind: 'release', releaseDate: item.date }) });
   }
-  const { candidates, duplicates } = deduplicate([...manualItems, ...outcomes.flatMap(outcome => outcome.items)], existing);
+  const { candidates:rawCandidates, duplicates } = deduplicate([...manualItems, ...outcomes.flatMap(outcome => outcome.items)], existing);
+  const candidates=attachCuratorEditorialProfiles(rawCandidates);
   const leads = deduplicate(outcomes.flatMap(outcome => outcome.leads)).candidates;
   const coverage = Object.fromEntries(formats.map(format => {
     const items = candidates.filter(item => item.format === format);

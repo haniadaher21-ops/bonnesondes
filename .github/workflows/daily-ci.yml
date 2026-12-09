@@ -271,3 +271,42 @@ jobs:
           const press=await collectMusicPress(pressSources.filter(x=>['nova','npr','pitchfork'].includes(x.id)),{today:now.toISOString().slice(0,10)});
           console.log('PRESS_EVIDENCE_AUDIT '+JSON.stringify({status:press.status,records:press.records.map(x=>({creator:x.creator,title:x.title,tags:x.tags,source:x.editorialSource}))}));
           JS
+
+      - name: Tester la découverte fraîche de curateurs (données publiques uniquement)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'mix-editorial-affinity-v2'
+        env:
+          YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {collectYouTubeMixes,targetedMixChannels} from './scripts/youtube-mixes.mjs';
+          import {isTrustedMixCurator,excludedMixCurator} from './editorial/youtube-curation.mjs';
+          import {discover} from './scripts/discovery.mjs';
+          import {nextEditionMonday} from './scripts/weekly-ranking.mjs';
+          import {parisDate} from './editorial/edition.mjs';
+          import {excludesJazz,excludesElectronicMix,isFreshMusicMix} from './scripts/recommendation-policy.mjs';
+          const now=new Date(),today=parisDate(now),startsOn=nextEditionMonday(now),key=process.env.YOUTUBE_DATA_API_KEY;
+          assert.ok(key,'Clé YouTube indisponible');
+          const selectedSources=JSON.parse(readFileSync('editorial/sources.json','utf8')).filter(x=>['nts-editorial-picks','nts-in-focus','nts-the-nts-guide-to'].includes(x.id));
+          assert.equal(selectedSources.length,3);
+          const radio=await discover({sources:selectedSources,now});
+          const compact=x=>({title:x.title,creator:x.creator??null,source:x.sourceId,url:x.url,date:x.date,tags:x.tags??[],style:x.mixStyle??null,views:x.viewCount??null,tracks:x.tracklist?.tracks?.length??0,editorialEvidence:x.editorialEvidence??null,editorialProfile:x.curatorEditorialProfile?{score:x.curatorEditorialProfile.score,sampleSize:x.curatorEditorialProfile.sampleSize}:null});
+          console.log('FRESH_NTS_SOURCES '+JSON.stringify(radio.sources.map(x=>({source:x.sourceId,status:x.status,count:x.count,errors:x.errors}))));
+          console.log('FRESH_NTS_EPISODES '+JSON.stringify(radio.candidates.map(x=>({...compact(x),eligible:isFreshMusicMix(x,startsOn,today)&&!excludesJazz(x)&&!excludesElectronicMix(x)}))));
+          const first=await collectYouTubeMixes({startsOn,today,key,recentOnly:true});
+          const publicSummary=r=>({status:r.status,found:r.found,eligible:r.eligible,queries:r.queries,discovery:r.discoveryCoverage??null,returned:r.items.length,watched:r.watchChannelIds??[],leads:r.leadChannelIds??[],coverage:r.curatorCoverage,errors:r.requestErrors});
+          console.log('FRESH_YOUTUBE_FIRST '+JSON.stringify(publicSummary(first)));
+          console.log('FRESH_EDITORIAL_COMPARE '+JSON.stringify(first.editorialAudit));
+          console.log('FRESH_YOUTUBE_UNKNOWN '+JSON.stringify(first.items.filter(x=>!isTrustedMixCurator(x)).map(compact)));
+          assert.ok(first.items.every(x=>!excludedMixCurator(x)&&!excludesJazz(x)&&!excludesElectronicMix(x)),'Exclusion non respectée');
+          const watch=first.watchChannelIds??[],leads=first.leadChannelIds??[];
+          if(watch.length||leads.length){
+            const second=await collectYouTubeMixes({startsOn,today,key,recentOnly:true,watchChannelIds:watch,leadChannelIds:leads,watchIds:first.watchIds??[]});
+            console.log('FRESH_YOUTUBE_SECOND '+JSON.stringify(publicSummary(second)));
+            const known=new Set(first.items.map(x=>x.id)),followed=new Set([...watch,...leads].map(id=>'youtube-mix-'+id));
+            console.log('FRESH_YOUTUBE_FOLLOWED '+JSON.stringify(second.items.filter(x=>followed.has(x.sourceId)).map(x=>({...compact(x),newEpisode:!known.has(x.id)}))));
+            assert.ok(second.items.every(x=>!excludedMixCurator(x)&&!excludesJazz(x)&&!excludesElectronicMix(x)),'Exclusion non respectée au deuxième passage');
+          }
+          assert.ok(first.items.length>0,'Aucun mix YouTube confirmé');
+          JS

@@ -28,8 +28,8 @@ export function officialCarterTracks(html,item){
  }
  return normalizeTracks(rows);
 }
-export async function enrichCarterTracklists(items,{fetcher=fetch,now=new Date(),limit=8}={}){
- const candidates=items.filter(x=>x.creator==='Club Carter Radio'&&x.tracklist?.status!=='available'&&episodeNumber(x.title)).slice(0,limit);
+export async function enrichCarterTracklists(items,{fetcher=fetch,now=new Date(),limit=12}={}){
+ const candidates=items.filter(x=>x.creator==='Club Carter Radio'&&x.tracklist?.status!=='available'&&episodeNumber(x.title)).sort((a,b)=>String(b.date??'').localeCompare(String(a.date??''))).slice(0,limit);
  const replacements=new Map();
  let attempted=0,available=0;
  for(const item of candidates){

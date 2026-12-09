@@ -110,8 +110,10 @@ async function runPrivateCycle({mode = 'observe', env = process.env, now = new D
     .filter(item=>item.date<=parisDate(now) && sources.some(source=>source.id===item.sourceId))
     .map(item=>({...item,collectedAt:date,verificationStatus:'source-verified'}));
   mark('youtube-mix-discovery');
-  const youtubeMixes=await collectYouTubeMixes({startsOn,today:parisDate(now),profile,key:env.YOUTUBE_DATA_API_KEY,fetcher,recentOnly:mode==='collect',watchIds:state.youtubeMixWatchIds??[]});
+  const youtubeMixes=await collectYouTubeMixes({startsOn,today:parisDate(now),profile,key:env.YOUTUBE_DATA_API_KEY,fetcher,recentOnly:mode==='collect',watchIds:state.youtubeMixWatchIds??[],watchChannelIds:state.youtubeMixWatchChannelIds??[],leadChannelIds:state.youtubeMixLeadChannelIds??[]});
   if(Array.isArray(youtubeMixes.watchIds))state.youtubeMixWatchIds=youtubeMixes.watchIds;
+  if(Array.isArray(youtubeMixes.watchChannelIds))state.youtubeMixWatchChannelIds=youtubeMixes.watchChannelIds;
+  if(Array.isArray(youtubeMixes.leadChannelIds))state.youtubeMixLeadChannelIds=youtubeMixes.leadChannelIds;
   state.youtubeMixDiagnostics={at:date,status:youtubeMixes.status,recentEligible:youtubeMixes.recentEligible??0,eligible:youtubeMixes.eligible??0,found:youtubeMixes.found??0,references:youtubeMixes.references??[],curatorCoverage:youtubeMixes.curatorCoverage??[],requestErrors:youtubeMixes.requestErrors??{}};
   const youtubeMixSummary={status:youtubeMixes.status,found:youtubeMixes.found??0,
     eligible:youtubeMixes.items.length,queries:youtubeMixes.queries??0,
@@ -294,6 +296,9 @@ async function runPrivateCycle({mode = 'observe', env = process.env, now = new D
           const selected=Object.values(comparison.after.selected).flat().some(row=>row.item.id===item.id);
           return {id:item.id,title:item.title,creator:item.creator,sourceId:item.sourceId,format:item.format,
             eligible:!!eligible,selected,score:eligible?.score,curatorPriority:eligible?.curatorPriority??eligible?.playlistWork?.curatorPriority,
+            ...(item.format==='Radio show'&&{mixUniverse:eligible?.mixUniverse,mixGenreProfile:eligible?.mixGenreProfile,mixDiversityAdjustment:eligible?.mixDiversityAdjustment,mixAdjustedScore:eligible?.mixAdjustedScore,editorialWork:eligible?.editorialWork,
+              tracklistStatus:item.tracklist?.status??'unknown',trackCount:item.tracklist?.tracks?.length??0,
+              verifiedTracklist:eligible?.tracklistAffinity?.available===true}),
             reason:rejected?.reason??(eligible?(selected?'selected':'not-selected'):failedSources.has(item.sourceId)?'source-unavailable':'filtered-before-ranking')};
         }),
         complete:comparison.after.complete,gaps:comparison.after.gaps};

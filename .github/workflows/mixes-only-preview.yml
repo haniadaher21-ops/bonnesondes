@@ -1,0 +1,152 @@
+name: Private mixes-only preview
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/mixes-only-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bonnes-ondes-private-cycle
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'mix-editorial-affinity-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - run: npm ci
+      - name: Collect and rank only mixes with private taste profile
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          BONNES_ONDES_RUNNER_TOKEN: ${{ secrets.BONNES_ONDES_RUNNER_TOKEN }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE_SHA: b8b41b2372447ee248fb72a66ed9da9575fb66f6
+        run: |
+          git worktree add --quiet --detach "$RUNNER_TEMP/bo-mixes-before" "$BEFORE_SHA"
+          ln -s "$PWD/node_modules" "$RUNNER_TEMP/bo-mixes-before/source/node_modules"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {pathToFileURL} from 'node:url';
+          import {readFileSync} from 'node:fs';
+          import {readRunnerProfile,syncRpc} from './private-sync/client.mjs';
+          import {normalizeTasteProfile} from './editorial/taste-profile.mjs';
+          import {weeklyShortlist,nextEditionMonday} from './scripts/weekly-ranking.mjs';
+          import {legacyEdition,legacyItems,publishedFile,readJson,readRecommendationHistory} from './scripts/editorial-files.mjs';
+          import {discover} from './scripts/discovery.mjs';
+          import {enrichRadioTracklists} from './scripts/mix-tracklists.mjs';
+          import {mixCuratorKey} from './editorial/novelty.mjs';
+          import {mixFormatFamily,mixGenreProfile} from './editorial/mix-diversity.mjs';
+          import {attachCuratorEditorialProfiles} from './scripts/curator-editorial-profile.mjs';
+          import {rollCandidates} from './scripts/automation-policy.mjs';
+          import {editionItems,parisDate,canonicalUrl} from './editorial/edition.mjs';
+          const quiet=()=>{};
+          console.log=quiet; console.warn=quiet; console.error=quiet; console.info=quiet; console.debug=quiet;
+          let stage='profile';
+          try {
+            const config={url:process.env.SUPABASE_URL,publicKey:process.env.SUPABASE_PUBLISHABLE_KEY};
+            const token=process.env.BONNES_ONDES_RUNNER_TOKEN;
+            const remote=await readRunnerProfile(config,token);
+            const profile=normalizeTasteProfile(remote.profile);
+            assert.ok(profile.weightedProfile?.artists?.length&&profile.weightedProfile?.style_preferences?.length);
+            const now=new Date(),today=parisDate(now),startsOn=nextEditionMonday(now),date=now.toISOString();
+            const earlier=[legacyEdition,...readJson(publishedFile)];
+            const catalog=[...legacyItems,...readRecommendationHistory(startsOn)];
+            const known=[...catalog,...earlier.flatMap(editionItems)];
+            const sources=JSON.parse(readFileSync('editorial/sources.json','utf8')).filter(x=>x.format==='Radio show'&&x.mode==='automatic'&&!x.onlyWhenFollowed);
+            const previous=remote.state.candidates.filter(x=>x.format==='Radio show');
+            assert.ok(previous.length);
+            stage='collection';
+            // Use the existing verified YouTube cache for this regression.
+            // No further YouTube searches while the API is rate-limited.
+            const fetcher=fetch;
+            const radio=await discover({sources,now,existing:known,fetcher});
+            const youtube={items:[],status:'cache-only; no YouTube requests',found:0,eligible:0,requestErrors:{}};
+            const fresh=[...radio.candidates,...youtube.items.map(x=>({...x,collectedAt:date}))].filter(x=>x.format==='Radio show');
+            const rolled=rollCandidates(previous,fresh,now);
+            const failed=new Set(radio.sources.filter(x=>x.status==='error').map(x=>x.sourceId));
+            stage='tracklists';
+            const {items,diagnostics}=await enrichRadioTracklists(rolled.filter(x=>!failed.has(x.sourceId)),{now,fetcher,limit:32});
+            const radioProfiles=new Map(attachCuratorEditorialProfiles(items.filter(x=>x.provider==='NTS').map(x=>{
+              if(x.editorialEvidence?.version!==1||x.tracklist?.status!=='available')return x;
+              return {...x,editorialEvidence:{...x.editorialEvidence,trackCount:Math.min(100,x.tracklist.tracks?.length??0),artistCount:Math.min(100,new Set((x.tracklist.tracks??[]).map(t=>String(t.artist??'').trim().toLowerCase()).filter(Boolean)).size)}};
+            })).map(x=>[x.id,x]));
+            const candidates=items.map(x=>radioProfiles.get(x.id)??x);
+            assert.ok(candidates.every(x=>x.format==='Radio show'));
+            stage='ranking';
+            // Use identical public artist metadata in both models. No new
+            // profile-derived lookups and no writes to the production cache.
+            const metadata=new Map((remote.state.publicArtistCache??[]).filter(([k,v])=>!k.includes(':')&&['verified','identity','public-style'].includes(v?.status)));
+            const options={candidates,profile,earlier,catalog,startsOn,now,weightedWeight:1,weightedProfile:profile.weightedProfile,artistMetadata:metadata};
+            const baseline=await import(pathToFileURL(process.env.RUNNER_TEMP+'/bo-mixes-before/source/scripts/weekly-ranking.mjs').href);
+            const before=baseline.weeklyShortlist(options),after=weeklyShortlist(options);
+            const freshIds=new Set(fresh.map(x=>x.id));
+            const compact=row=>({id:row.item.id,title:row.item.title,creator:row.item.creator,source:row.item.source,sourceId:row.item.sourceId,url:row.item.url,date:row.item.date,
+              tags:row.item.tags??[],style:row.mixUniverse,score:row.score,adjustedScore:row.mixAdjustedScore,diversityAdjustment:row.mixDiversityAdjustment,historyPenalty:row.mixHistoryPenalty??0,
+              editorialFit:row.editorialWork?.editorialFit,styleMatch:row.editorialWork?.styleMatch,artistFit:row.editorialWork?.artistFit,
+              curatorScore:row.item.curatorEditorialProfile?.score,sampleSize:row.item.curatorEditorialProfile?.sampleSize,
+              tracks:row.item.tracklist?.tracks?.length??0,verifiedTracklist:row.tracklistAffinity?.available===true,fresh:freshIds.has(row.item.id),curatorKey:mixCuratorKey(row.item),formatFamily:mixFormatFamily(row.item),genreWeights:mixGenreProfile(row.item).weights});
+            const summary=r=>({selected:r.selected.mixes.map(compact),eligible:r.rankings.length,
+              top:r.rankings.filter(x=>x.item.format==='Radio show').slice(0,20).map(compact),missing:r.gaps.mixes??0});
+            assert.ok(after.selected.mixes.length<=3);
+            assert.ok(after.selected.albums.length===0&&after.selected.playlists.length===0&&after.selected.live.length===0);
+            // Four consecutive hypothetical editions, fixed public corpus:
+            // no imaginary future releases or verification timestamps.
+            // Keep each model's history independent. Advance the ranking clock
+            // to the Sunday preceding each Monday; verification can expire.
+            const simulate=engine=>{
+              const history=[...earlier],weeks=[],usedIds=new Set(),usedUrls=new Set(),usedCurators=new Set();
+              for(let i=0;i<4;i++){
+                const monday=new Date(Date.parse(startsOn)+i*7*86400000).toISOString().slice(0,10);
+                const clock=i===0?now:new Date(Date.parse(monday)-6*3600000);
+                const report=engine.weeklyShortlist({...options,earlier:history,startsOn:monday,now:clock});
+                const picks=report.selected.mixes;
+                assert.ok(report.selected.albums.length===0&&report.selected.playlists.length===0&&report.selected.live.length===0);
+                const chosen=picks.map(compact);
+                for(const row of picks){
+                  const id=row.item.id,url=canonicalUrl(row.item.url),curator=mixCuratorKey(row.item);
+                  assert.ok(!usedIds.has(id)&&!usedUrls.has(url));
+                  usedIds.add(id);usedUrls.add(url);
+                  if(curator)usedCurators.add(curator);
+                }
+                weeks.push({startsOn:monday,eligible:report.rankings.length,missing:report.gaps.mixes??0,selected:chosen});
+                history.push({startsOn:monday,number:String(900+i),mixes:picks.map(row=>row.item),albums:[],live:[],playlists:[]});
+              }
+              return {weeks,uniqueMixes:usedIds.size,uniqueCurators:usedCurators.size};
+            };
+            const fourWeeks={before:simulate(baseline),after:simulate({weeklyShortlist})};
+            const result={fourWeeks,at:date,startsOn,head:process.env.HEAD_SHA,baseline:process.env.BEFORE_SHA,profileRevision:remote.revision,
+              previous:previous.length,fresh:fresh.length,newCandidates:fresh.filter(x=>!previous.some(y=>canonicalUrl(x.url)===canonicalUrl(y.url))).length,
+              candidates:candidates.length,metadataCount:metadata.size,radio:radio.sources.map(x=>({id:x.sourceId,status:x.status,count:x.count})),
+              youtube:{status:youtube.status,found:youtube.found,eligible:youtube.eligible,errors:youtube.requestErrors},tracklists:diagnostics,
+              before:summary(before),after:summary(after)};
+            stage='private-save';
+            // Only a private diagnostic field is added, never published or
+            // used to replace the production candidate pool or user profile.
+            const latest=await readRunnerProfile(config,token);
+            assert.equal(latest.revision,remote.revision);
+            assert.equal(JSON.stringify(latest.state),JSON.stringify(remote.state));
+            await syncRpc(config,'bo_runner_state_save',{document:{...latest.state,mixesOnlyPreview:result}},{'x-bo-runner':token});
+            const saved=await readRunnerProfile(config,token);
+            assert.equal(saved.state.mixesOnlyPreview?.head,result.head);
+            process.stdout.write('Private four-week mixes-only simulation saved; no publication or other section ranked.\n');
+          }catch{
+            process.stdout.write('Private mixes-only preview failed at '+stage+'; no private data disclosed.\n');
+            process.exitCode=1;
+          }
+          JS
