@@ -41,7 +41,9 @@ export function curatorEditorialProfile(items){
   if(!sample.length)return null;
   const n=sample.length, rows=sample.map(x=>x.editorialEvidence);
   const rate=fn=>rows.filter(fn).length/n;
-  const recurring=rows.filter(x=>x.series&&x.format).length>=2;
+  const seriesCounts=new Map();
+  for(const row of rows)if(row.seriesKey)seriesCounts.set(row.seriesKey,(seriesCounts.get(row.seriesKey)??0)+1);
+  const recurring=[...seriesCounts.values()].some(n=>n>=2)||rows.filter(x=>x.series&&x.format&&x.cultural).length>=2;
   const identity=clamp(.65*rate(x=>x.format)+.35*Number(recurring));
   const intention=rate(x=>x.theme);
   const selection=rows.reduce((s,x)=>s+Math.min(1,(x.artistCount??0)/8)*Math.min(1,(x.trackCount??0)/8),0)/n;
@@ -65,19 +67,24 @@ export function profiledEditorialFit(item){
   const episode=episodeEditorialFit(item?.editorialEvidence);
   if(episode===null)return null;
   const p=item.curatorEditorialProfile;
-  if(p?.version!==1||!Number.isFinite(p.score)||!Array.isArray(p.sampleIds)||!p.sampleIds.includes(item.id))return episode;
+  if(p?.version!==1||!Number.isFinite(p.score)||p.sourceKey!==editorialCuratorKey(item)||!Array.isArray(p.sampleIds))return episode;
   return clamp(.55*episode+.45*p.score);
 }
-export function attachCuratorEditorialProfiles(items,key=item=>item.sourceId){
+export function editorialCuratorKey(item){
+  if(item?.provider==='NTS'||item?.source==='NTS Radio'){
+    try{const u=new URL(item.url);const slug=u.hostname==='www.nts.live'&&u.pathname.match(/^\/shows\/([a-z0-9-]+)\/episodes\//)?.[1];if(slug)return 'nts-show-'+slug;}catch{}
+  }
+  return item?.sourceId;
+}
+export function attachCuratorEditorialProfiles(items,key=editorialCuratorKey){
   const grouped=new Map();
   for(const item of items){
     const id=key(item);if(!id)continue;
     const rows=grouped.get(id)??[];rows.push(item);grouped.set(id,rows);
   }
-  const profiles=new Map([...grouped].map(([id,rows])=>[id,curatorEditorialProfile(rows)]));
+  const profiles=new Map([...grouped].map(([id,rows])=>{const p=curatorEditorialProfile(rows);return [id,p?{...p,sourceKey:id}:null];}));
   return items.map(item=>{
     const p=profiles.get(key(item));
-    // Older episodes outside the sample retain episode-only evidence.
-    return p&&item.editorialEvidence?.version===1&&p.sampleIds.includes(item.id)?{...item,curatorEditorialProfile:p}:item;
+    return p&&item.editorialEvidence?.version===1?{...item,curatorEditorialProfile:p}:item;
   });
 }
