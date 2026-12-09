@@ -50,6 +50,8 @@ jobs:
           import {legacyEdition,legacyItems,publishedFile,readJson,readRecommendationHistory} from './scripts/editorial-files.mjs';
           import {discover} from './scripts/discovery.mjs';
           import {enrichRadioTracklists} from './scripts/mix-tracklists.mjs';
+          import {mixCuratorKey} from './editorial/novelty.mjs';
+          import {mixFormatFamily,mixGenreProfile} from './editorial/mix-diversity.mjs';
           import {attachCuratorEditorialProfiles} from './scripts/curator-editorial-profile.mjs';
           import {rollCandidates} from './scripts/automation-policy.mjs';
           import {editionItems,parisDate,canonicalUrl} from './editorial/edition.mjs';
@@ -98,12 +100,37 @@ jobs:
               tags:row.item.tags??[],style:row.mixUniverse,score:row.score,adjustedScore:row.mixAdjustedScore,diversityAdjustment:row.mixDiversityAdjustment,historyPenalty:row.mixHistoryPenalty??0,
               editorialFit:row.editorialWork?.editorialFit,styleMatch:row.editorialWork?.styleMatch,artistFit:row.editorialWork?.artistFit,
               curatorScore:row.item.curatorEditorialProfile?.score,sampleSize:row.item.curatorEditorialProfile?.sampleSize,
-              tracks:row.item.tracklist?.tracks?.length??0,verifiedTracklist:row.tracklistAffinity?.available===true,fresh:freshIds.has(row.item.id)});
+              tracks:row.item.tracklist?.tracks?.length??0,verifiedTracklist:row.tracklistAffinity?.available===true,fresh:freshIds.has(row.item.id),curatorKey:mixCuratorKey(row.item),formatFamily:mixFormatFamily(row.item),genreWeights:mixGenreProfile(row.item).weights});
             const summary=r=>({selected:r.selected.mixes.map(compact),eligible:r.rankings.length,
               top:r.rankings.filter(x=>x.item.format==='Radio show').slice(0,20).map(compact),missing:r.gaps.mixes??0});
             assert.ok(after.selected.mixes.length<=3);
             assert.ok(after.selected.albums.length===0&&after.selected.playlists.length===0&&after.selected.live.length===0);
-            const result={at:date,startsOn,head:process.env.HEAD_SHA,baseline:process.env.BEFORE_SHA,profileRevision:remote.revision,
+            // Four consecutive hypothetical editions, fixed public corpus:
+            // no imaginary future releases or verification timestamps.
+            // Keep each model's history independent. Advance the ranking clock
+            // to the Sunday preceding each Monday; verification can expire.
+            const simulate=engine=>{
+              const history=[...earlier],weeks=[],usedIds=new Set(),usedUrls=new Set(),usedCurators=new Set();
+              for(let i=0;i<4;i++){
+                const monday=new Date(Date.parse(startsOn)+i*7*86400000).toISOString().slice(0,10);
+                const clock=i===0?now:new Date(Date.parse(monday)-6*3600000);
+                const report=engine.weeklyShortlist({...options,earlier:history,startsOn:monday,now:clock});
+                const picks=report.selected.mixes;
+                assert.ok(report.selected.albums.length===0&&report.selected.playlists.length===0&&report.selected.live.length===0);
+                const chosen=picks.map(compact);
+                for(const row of picks){
+                  const id=row.item.id,url=canonicalUrl(row.item.url),curator=mixCuratorKey(row.item);
+                  assert.ok(!usedIds.has(id)&&!usedUrls.has(url));
+                  usedIds.add(id);usedUrls.add(url);
+                  if(curator)usedCurators.add(curator);
+                }
+                weeks.push({startsOn:monday,eligible:report.rankings.length,missing:report.gaps.mixes??0,selected:chosen});
+                history.push({startsOn:monday,number:String(900+i),mixes:picks.map(row=>row.item),albums:[],live:[],playlists:[]});
+              }
+              return {weeks,uniqueMixes:usedIds.size,uniqueCurators:usedCurators.size};
+            };
+            const fourWeeks={before:simulate(baseline),after:simulate({weeklyShortlist})};
+            const result={fourWeeks,at:date,startsOn,head:process.env.HEAD_SHA,baseline:process.env.BEFORE_SHA,profileRevision:remote.revision,
               previous:previous.length,fresh:fresh.length,newCandidates:fresh.filter(x=>!previous.some(y=>canonicalUrl(x.url)===canonicalUrl(y.url))).length,
               candidates:candidates.length,metadataCount:metadata.size,radio:radio.sources.map(x=>({id:x.sourceId,status:x.status,count:x.count})),
               youtube:{status:youtube.status,found:youtube.found,eligible:youtube.eligible,errors:youtube.requestErrors},tracklists:diagnostics,
@@ -117,7 +144,7 @@ jobs:
             await syncRpc(config,'bo_runner_state_save',{document:{...latest.state,mixesOnlyPreview:result}},{'x-bo-runner':token});
             const saved=await readRunnerProfile(config,token);
             assert.equal(saved.state.mixesOnlyPreview?.head,result.head);
-            process.stdout.write('Private mixes-only preview saved; no publication or other section ranked.\n');
+            process.stdout.write('Private four-week mixes-only simulation saved; no publication or other section ranked.\n');
           }catch{
             process.stdout.write('Private mixes-only preview failed at '+stage+'; no private data disclosed.\n');
             process.exitCode=1;
