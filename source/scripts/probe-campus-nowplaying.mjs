@@ -1,5 +1,8 @@
+import {campusEvents,mergeCampusHistory,campusWeeklyRanking} from '../app/campus-history.mjs';
 // Bounded public-source audit. No private profile, authentication or archive collection.
 import {parseSpinitronReader,parseKcrwNowPlaying,parseWxycReader} from '../app/campus-nowplaying.mjs';
+const observed=[];
+const sampledAt=new Date();
 const sources=[
  ['KCRW','https://tracklist-api.kcrw.com/Music/all/1','json'],
  ['WXYC','https://api.wxyc.org/flowsheet?limit=30','json'],
@@ -15,7 +18,7 @@ await Promise.all(sources.map(async([station,url,kind])=>{
   const r=await fetch(url,{headers:{Origin:'https://haniadaher21-ops.github.io',...(kind==='reader'?{'X-Respond-With':'markdown','X-Cache-Tolerance':'0'}:{})},signal:AbortSignal.timeout(12000)});
   const body=(await r.text()).slice(0,2000000);
   let sample,parsed;
-  if(kind==='json'){try{const p=JSON.parse(body);const rows=Array.isArray(p)?p:p.entries??[];sample={count:rows.length,keys:Object.keys(rows[0]??{}),rows:rows.slice(0,3).map(x=>Object.fromEntries(Object.entries(x).filter(([k])=>['title','artist','artist_name','track_title','datetime','add_time','id','play_id','entry_type','program_id','show_id','time'].includes(k))))};parsed=station==='KCRW'?parseKcrwNowPlaying(p):parseWxycReader('Markdown Content: '+body);}catch{}}
+  if(kind==='json'){try{const p=JSON.parse(body);const rows=Array.isArray(p)?p:p.entries??[];sample={count:rows.length,keys:Object.keys(rows[0]??{}),rows:rows.slice(0,3).map(x=>Object.fromEntries(Object.entries(x).filter(([k])=>['title','artist','artist_name','track_title','datetime','add_time','id','play_id','entry_type','program_id','show_id','time'].includes(k))))};parsed=station==='KCRW'?parseKcrwNowPlaying(p):parseWxycReader('Markdown Content: '+body);if(r.ok)observed.push(...campusEvents(station==='KCRW'?'KCRW Eclectic24':'WXYC 89.3',p,sampledAt));}catch{}}
   else if(kind==='reader')parsed=parseWxycReader(body);
   else sample={title:body.match(/<title[^>]*>([^<]*)/i)?.[1],links:[...body.matchAll(/href=["']([^"']*(?:recent-playlists\/|playlists\/shows\/)[^"']*)["']/gi)].slice(0,3).map(x=>x[1]),scriptPaths:[...body.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].slice(0,5).map(x=>x[1]),snippet:kind==='html'?body.slice(0,200):kind==='widget'&&!r.ok?body.slice(0,300):undefined};
   console.log('CAMPUS_AUDIT',JSON.stringify({station,status:r.status,cors:r.headers.get('access-control-allow-origin'),frame:r.headers.get('x-frame-options'),csp:r.headers.get('content-security-policy')?.match(/frame-ancestors[^;]*/)?.[0],sample,parsed}));
@@ -35,3 +38,9 @@ try{
  const b=await r.text();
  console.log('WFMU_WIDGET',JSON.stringify({status:r.status,scripts:[...b.matchAll(/(?:fetch\(|ajax\(|url:|src=|href=)[\s]*["']([^"'\s]+)["']/gi)].map(m=>m[1]).filter(x=>/playlist|\.js|json|xml|playing/i.test(x)).slice(0,20)}));
 }catch{}
+
+const history=mergeCampusHistory([],observed,sampledAt);
+const repeated=mergeCampusHistory(history,observed,sampledAt);
+if(history.length!==repeated.length)throw Error('Duplicate events after replay');
+console.log('CAMPUS_HISTORY_PILOT',JSON.stringify({asOf:sampledAt.toISOString(),events:history.length,stations:[...new Set(history.map(x=>x.station))].map(station=>({station,events:history.filter(x=>x.station===station).length,earliest:history.filter(x=>x.station===station).at(-1)?.playedAt,latest:history.find(x=>x.station===station)?.playedAt})),top:campusWeeklyRanking(history,sampledAt).slice(0,5).map(({title,artist,plays,stations})=>({title,artist,plays,stations})),replayEvents:repeated.length}));
+if(!history.length)throw Error('No valid history events');
