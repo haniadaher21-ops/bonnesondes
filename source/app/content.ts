@@ -75,7 +75,7 @@ for (const draft of readPublishedEditions(drafts, legacyEdition, catalog)) {
 export type RadioMetadata =
   | { provider: 'radio-france' | 'azuracast'; endpoint: string }
   | { provider: 'nts'; endpoint: string; channel: '1' | '2' }
-  | { provider: 'nova-json'; endpoint: string; station: 'nova' | 'nouvo-nova' | 'nova-lanuit' }
+  | { provider: 'nova-json'; endpoint: string; station: 'nova' | 'nouvo-nova' | 'nova-lanuit' | 'nova-soul' | 'nova-classics' }
   | { provider: 'spinitron-reader'; endpoint: string; timezone: string; stationCode: 'KALX' | 'WRBB' | 'KZSC' }
   | { provider: 'kcrw-json' | 'wxyc-reader'; endpoint: string }
   | { provider: 'campus-paris-reader' | 'radiocult-live'; endpoint: string };
@@ -93,7 +93,7 @@ export interface Station {
 }
 // Official Radio France Open API liveStream values for the themed FIP channels.
 const fipStreams: Record<number, string> = {
-  64: 'fiprock', 65: 'fipjazz', 66: 'fipgroove', 74: 'fipelectro',
+  64: 'fiprock', 66: 'fipgroove', 74: 'fipelectro',
 };
 const fip = (name: string, station: number, description: string): Station => ({
   name, label: 'Radio France', description, url: 'https://www.radiofrance.fr/fip',
@@ -122,7 +122,12 @@ export const stations: Station[] = [
     url: 'https://www.nova.fr/radios/nouvo-nova/', stream: 'https://nova-nouvo.ice.infomaniak.ch/nova-nouvo-128.mp3',
     metadata: { provider: 'nova-json', endpoint: new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://nzgmncknivttoskakbvp.supabase.co').origin + '/functions/v1/nova-nowplaying', station: 'nouvo-nova' } },
   fip('FIP Rock', 64, 'Le rock, des classiques aux marges.'),
-  fip('FIP Jazz', 65, 'Le jazz à travers les époques, les styles et les scènes.'),
+  { name: 'Nova Soul', label: 'Nova', description: 'Les classiques et les nouvelles voix de la soul.',
+    url: 'https://www.nova.fr/radios/nova-soul/', stream: 'https://nova-soul.ice.infomaniak.ch/nova-soul-128.mp3',
+    metadata: { provider: 'nova-json', endpoint: new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://nzgmncknivttoskakbvp.supabase.co').origin + '/functions/v1/nova-nowplaying', station: 'nova-soul' } },
+  { name: 'Nova Classics', label: 'Nova', description: 'Les morceaux cultes et les classiques du Grand Mix de Nova.',
+    url: 'https://www.nova.fr/radios/nova-classics/', stream: 'https://nova-vnt.ice.infomaniak.ch/nova-vnt-128.mp3',
+    metadata: { provider: 'nova-json', endpoint: new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://nzgmncknivttoskakbvp.supabase.co').origin + '/functions/v1/nova-nowplaying', station: 'nova-classics' } },
   { name: 'Nova la nuit', label: 'Nova', description: 'Grooves rares et versions longues à la nuit tombée.',
     url: 'https://www.nova.fr/radios/nova-lanuit/', stream: 'https://nova-ln.ice.infomaniak.ch/nova-ln-128.mp3',
     metadata: { provider: 'nova-json', endpoint: new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://nzgmncknivttoskakbvp.supabase.co').origin + '/functions/v1/nova-nowplaying', station: 'nova-lanuit' } },
