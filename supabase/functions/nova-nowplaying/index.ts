@@ -1,5 +1,6 @@
 // Fixed, public, read-only broadcaster metadata. No database or credentials
-// are used here; the platform verifies the caller's public project key.
+// are used here. Validate the public project API key explicitly, because
+// publishable keys are not JWTs.
 const upstream='https://www.nova.fr/assets/data/now-playing.json';
 const stations=['nova','nouvo-nova','nova-lanuit'] as const;
 const origin='https://haniadaher21-ops.github.io';
@@ -37,9 +38,20 @@ async function load():Promise<Record<string,unknown>>{
  })();
  return pending;
 }
+function authorized(req:Request){
+ const key=req.headers.get('apikey');
+ if(!key)return false;
+ const legacy=Deno.env.get('SUPABASE_ANON_KEY');
+ if(legacy&&key===legacy)return true;
+ try{
+   const keys=JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')??'{}');
+   return key.startsWith('sb_publishable_')&&Object.values(keys).some(x=>x===key);
+ }catch{return false;}
+}
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
  if(req.method!=='GET')return json({error:'Method not allowed'},405);
+ if(!authorized(req))return json({error:'Invalid public API key'},401);
  // This relay has no configurable URL, station, or arbitrary request headers.
  if(new URL(req.url).search)return json({error:'No query parameters supported'},400);
  try{return json(await load());}catch{return json({error:'Nova metadata unavailable'},503);}
