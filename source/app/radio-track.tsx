@@ -155,9 +155,8 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
   const usingCatalogue = (isNova || isCampusSource) && !directArtwork && !!matchedArtwork;
   const trackForSave = track ? { ...track, artwork: displayedArtwork } : null;
   const spotifyUrl = !isShow && track?.artist ? spotifyRadioSearchUrl(track.title, track.artist) : null;
-  const spinitronWidgetUrl = metadata?.provider === 'spinitron-reader'
-    ? 'https://widgets.spinitron.com/widget/now-playing-v2?station=' + metadata.stationCode
-      + '&num=1&cover=1&player=0&sharing=0&merch=0'
+  const spinitronPlaylistUrl = metadata?.provider === 'spinitron-reader'
+    ? metadata.stationCode === 'KALX' ? 'https://programming.kalx.berkeley.edu/KALX/' : 'https://spinitron.com/' + metadata.stationCode + '/'
     : null;
 
   // A new image is only searched for if Nova has no usable official cover,
@@ -195,12 +194,11 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
 
   if (compact) {
     return <div className="station-now-playing" aria-live="polite">
-      <p className="eyebrow">{track?.kind === 'scheduled-show' ? 'ÉMISSION SELON LA GRILLE' : isShow ? 'ÉMISSION EN DIRECT' : spinitronWidgetUrl && !track
-        ? 'DERNIER TITRE SUR SPINITRON' : track?.kind==='last-confirmed'
+      <p className="eyebrow">{track?.kind === 'scheduled-show' ? 'ÉMISSION SELON LA GRILLE' : isShow ? 'ÉMISSION EN DIRECT' : spinitronPlaylistUrl && !track
+        ? 'TITRES SUR SPINITRON' : track?.kind==='last-confirmed'
         ? 'DERNIER TITRE IDENTIFIÉ' : 'EN CE MOMENT'}</p>
-      {spinitronWidgetUrl && !track ? <div className="station-spinitron-fallback">
-        <iframe title="Dernier titre diffusé selon Spinitron" src={spinitronWidgetUrl}
-          className="station-spinitron-frame" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
+      {spinitronPlaylistUrl && !track ? <div className="station-spinitron-fallback">
+        <a className="text-link" href={spinitronPlaylistUrl} target="_blank" rel="noopener noreferrer">Voir les derniers titres sur Spinitron ↗</a>
       </div> : <div className="station-track-layout">
         {cover}
         {track ? <div className="station-track-copy">
@@ -221,10 +219,10 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
     </div>;
   }
   return <div className="radio-track" aria-live="polite">
-    <p className="eyebrow">{track?.kind === 'scheduled-show' ? 'Émission selon la grille' : isShow ? 'Émission en cours' : isNova && track?.kind==='last-confirmed' ? 'Dernier titre identifié chez Nova' : 'À l’antenne'}</p>
+    <p className="eyebrow">{track?.kind === 'scheduled-show' ? 'Émission selon la grille' : isShow ? 'Émission en cours' : track?.kind==='last-confirmed' ? (isNova ? 'Dernier titre identifié chez Nova' : 'Dernier titre identifié') : 'À l’antenne'}</p>
     {track ? <div className="station-track-layout">
       {cover}
-      <div className="station-track-copy"><strong>{track.title}</strong>{!isShow && track.artist && <p>{track.artist}</p>}{track.playedAt && <p>Diffusé à {track.playedAt}, heure de Paris · selon Nova</p>}</div>
+      <div className="station-track-copy"><strong>{track.title}</strong>{!isShow && track.artist && <p>{track.artist}</p>}{track.playedAt && <p>Diffusé à {track.playedAt}{isNova ? ', heure de Paris · selon Nova' : ', heure locale'}</p>}</div>
     </div>
       : stationLogo ? <div className="station-track-layout">{cover}<p>{loading ? 'Recherche de l’émission en cours…' : 'Émission indisponible pour le moment.'}</p></div>
       : <p>{isShow ? 'Émission indisponible pour le moment.' : isNova ? 'Aucun titre récent confirmé par Nova. Réessaie dans quelques instants.' : 'Titre indisponible pour le moment.'}</p>}
