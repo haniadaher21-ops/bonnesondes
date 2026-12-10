@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Disc3, ExternalLink } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { RadioMetadata } from './content';
-import { parseNovaNowPlaying } from './nova-nowplaying.mjs';
+import { parseNovaNowPlaying, fetchNovaSnapshot } from './nova-nowplaying.mjs';
 import { radioArtworkUrl } from './radio-artwork.mjs';
 import { findNovaCatalogueArtwork } from './nova-catalogue-artwork.mjs';
 import { parseCampusParisReader, parseRadioCultShow, parseWorldwideSchedule, parseSpinitronReader, parseKcrwNowPlaying, parseWxycReader } from './campus-nowplaying.mjs';
@@ -41,8 +41,8 @@ async function readOnAir(response: Response, metadata: RadioMetadata): Promise<O
   if (metadata.provider === 'radiocult-live') {
     return parseRadioCultShow(await response.json());
   }
-  if (metadata.provider === 'nova-page') {
-    return parseNovaNowPlaying(await response.text());
+  if (metadata.provider === 'nova-json') {
+    return parseNovaNowPlaying(await response.json(),metadata.station);
   }
 
   if (metadata.provider === 'azuracast') {
@@ -99,13 +99,13 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
       try {
         const headers: Record<string,string> | undefined = ['spinitron-reader','wxyc-reader'].includes(activeMetadata.provider) ? {
           'X-Cache-Tolerance':'0','X-Respond-With':'markdown',
-        } : activeMetadata.provider==='nova-page' ? {
-          'X-Respond-With':'html',
-          'X-Target-Selector':'.what_was_title .swiper-slide:first-child',
-          'X-Cache-Tolerance':'30',
         } : undefined;
         let onAir: OnAir | null = null;
-        if (activeMetadata.provider === 'radiocult-live') {
+        if (activeMetadata.provider === 'nova-json') {
+          const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
+          const snapshot=await fetchNovaSnapshot(activeMetadata.endpoint,key);
+          onAir=parseNovaNowPlaying(snapshot,activeMetadata.station);
+        } else if (activeMetadata.provider === 'radiocult-live') {
           try {
             const response = await fetch(activeMetadata.endpoint, { signal: controller.signal, cache: 'no-store' });
             onAir = await readOnAir(response, activeMetadata);
@@ -125,7 +125,7 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
       } catch {
         if (!controller.signal.aborted) { setTrack(null); setLoading(false); }
       } finally {
-        if (!controller.signal.aborted) timer = setTimeout(refresh, ['spinitron-reader','wxyc-reader','kcrw-json'].includes(activeMetadata.provider) ? 60_000 : activeMetadata.provider === 'campus-paris-reader' ? 120_000 : activeMetadata.provider === 'radiocult-live' ? 60_000 : activeMetadata.provider === 'nova-page' ? 30_000 : compact ? 30_000 : 15_000);
+        if (!controller.signal.aborted) timer = setTimeout(refresh, ['spinitron-reader','wxyc-reader','kcrw-json'].includes(activeMetadata.provider) ? 60_000 : activeMetadata.provider === 'campus-paris-reader' ? 120_000 : activeMetadata.provider === 'radiocult-live' ? 60_000 : activeMetadata.provider === 'nova-json' ? 20_000 : compact ? 30_000 : 15_000);
       }
     }
 
@@ -144,7 +144,7 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
     : metadata?.provider === 'radiocult-live'
       ? { src: 'https://www.worldwidefm.net/image-placeholder.png', name: 'Worldwide FM' }
       : null;
-  const isNova = metadata?.provider === 'nova-page';
+  const isNova = metadata?.provider === 'nova-json';
   const isCampusSource = ['spinitron-reader','wxyc-reader','kcrw-json','campus-paris-reader'].includes(metadata?.provider ?? '');
   const artKey = (metadata?.endpoint ?? '') + '|' + (track?.artist ?? '') + '|' + (track?.title ?? '');
   const failedUrls = failedArtwork.key === artKey ? failedArtwork.urls : [];
@@ -173,7 +173,7 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
 
   if (inline) {
     const title = track ? [isShow ? '' : track.artist, track.title].filter(Boolean).join(' · ') : '';
-    const display = track ? title + (track.kind === 'scheduled-show' ? ' (selon la grille)' : isNova || track.kind === 'last-confirmed' ? ' (dernier titre identifié)' : '') : loading ? 'Chargement…' : 'Informations momentanément indisponibles';
+    const display = track ? title + (track.kind === 'scheduled-show' ? ' (selon la grille)' : track.kind === 'last-confirmed' ? ' (dernier titre identifié)' : '') : loading ? 'Chargement…' : 'Informations momentanément indisponibles';
     return <span className="on-air-track" title={display}>{display}</span>;
   }
 
@@ -196,7 +196,7 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
   if (compact) {
     return <div className="station-now-playing" aria-live="polite">
       <p className="eyebrow">{track?.kind === 'scheduled-show' ? 'ÉMISSION SELON LA GRILLE' : isShow ? 'ÉMISSION EN DIRECT' : spinitronWidgetUrl && !track
-        ? 'DERNIER TITRE SUR SPINITRON' : isNova || track?.kind==='last-confirmed'
+        ? 'DERNIER TITRE SUR SPINITRON' : track?.kind==='last-confirmed'
         ? 'DERNIER TITRE IDENTIFIÉ' : 'EN CE MOMENT'}</p>
       {spinitronWidgetUrl && !track ? <div className="station-spinitron-fallback">
         <iframe title="Dernier titre diffusé selon Spinitron" src={spinitronWidgetUrl}
@@ -221,7 +221,7 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
     </div>;
   }
   return <div className="radio-track" aria-live="polite">
-    <p className="eyebrow">{track?.kind === 'scheduled-show' ? 'Émission selon la grille' : isShow ? 'Émission en cours' : isNova ? 'Dernier titre identifié chez Nova' : 'À l’antenne'}</p>
+    <p className="eyebrow">{track?.kind === 'scheduled-show' ? 'Émission selon la grille' : isShow ? 'Émission en cours' : isNova && track?.kind==='last-confirmed' ? 'Dernier titre identifié chez Nova' : 'À l’antenne'}</p>
     {track ? <div className="station-track-layout">
       {cover}
       <div className="station-track-copy"><strong>{track.title}</strong>{!isShow && track.artist && <p>{track.artist}</p>}{track.playedAt && <p>Diffusé à {track.playedAt}, heure de Paris · selon Nova</p>}</div>
@@ -234,7 +234,7 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
       aria-label={'Rechercher ' + track.title + ' de ' + track.artist + ' sur Spotify'}>
       Retrouver sur Spotify <ExternalLink size={13} aria-hidden="true" />
     </a>}
-    {isNova && <a className="text-link" href="https://jina.ai/reader/" target="_blank" rel="noopener noreferrer">Données de Nova via Jina Reader</a>}
+    {isNova && <a className="text-link" href="https://www.nova.fr/cetait-quoi-ce-titre" target="_blank" rel="noopener noreferrer">Données de diffusion de Nova</a>}
     {metadata?.provider === 'radiocult-live' && <a className="text-link" href="https://www.worldwidefm.net/schedule" target="_blank" rel="noopener noreferrer">Voir la grille de Worldwide FM</a>}
     {isNts && <a className="text-link" href="https://www.nts.live/supporters" target="_blank" rel="noopener noreferrer">Titres en direct avec NTS Supporters ↗</a>}
   </div>;
