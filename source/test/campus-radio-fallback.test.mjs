@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-test('Spinitron widget fallback is limited to three approved campus stations', () => {
+test('Spinitron official playlist fallback is limited to three approved campus stations', () => {
   const stations=readFileSync(new URL('../app/content.ts',import.meta.url),'utf8');
   const player=readFileSync(new URL('../app/radio-track.tsx',import.meta.url),'utf8');
   const css=readFileSync(new URL('../app/globals.css',import.meta.url),'utf8');
@@ -10,11 +10,9 @@ test('Spinitron widget fallback is limited to three approved campus stations', (
     assert.match(stations,new RegExp("stationCode:'"+code+"'"));
   }
   assert.equal((stations.match(/stationCode:'(?:KALX|WRBB|KZSC)'/g)??[]).length,3);
-  assert.match(player,/widgets\.spinitron\.com\/widget\/now-playing-v2\?station=/);
-  assert.match(player,/spinitronWidgetUrl && !track/);
-  assert.match(player,/<iframe title="Dernier titre diffusé selon Spinitron"/);
-  assert.match(player,/loading="lazy" referrerPolicy="strict-origin-when-cross-origin"/);
-  assert.match(css,/\.station-spinitron-frame \{/);
+  assert.match(player,/spinitronPlaylistUrl && !track/);
+  assert.match(player,/Voir les derniers titres sur Spinitron/);
+  assert.doesNotMatch(player,/widgets\.spinitron\.com\/widget\/now-playing-v2/);
   assert.doesNotMatch(player,/icecast\.radiofrance/);
 });
 
