@@ -45,19 +45,23 @@ if(history.length!==repeated.length)throw Error('Duplicate events after replay')
 console.log('CAMPUS_HISTORY_PILOT',JSON.stringify({asOf:sampledAt.toISOString(),events:history.length,stations:[...new Set(history.map(x=>x.station))].map(station=>({station,events:history.filter(x=>x.station===station).length,earliest:history.filter(x=>x.station===station).at(-1)?.playedAt,latest:history.find(x=>x.station===station)?.playedAt})),top:campusWeeklyRanking(history,sampledAt).slice(0,5).map(({title,artist,plays,stations})=>({title,artist,plays,stations})),replayEvents:repeated.length}));
 if(!history.length)throw Error('No valid history events');
 
-for(const [station,url] of [
- ['WNYU','https://wnyu.org/home'],
- ['WKNC','https://playlist.wknc.org/listen/playlist/1'],
- ['WKNC stream','https://wknc.org/stream-hd1/'],
- ['KWVA','https://kwva.uoregon.edu/listen-live'],
- ['WMCN','https://www.wmcn.fm/'],
- ['WFMU','https://wfmu.org/now-playing-widget.html']
-]){
+
+await Promise.all([
+ ['WNYU audio','https://www.wnyu-ice-cast-relay.com/wnyu.mp3','audio'],
+ ['WKNC audio','https://streaming.live365.com/a45877','audio'],
+ ['WKNC reader','https://r.jina.ai/https://playlist.wknc.org/listen/playlist/1','reader'],
+ ['WNYU reader','https://r.jina.ai/https://wnyu.org/home','reader'],
+ ['WFMU feed','https://wfmu.org/currentliveshows_aggregator.php?ch=1,4,6,8','json'],
+].map(async([name,url,kind])=>{
  try{
- const r=await fetch(url,{headers:{Origin:'https://haniadaher21-ops.github.io'},signal:AbortSignal.timeout(10000)});
- const body=(await r.text()).slice(0,2000000);
- const hits=[...body.matchAll(/(?:https?:\/\/|\/\/)[^"'\s<>\\]+/gi)].map(m=>m[0].replace(/&amp;/g,'&')).filter(x=>/\.mp3(?:[?#]|$)|\.m3u8(?:[?#]|$)|\.pls(?:[?#]|$)|icecast|stream(?:ing)?\.|live365|now-playing|nowplaying|\/api\//i.test(x)).filter(x=>!x.includes('wp-content'));
- const fragments=[...body.matchAll(/now.playing|<audio\b|<tr\b|track.title|current.song|<meta[^>]+http-equiv=["']refresh/gi)].slice(0,5).map(m=>body.slice(Math.max(0,m.index-80),m.index+350));
- console.log('CAMPUS_EXPANSION',JSON.stringify({station,status:r.status,cors:r.headers.get('access-control-allow-origin'),urls:[...new Set(hits)].slice(0,20),fragments}));
- }catch(e){console.log('CAMPUS_EXPANSION',JSON.stringify({station,error:String(e)}))}
-}
+ const r=await fetch(url,{headers:{Origin:'https://haniadaher21-ops.github.io',...(kind==='reader'?{'X-Respond-With':'markdown','X-Cache-Tolerance':'0'}:{})},signal:AbortSignal.timeout(10000)});
+ const type=r.headers.get('content-type')??'';
+ if(kind==='audio'){
+ const reader=r.body?.getReader();const first=await reader?.read();await reader?.cancel();
+ console.log('CAMPUS_NEW',JSON.stringify({name,status:r.status,type,bytes:first?.value?.byteLength??0,icy:r.headers.get('icy-name')}));return;
+ }
+ const body=await r.text();
+ const i=body.indexOf('NOW PLAYING:');
+ console.log('CAMPUS_NEW',JSON.stringify({name,status:r.status,type,cors:r.headers.get('access-control-allow-origin'),sample:kind==='json'?body.slice(0,3500):i>=0?body.slice(Math.max(0,i-80),i+1200):body.slice(0,3000)}));
+ }catch(e){console.log('CAMPUS_NEW',JSON.stringify({name,error:String(e)}))}
+}));
