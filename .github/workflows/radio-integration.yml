@@ -5,6 +5,10 @@ on:
     paths:
       - 'source/scripts/probe-nowplaying.mjs'
       - '.github/workflows/radio-integration.yml'
+      - 'source/app/nova-nowplaying.mjs'
+      - 'source/app/radio-track.tsx'
+      - 'source/app/content.ts'
+      - 'source/test/radio-nowplaying.test.mjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,3 +23,28 @@ jobs:
           node-version: '22'
       - name: Tester les métadonnées publiques Nova et FIP
         run: node source/scripts/probe-nowplaying.mjs
+      - name: Vérifier le relais Nova utilisé par le navigateur
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          cd source
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {parseNovaNowPlaying} from './app/nova-nowplaying.mjs';
+          const url=process.env.SUPABASE_URL+'/functions/v1/nova-nowplaying';
+          const key=process.env.SUPABASE_PUBLISHABLE_KEY;
+          const origin='https://haniadaher21-ops.github.io';
+          const opt=await fetch(url,{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'GET','Access-Control-Request-Headers':'apikey,authorization'}});
+          console.log('CORS',opt.status,opt.headers.get('access-control-allow-origin'));
+          const response=await fetch(url,{headers:{Origin:origin,apikey:key,Authorization:'Bearer '+key},signal:AbortSignal.timeout(15000)});
+          console.log('Relay HTTP',response.status,'public key type',key.startsWith('sb_publishable_')?'publishable':'legacy');
+          assert.ok(opt.ok&&response.ok);
+          assert.equal(response.headers.get('access-control-allow-origin'),origin);
+          const data=await response.json();
+          for(const station of ['nova','nouvo-nova','nova-lanuit']){
+            const row=parseNovaNowPlaying(data,station);
+            console.log('NOVA_RELAY',station,JSON.stringify(row));
+            assert.ok(row?.artist&&row.title);
+          }
+          JS
