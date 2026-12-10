@@ -75,7 +75,7 @@ for (const draft of readPublishedEditions(drafts, legacyEdition, catalog)) {
 export type RadioMetadata =
   | { provider: 'radio-france' | 'azuracast'; endpoint: string }
   | { provider: 'nts'; endpoint: string; channel: '1' | '2' }
-  | { provider: 'nova-page'; endpoint: string }
+  | { provider: 'nova-json'; endpoint: string; station: 'nova' | 'nouvo-nova' | 'nova-lanuit' }
   | { provider: 'spinitron-reader'; endpoint: string; timezone: string; stationCode: 'KALX' | 'WRBB' | 'KZSC' }
   | { provider: 'kcrw-json' | 'wxyc-reader'; endpoint: string }
   | { provider: 'campus-paris-reader' | 'radiocult-live'; endpoint: string };
@@ -116,16 +116,16 @@ export const stations: Station[] = [
   },
   { name: 'Radio Nova', label: 'Nova', description: 'Le Grand Mix, de la soul et du reggae au rap et à l’électro.',
     url: 'https://www.nova.fr/radios/radio-nova/', stream: 'https://novazz.ice.infomaniak.ch/novazz-128.mp3',
-    metadata: { provider: 'nova-page', endpoint: 'https://r.jina.ai/https://www.nova.fr/radios/radio-nova/' } },
+    metadata: { provider: 'nova-json', endpoint: (process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://nzgmncknivttoskakbvp.supabase.co') + '/functions/v1/nova-nowplaying', station: 'nova' } },
   fip('FIP Groove', 66, 'La soul, le funk et les disques qu’ils ont inspirés.'),
   { name: 'Nouvo Nova', label: 'Nova', description: 'Les nouveautés choisies par l’équipe de Nova.',
     url: 'https://www.nova.fr/radios/nouvo-nova/', stream: 'https://nova-nouvo.ice.infomaniak.ch/nova-nouvo-128.mp3',
-    metadata: { provider: 'nova-page', endpoint: 'https://r.jina.ai/https://www.nova.fr/radios/nouvo-nova/' } },
+    metadata: { provider: 'nova-json', endpoint: (process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://nzgmncknivttoskakbvp.supabase.co') + '/functions/v1/nova-nowplaying', station: 'nouvo-nova' } },
   fip('FIP Rock', 64, 'Le rock, des classiques aux marges.'),
   fip('FIP Jazz', 65, 'Le jazz à travers les époques, les styles et les scènes.'),
   { name: 'Nova la nuit', label: 'Nova', description: 'Grooves rares et versions longues à la nuit tombée.',
     url: 'https://www.nova.fr/radios/nova-lanuit/', stream: 'https://nova-ln.ice.infomaniak.ch/nova-ln-128.mp3',
-    metadata: { provider: 'nova-page', endpoint: 'https://r.jina.ai/https://www.nova.fr/radios/nova-lanuit/' } },
+    metadata: { provider: 'nova-json', endpoint: (process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://nzgmncknivttoskakbvp.supabase.co') + '/functions/v1/nova-nowplaying', station: 'nova-lanuit' } },
   fip('FIP Electro', 74, 'Les musiques électroniques, du downtempo au club.'),
   { name: 'NTS 2', label: 'NTS', description: 'Le deuxième canal de NTS en direct.', url: 'https://www.nts.live/', stream: 'https://stream-relay-geo.ntslive.net/stream2',
     metadata: { provider: 'nts', endpoint: 'https://www.nts.live/api/v2/live', channel: '2' },
