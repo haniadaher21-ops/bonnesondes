@@ -35,11 +35,14 @@ jobs:
           const url=process.env.SUPABASE_URL+'/functions/v1/nova-nowplaying';
           const key=process.env.SUPABASE_PUBLISHABLE_KEY;
           const origin='https://haniadaher21-ops.github.io';
-          const opt=await fetch(url,{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'GET','Access-Control-Request-Headers':'apikey,authorization'}});
+          const opt=await fetch(url,{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'GET','Access-Control-Request-Headers':'apikey'}});
           console.log('CORS',opt.status,opt.headers.get('access-control-allow-origin'));
-          const response=await fetch(url,{headers:{Origin:origin,apikey:key,Authorization:'Bearer '+key},signal:AbortSignal.timeout(15000)});
+          const response=await fetch(url,{headers:{Origin:origin,apikey:key},signal:AbortSignal.timeout(15000)});
           console.log('Relay HTTP',response.status,'public key type',key.startsWith('sb_publishable_')?'publishable':'legacy');
+          if(!response.ok) console.log('Relay diagnostic', (await response.clone().text()).slice(0,200));
           assert.ok(opt.ok&&response.ok);
+          const unauthorized=await fetch(url,{headers:{Origin:origin,apikey:'invalid-public-key'}});
+          assert.ok([401,403].includes(unauthorized.status));
           assert.equal(response.headers.get('access-control-allow-origin'),origin);
           const data=await response.json();
           for(const station of ['nova','nouvo-nova','nova-lanuit']){
