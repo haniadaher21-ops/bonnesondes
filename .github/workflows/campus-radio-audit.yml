@@ -1,0 +1,40 @@
+name: Audit radios Campus
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'source/scripts/probe-campus-nowplaying.mjs'
+      - '.github/workflows/campus-radio-audit.yml'
+      - 'source/app/campus-history.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node source/scripts/probe-campus-nowplaying.mjs
+      - name: Vérifier le relais Campus
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          cd source
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {parseCampusSnapshot} from './app/campus-relay.mjs';
+          const origin='https://haniadaher21-ops.github.io', url=new URL(process.env.SUPABASE_URL).origin+'/functions/v1/campus-nowplaying';
+          const headers={Origin:origin,apikey:process.env.SUPABASE_PUBLISHABLE_KEY};
+          const r=await fetch(url,{headers,signal:AbortSignal.timeout(15000)});
+          assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),origin);
+          const data=await r.json();
+          for(const station of ['wknc','wfmu','wxyc']) console.log('CAMPUS_RELAY',station,JSON.stringify(parseCampusSnapshot(data,station)));
+          assert.ok(Object.keys(data).length>0,'No recent broadcaster tracks');
+          const invalid=await fetch(url,{headers:{...headers,apikey:'invalid-public-key'}});
+          assert.ok([401,403].includes(invalid.status));
+          JS

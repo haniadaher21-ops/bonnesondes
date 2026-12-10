@@ -8,6 +8,7 @@ import { parseNovaNowPlaying, fetchNovaSnapshot } from './nova-nowplaying.mjs';
 import { radioArtworkUrl } from './radio-artwork.mjs';
 import { findNovaCatalogueArtwork } from './nova-catalogue-artwork.mjs';
 import { parseCampusParisReader, parseRadioCultShow, parseWorldwideSchedule, parseSpinitronReader, parseKcrwNowPlaying, parseWxycReader } from './campus-nowplaying.mjs';
+import { parseCampusSnapshot } from './campus-relay.mjs';
 import { spotifyRadioSearchUrl } from './spotify-radio-link.mjs';
 
 type BroadcastStep = {
@@ -26,6 +27,9 @@ export type OnAir = { title: string; artist?: string; playedAt?: string; artwork
 async function readOnAir(response: Response, metadata: RadioMetadata): Promise<OnAir | null> {
   if (!response.ok) throw new Error('Métadonnées indisponibles');
 
+  if (metadata.provider === 'campus-json') {
+    return parseCampusSnapshot(await response.json(),metadata.station);
+  }
   if (metadata.provider === 'kcrw-json') {
     return parseKcrwNowPlaying(await response.json());
   }
@@ -101,7 +105,11 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
           'X-Cache-Tolerance':'0','X-Respond-With':'markdown',
         } : undefined;
         let onAir: OnAir | null = null;
-        if (activeMetadata.provider === 'nova-json') {
+        if (activeMetadata.provider === 'campus-json') {
+          const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
+          const snapshot=await fetchNovaSnapshot(activeMetadata.endpoint,key);
+          onAir=parseCampusSnapshot(snapshot,activeMetadata.station);
+        } else if (activeMetadata.provider === 'nova-json') {
           const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
           const snapshot=await fetchNovaSnapshot(activeMetadata.endpoint,key);
           onAir=parseNovaNowPlaying(snapshot,activeMetadata.station);
@@ -125,7 +133,7 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
       } catch {
         if (!controller.signal.aborted) { setTrack(null); setLoading(false); }
       } finally {
-        if (!controller.signal.aborted) timer = setTimeout(refresh, ['spinitron-reader','wxyc-reader','kcrw-json'].includes(activeMetadata.provider) ? 60_000 : activeMetadata.provider === 'campus-paris-reader' ? 120_000 : activeMetadata.provider === 'radiocult-live' ? 60_000 : activeMetadata.provider === 'nova-json' ? 20_000 : compact ? 30_000 : 15_000);
+        if (!controller.signal.aborted) timer = setTimeout(refresh, ['spinitron-reader','wxyc-reader','kcrw-json','campus-json'].includes(activeMetadata.provider) ? 60_000 : activeMetadata.provider === 'campus-paris-reader' ? 120_000 : activeMetadata.provider === 'radiocult-live' ? 60_000 : activeMetadata.provider === 'nova-json' ? 20_000 : compact ? 30_000 : 15_000);
       }
     }
 
@@ -145,7 +153,7 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
       ? { src: 'https://www.worldwidefm.net/image-placeholder.png', name: 'Worldwide FM' }
       : null;
   const isNova = metadata?.provider === 'nova-json';
-  const isCampusSource = ['spinitron-reader','wxyc-reader','kcrw-json','campus-paris-reader'].includes(metadata?.provider ?? '');
+  const isCampusSource = ['spinitron-reader','wxyc-reader','kcrw-json','campus-paris-reader','campus-json'].includes(metadata?.provider ?? '');
   const artKey = (metadata?.endpoint ?? '') + '|' + (track?.artist ?? '') + '|' + (track?.title ?? '');
   const failedUrls = failedArtwork.key === artKey ? failedArtwork.urls : [];
   const directArtwork = track?.artwork && !failedUrls.includes(track.artwork) ? track.artwork : undefined;
@@ -155,9 +163,8 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
   const usingCatalogue = (isNova || isCampusSource) && !directArtwork && !!matchedArtwork;
   const trackForSave = track ? { ...track, artwork: displayedArtwork } : null;
   const spotifyUrl = !isShow && track?.artist ? spotifyRadioSearchUrl(track.title, track.artist) : null;
-  const spinitronWidgetUrl = metadata?.provider === 'spinitron-reader'
-    ? 'https://widgets.spinitron.com/widget/now-playing-v2?station=' + metadata.stationCode
-      + '&num=1&cover=1&player=0&sharing=0&merch=0'
+  const spinitronPlaylistUrl = metadata?.provider === 'spinitron-reader'
+    ? metadata.stationCode === 'KALX' ? 'https://programming.kalx.berkeley.edu/KALX/' : 'https://spinitron.com/' + metadata.stationCode + '/'
     : null;
 
   // A new image is only searched for if Nova has no usable official cover,
@@ -195,19 +202,18 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
 
   if (compact) {
     return <div className="station-now-playing" aria-live="polite">
-      <p className="eyebrow">{track?.kind === 'scheduled-show' ? 'ÉMISSION SELON LA GRILLE' : isShow ? 'ÉMISSION EN DIRECT' : spinitronWidgetUrl && !track
-        ? 'DERNIER TITRE SUR SPINITRON' : track?.kind==='last-confirmed'
+      <p className="eyebrow">{track?.kind === 'scheduled-show' ? 'ÉMISSION SELON LA GRILLE' : isShow ? 'ÉMISSION EN DIRECT' : spinitronPlaylistUrl && !track
+        ? 'TITRES SUR SPINITRON' : track?.kind==='last-confirmed'
         ? 'DERNIER TITRE IDENTIFIÉ' : 'EN CE MOMENT'}</p>
-      {spinitronWidgetUrl && !track ? <div className="station-spinitron-fallback">
-        <iframe title="Dernier titre diffusé selon Spinitron" src={spinitronWidgetUrl}
-          className="station-spinitron-frame" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
+      {spinitronPlaylistUrl && !track ? <div className="station-spinitron-fallback">
+        <a className="text-link" href={spinitronPlaylistUrl} target="_blank" rel="noopener noreferrer">Voir les derniers titres sur Spinitron ↗</a>
       </div> : <div className="station-track-layout">
         {cover}
         {track ? <div className="station-track-copy">
           <strong className="station-track-title">{track.title}</strong>
           {!isShow && track.artist && <p className="station-track-artist">{track.artist}</p>}
           {isNova && track.playedAt && <p className="station-track-time">À {track.playedAt}, selon Nova</p>}
-          {isCampusSource && track.kind==='last-confirmed' && <p className="station-track-time">Dernier relevé vers {track.playedAt}, heure locale</p>}
+          {isCampusSource && track.kind==='last-confirmed' && track.playedAt && <p className="station-track-time">Dernier relevé vers {track.playedAt}, heure locale</p>}
           {!isShow && trackForSave && saveTrack(trackForSave)}
           {spotifyUrl && <a className="radio-spotify-link" href={spotifyUrl} target="_blank"
             rel="noopener noreferrer" aria-label={'Rechercher ' + track.title + ' de ' + track.artist + ' sur Spotify'}>
@@ -221,10 +227,10 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
     </div>;
   }
   return <div className="radio-track" aria-live="polite">
-    <p className="eyebrow">{track?.kind === 'scheduled-show' ? 'Émission selon la grille' : isShow ? 'Émission en cours' : isNova && track?.kind==='last-confirmed' ? 'Dernier titre identifié chez Nova' : 'À l’antenne'}</p>
+    <p className="eyebrow">{track?.kind === 'scheduled-show' ? 'Émission selon la grille' : isShow ? 'Émission en cours' : track?.kind==='last-confirmed' ? (isNova ? 'Dernier titre identifié chez Nova' : 'Dernier titre identifié') : 'À l’antenne'}</p>
     {track ? <div className="station-track-layout">
       {cover}
-      <div className="station-track-copy"><strong>{track.title}</strong>{!isShow && track.artist && <p>{track.artist}</p>}{track.playedAt && <p>Diffusé à {track.playedAt}, heure de Paris · selon Nova</p>}</div>
+      <div className="station-track-copy"><strong>{track.title}</strong>{!isShow && track.artist && <p>{track.artist}</p>}{track.playedAt && <p>Diffusé à {track.playedAt}{isNova ? ', heure de Paris · selon Nova' : ', heure locale'}</p>}</div>
     </div>
       : stationLogo ? <div className="station-track-layout">{cover}<p>{loading ? 'Recherche de l’émission en cours…' : 'Émission indisponible pour le moment.'}</p></div>
       : <p>{isShow ? 'Émission indisponible pour le moment.' : isNova ? 'Aucun titre récent confirmé par Nova. Réessaie dans quelques instants.' : 'Titre indisponible pour le moment.'}</p>}

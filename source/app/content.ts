@@ -78,6 +78,7 @@ export type RadioMetadata =
   | { provider: 'nova-json'; endpoint: string; station: 'nova' | 'nouvo-nova' | 'nova-lanuit' | 'nova-soul' | 'nova-classics' }
   | { provider: 'spinitron-reader'; endpoint: string; timezone: string; stationCode: 'KALX' | 'WRBB' | 'KZSC' }
   | { provider: 'kcrw-json' | 'wxyc-reader'; endpoint: string }
+  | { provider: 'campus-json'; endpoint: string; station: 'wknc' | 'wfmu' | 'wxyc' }
   | { provider: 'campus-paris-reader' | 'radiocult-live'; endpoint: string };
 
 export interface Station {
@@ -145,6 +146,21 @@ export const stations: Station[] = [
   // College radio and independent broadcasters. Streams are public HTTPS
   // station feeds; a browser player may still be restricted by the broadcaster.
   {
+    name: 'WNYU 89.1', category: 'campus', label: 'New York University · College radio',
+    description: 'Pop alternative, indie et expérimentations musicales, sélectionnées par les étudiants de NYU.',
+    url: 'https://wnyu.org/home',
+    stream: 'https://www.wnyu-ice-cast-relay.com/wnyu.mp3',
+    playlistUrl: 'https://wnyu.org/home',
+  },
+  {
+    name: 'WKNC 88.1', category: 'campus', label: 'NC State University · College radio',
+    description: 'Rock indépendant, pop alternative et scènes underground de Caroline du Nord.',
+    url: 'https://wknc.org/stream-hd1/',
+    stream: 'https://streaming.live365.com/a45877',
+    playlistUrl: 'https://playlist.wknc.org/listen/playlist/1',
+    metadata: {provider:'campus-json',endpoint:new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://nzgmncknivttoskakbvp.supabase.co').origin + '/functions/v1/campus-nowplaying',station:'wknc'},
+  },
+  {
     name: 'KCRW Eclectic24', category: 'campus', label: 'Los Angeles · Indépendante',
     description: 'La sélection continue des DJ de KCRW : soul, pop, indie et découvertes inattendues.',
     url: 'https://www.kcrw.com/shows/eclectic24/latest',
@@ -178,6 +194,7 @@ export const stations: Station[] = [
     url: 'https://wfmu.org/',
     stream: 'https://stream0.wfmu.org/freeform-128k',
     playlistUrl: 'https://wfmu.org/now-playing-widget.html',
+    metadata: {provider:'campus-json',endpoint:new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://nzgmncknivttoskakbvp.supabase.co').origin + '/functions/v1/campus-nowplaying',station:'wfmu'},
   },
   {
     name: 'KZSC 88.1', category: 'campus', label: 'UC Santa Cruz · College radio',
@@ -191,7 +208,7 @@ export const stations: Station[] = [
     description: 'Une programmation aventureuse, des émissions thématiques et des découvertes inattendues.',
     url: 'https://wxyc.org/listen/',
     stream: 'https://audio-mp3.ibiblio.org/wxyc.mp3',
-    metadata: {provider:'wxyc-reader',endpoint:'https://r.jina.ai/https://api.wxyc.org/flowsheet?limit=30'},
+    metadata: {provider:'campus-json',endpoint:new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://nzgmncknivttoskakbvp.supabase.co').origin + '/functions/v1/campus-nowplaying',station:'wxyc'},
   },
 ];
 

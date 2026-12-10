@@ -27,9 +27,9 @@ test('accessible up/down controls work without a mouse', () => {
   assert.deepEqual(shiftStation(['FIP', 'WFMU'], 'FIP', -1), ['FIP', 'WFMU']);
 });
 
-test('seven campus stations remain, Worldwide FM moves to Radios and Campus Paris is absent', () => {
+test('nine campus stations remain, Worldwide FM moves to Radios and Campus Paris is absent', () => {
   const stations = readFileSync(new URL('../app/content.ts', import.meta.url), 'utf8');
-  const names = ['KCRW Eclectic24', 'KALX 90.7', 'WNUR 89.3', 'WRBB 104.9', 'WFMU',
+  const names = ['WNYU 89.1', 'WKNC 88.1', 'KCRW Eclectic24', 'KALX 90.7', 'WNUR 89.3', 'WRBB 104.9', 'WFMU',
     'KZSC 88.1', 'WXYC 89.3', 'Worldwide FM'];
   for (const name of names) assert.ok(stations.includes("name: '" + name + "'"), name);
   assert.doesNotMatch(stations,/name: 'Radio Campus Paris'/);
