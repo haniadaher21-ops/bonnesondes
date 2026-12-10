@@ -8,6 +8,7 @@ import { parseNovaNowPlaying, fetchNovaSnapshot } from './nova-nowplaying.mjs';
 import { radioArtworkUrl } from './radio-artwork.mjs';
 import { findNovaCatalogueArtwork } from './nova-catalogue-artwork.mjs';
 import { parseCampusParisReader, parseRadioCultShow, parseWorldwideSchedule, parseSpinitronReader, parseKcrwNowPlaying, parseWxycReader } from './campus-nowplaying.mjs';
+import { parseCampusSnapshot } from './campus-relay.mjs';
 import { spotifyRadioSearchUrl } from './spotify-radio-link.mjs';
 
 type BroadcastStep = {
@@ -26,6 +27,9 @@ export type OnAir = { title: string; artist?: string; playedAt?: string; artwork
 async function readOnAir(response: Response, metadata: RadioMetadata): Promise<OnAir | null> {
   if (!response.ok) throw new Error('Métadonnées indisponibles');
 
+  if (metadata.provider === 'campus-json') {
+    return parseCampusSnapshot(await response.json(),metadata.station);
+  }
   if (metadata.provider === 'kcrw-json') {
     return parseKcrwNowPlaying(await response.json());
   }
@@ -101,7 +105,11 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
           'X-Cache-Tolerance':'0','X-Respond-With':'markdown',
         } : undefined;
         let onAir: OnAir | null = null;
-        if (activeMetadata.provider === 'nova-json') {
+        if (activeMetadata.provider === 'campus-json') {
+          const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
+          const snapshot=await fetchNovaSnapshot(activeMetadata.endpoint,key);
+          onAir=parseCampusSnapshot(snapshot,activeMetadata.station);
+        } else if (activeMetadata.provider === 'nova-json') {
           const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
           const snapshot=await fetchNovaSnapshot(activeMetadata.endpoint,key);
           onAir=parseNovaNowPlaying(snapshot,activeMetadata.station);
@@ -125,7 +133,7 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
       } catch {
         if (!controller.signal.aborted) { setTrack(null); setLoading(false); }
       } finally {
-        if (!controller.signal.aborted) timer = setTimeout(refresh, ['spinitron-reader','wxyc-reader','kcrw-json'].includes(activeMetadata.provider) ? 60_000 : activeMetadata.provider === 'campus-paris-reader' ? 120_000 : activeMetadata.provider === 'radiocult-live' ? 60_000 : activeMetadata.provider === 'nova-json' ? 20_000 : compact ? 30_000 : 15_000);
+        if (!controller.signal.aborted) timer = setTimeout(refresh, ['spinitron-reader','wxyc-reader','kcrw-json','campus-json'].includes(activeMetadata.provider) ? 60_000 : activeMetadata.provider === 'campus-paris-reader' ? 120_000 : activeMetadata.provider === 'radiocult-live' ? 60_000 : activeMetadata.provider === 'nova-json' ? 20_000 : compact ? 30_000 : 15_000);
       }
     }
 
@@ -145,7 +153,7 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
       ? { src: 'https://www.worldwidefm.net/image-placeholder.png', name: 'Worldwide FM' }
       : null;
   const isNova = metadata?.provider === 'nova-json';
-  const isCampusSource = ['spinitron-reader','wxyc-reader','kcrw-json','campus-paris-reader'].includes(metadata?.provider ?? '');
+  const isCampusSource = ['spinitron-reader','wxyc-reader','kcrw-json','campus-paris-reader','campus-json'].includes(metadata?.provider ?? '');
   const artKey = (metadata?.endpoint ?? '') + '|' + (track?.artist ?? '') + '|' + (track?.title ?? '');
   const failedUrls = failedArtwork.key === artKey ? failedArtwork.urls : [];
   const directArtwork = track?.artwork && !failedUrls.includes(track.artwork) ? track.artwork : undefined;
@@ -205,7 +213,7 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
           <strong className="station-track-title">{track.title}</strong>
           {!isShow && track.artist && <p className="station-track-artist">{track.artist}</p>}
           {isNova && track.playedAt && <p className="station-track-time">À {track.playedAt}, selon Nova</p>}
-          {isCampusSource && track.kind==='last-confirmed' && <p className="station-track-time">Dernier relevé vers {track.playedAt}, heure locale</p>}
+          {isCampusSource && track.kind==='last-confirmed' && track.playedAt && <p className="station-track-time">Dernier relevé vers {track.playedAt}, heure locale</p>}
           {!isShow && trackForSave && saveTrack(trackForSave)}
           {spotifyUrl && <a className="radio-spotify-link" href={spotifyUrl} target="_blank"
             rel="noopener noreferrer" aria-label={'Rechercher ' + track.title + ' de ' + track.artist + ' sur Spotify'}>
