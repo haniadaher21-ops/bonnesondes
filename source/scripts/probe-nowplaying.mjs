@@ -65,3 +65,14 @@ const res=await fetch('https://r.jina.ai/https://www.nova.fr/radios/nouvo-nova/'
 });
 console.log(JSON.stringify({name:'Nova CORS preflight',status:res.status,allowOrigin:res.headers.get('access-control-allow-origin'),allowHeaders:res.headers.get('access-control-allow-headers'),allowMethods:res.headers.get('access-control-allow-methods')}));
 }catch(error){console.log(JSON.stringify({name:'Nova CORS preflight',error:String(error)}));}
+
+for(const slug of ['radio-nova','nouvo-nova','nova-lanuit']){
+ for(const endpoint of ['https://www.nova.fr/cetait-quoi-ce-titre?radio='+slug,'https://www.nova.fr/radios/'+slug+'/']){
+  try{
+   const res=await fetch(endpoint,{signal:AbortSignal.timeout(15000),headers:{'User-Agent':'Mozilla/5.0 (compatible; BonnesOndes/1.0)','Accept':'text/html'}});
+   const body=await res.text();
+   const matches=[...body.matchAll(/wwtt_content|playing_now|now.playing|class=["']time["']|En direct|radio-tracks\/v1|cqct/gi)];
+   console.log(JSON.stringify({name:'Nova direct HTML',slug,endpoint,status:res.status,size:body.length,origin:res.headers.get('access-control-allow-origin'),samples:matches.slice(0,12).map(m=>body.slice(Math.max(0,m.index-180),m.index+1600))}));
+  }catch(e){console.log(JSON.stringify({name:'Nova direct HTML',slug,error:String(e)}))}
+ }
+}
