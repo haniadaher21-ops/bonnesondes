@@ -1,7 +1,7 @@
 // Official Nova JSON snapshots: verify station identity and actual broadcast
 // interval. The station's clock may differ slightly from the buffered audio.
 import {radioArtworkUrl} from './radio-artwork.mjs';
-const stations=new Set(['nova','nouvo-nova','nova-lanuit']);
+const stations=new Set(['nova','nouvo-nova','nova-lanuit','nova-soul','nova-classics']);
 const time=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 export function parseNovaNowPlaying(data,station,at=new Date()){
   if(!stations.has(station)||!data||typeof data!=='object'||Array.isArray(data))return null;
