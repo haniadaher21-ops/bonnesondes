@@ -24,7 +24,7 @@ export async function fetchNovaSnapshot(endpoint,key,fetcher=fetch){
   if(snapshot?.endpoint===endpoint&&now-snapshot.at<15000)return snapshot.data;
   if(pending?.endpoint===endpoint)return pending.promise;
   const promise=(async()=>{
-    const r=await fetcher(endpoint,{headers:{apikey:key,Authorization:'Bearer '+key},cache:'no-store',signal:AbortSignal.timeout(10000)});
+    const r=await fetcher(endpoint,{headers:{apikey:key},cache:'no-store',signal:AbortSignal.timeout(10000)});
     if(!r.ok)throw new Error('Nova metadata unavailable');
     const data=await r.json();
     if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('Invalid Nova metadata');
