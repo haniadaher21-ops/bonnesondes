@@ -15,9 +15,23 @@ await Promise.all(sources.map(async([station,url,kind])=>{
   const r=await fetch(url,{headers:{Origin:'https://haniadaher21-ops.github.io',...(kind==='reader'?{'X-Respond-With':'markdown','X-Cache-Tolerance':'0'}:{})},signal:AbortSignal.timeout(12000)});
   const body=(await r.text()).slice(0,2000000);
   let sample,parsed;
-  if(kind==='json'){try{const p=JSON.parse(body);const rows=Array.isArray(p)?p:p.entries??[];sample={count:rows.length,keys:Object.keys(rows[0]??{}),rows:rows.slice(0,3).map(x=>Object.fromEntries(Object.entries(x).filter(([k])=>/title|artist|date|time|^id$|^entry_type$|^program_id$|^show_id$/.test(k))))};parsed=station==='KCRW'?parseKcrwNowPlaying(p):parseWxycReader('Markdown Content: '+body);}catch{}}
+  if(kind==='json'){try{const p=JSON.parse(body);const rows=Array.isArray(p)?p:p.entries??[];sample={count:rows.length,keys:Object.keys(rows[0]??{}),rows:rows.slice(0,3).map(x=>Object.fromEntries(Object.entries(x).filter(([k])=>['title','artist','artist_name','track_title','datetime','add_time','id','play_id','entry_type','program_id','show_id','time'].includes(k))))};parsed=station==='KCRW'?parseKcrwNowPlaying(p):parseWxycReader('Markdown Content: '+body);}catch{}}
   else if(kind==='reader')parsed=parseWxycReader(body);
-  else sample={title:body.match(/<title[^>]*>([^<]*)/i)?.[1],links:[...body.matchAll(/href=["']([^"']*(?:recent-playlists\/|playlists\/shows\/)[^"']*)["']/gi)].slice(0,3).map(x=>x[1]),scriptPaths:[...body.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].slice(0,5).map(x=>x[1]),snippet:kind==='html'?body.slice(0,400):undefined};
+  else sample={title:body.match(/<title[^>]*>([^<]*)/i)?.[1],links:[...body.matchAll(/href=["']([^"']*(?:recent-playlists\/|playlists\/shows\/)[^"']*)["']/gi)].slice(0,3).map(x=>x[1]),scriptPaths:[...body.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].slice(0,5).map(x=>x[1]),snippet:kind==='html'?body.slice(0,200):kind==='widget'&&!r.ok?body.slice(0,300):undefined};
   console.log('CAMPUS_AUDIT',JSON.stringify({station,status:r.status,cors:r.headers.get('access-control-allow-origin'),frame:r.headers.get('x-frame-options'),csp:r.headers.get('content-security-policy')?.match(/frame-ancestors[^;]*/)?.[0],sample,parsed}));
  }catch(e){console.log('CAMPUS_AUDIT',JSON.stringify({station,error:String(e)}))}
 }));
+
+for(const code of ['kalx','wrbb','kzsc']){
+ const url='https://widgets.spinitron.com/widget/now-playing-v2?station='+code+'&num=1&cover=1&player=0&sharing=0&merch=0';
+ try{
+ const r=await fetch(url,{headers:{Referer:'https://haniadaher21-ops.github.io/bonnesondes/'},signal:AbortSignal.timeout(10000)});
+ const body=await r.text();
+ console.log('WIDGET_RECHECK',code,r.status,r.headers.get('x-frame-options'),r.ok?body.length:body.slice(0,240));
+ }catch(e){console.log('WIDGET_RECHECK',code,String(e))}
+}
+try{
+ const r=await fetch('https://wfmu.org/now-playing-widget.html',{signal:AbortSignal.timeout(10000)});
+ const b=await r.text();
+ console.log('WFMU_WIDGET',JSON.stringify({status:r.status,scripts:[...b.matchAll(/(?:fetch\(|ajax\(|url:|src=|href=)[\s]*["']([^"'\s]+)["']/gi)].map(m=>m[1]).filter(x=>/playlist|\.js|json|xml|playing/i.test(x)).slice(0,20)}));
+}catch{}
