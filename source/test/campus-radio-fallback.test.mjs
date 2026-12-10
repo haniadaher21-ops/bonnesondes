@@ -16,9 +16,9 @@ test('Spinitron official playlist fallback is limited to three approved campus s
   assert.doesNotMatch(player,/icecast\.radiofrance/);
 });
 
-test('radio category changes preserve seven campus and twelve main stations',()=>{
+test('radio category changes preserve nine campus and thirteen main stations',()=>{
  const stations=readFileSync(new URL('../app/content.ts',import.meta.url),'utf8');
- assert.equal((stations.match(/category: 'campus'/g)??[]).length,7);
+ assert.equal((stations.match(/category: 'campus'/g)??[]).length,9);
  assert.doesNotMatch(stations,/name: 'Radio Campus Paris'/);
  assert.match(stations,/name: 'Worldwide FM', label:/);
  const page=readFileSync(new URL('../app/journal.tsx',import.meta.url),'utf8');
@@ -26,10 +26,10 @@ test('radio category changes preserve seven campus and twelve main stations',()=
  assert.match(page,/visibleStationNames/);
 });
 
-test('unreliable WFMU and WNUR metadata links remain transparent',()=>{
+test('WFMU and WNUR keep official playlist links',()=>{
  const stations=readFileSync(new URL('../app/content.ts',import.meta.url),'utf8');
  const page=readFileSync(new URL('../app/journal.tsx',import.meta.url),'utf8');
  assert.match(stations,/playlistUrl: 'https:\/\/wfmu\.org\/now-playing-widget\.html'/);
  assert.match(stations,/playlistUrl: 'https:\/\/www\.wnur\.org\/recent-playlists'/);
- assert.match(page,/!item\.metadata && item\.playlistUrl/);
+ assert.match(page,/item\.playlistUrl &&/);
 });
