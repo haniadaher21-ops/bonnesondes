@@ -2,7 +2,7 @@
 // are used here. Validate the public project API key explicitly, because
 // publishable keys are not JWTs.
 const upstream='https://www.nova.fr/assets/data/now-playing.json';
-const stations=['nova','nouvo-nova','nova-lanuit'] as const;
+const stations=['nova','nouvo-nova','nova-lanuit','nova-soul','nova-classics'] as const;
 const origin='https://haniadaher21-ops.github.io';
 const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, OPTIONS','Access-Control-Allow-Headers':'apikey, authorization, content-type','Vary':'Origin'};
 let cached:{at:number,data:Record<string,unknown>}|null=null;

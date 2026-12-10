@@ -47,9 +47,24 @@ jobs:
           assert.ok([401,403].includes(unauthorized.status));
           assert.equal(response.headers.get('access-control-allow-origin'),origin);
           const data=await response.json();
-          for(const station of ['nova','nouvo-nova','nova-lanuit']){
+          for(const station of ['nova','nouvo-nova','nova-lanuit','nova-soul','nova-classics']){
             const row=parseNovaNowPlaying(data,station);
             console.log('NOVA_RELAY',station,JSON.stringify(row));
             assert.ok(row?.artist&&row.title);
+          }
+          for(const [name,stream] of [
+            ['Nova Soul','https://nova-soul.ice.infomaniak.ch/nova-soul-128.mp3'],
+            ['Nova Classics','https://nova-vnt.ice.infomaniak.ch/nova-vnt-128.mp3']
+          ]){
+            const r=await fetch(stream,{signal:AbortSignal.timeout(12000)});
+            try{
+              const type=r.headers.get('content-type')??'';
+              console.log('NOVA_AUDIO',name,r.status,type);
+              assert.ok(r.ok&&type.startsWith('audio/'));
+              const reader=r.body.getReader();
+              const first=await reader.read();
+              assert.ok(!first.done&&first.value.byteLength>0);
+              await reader.cancel();
+            }finally{if(!r.bodyUsed)await r.body?.cancel();}
           }
           JS

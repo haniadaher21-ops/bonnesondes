@@ -6,10 +6,10 @@ const journal = readFileSync(new URL('../app/journal.tsx', import.meta.url), 'ut
 const hls = readFileSync(new URL('../app/hls-radio.ts', import.meta.url), 'utf8');
 const stations = readFileSync(new URL('../app/content.ts', import.meta.url), 'utf8');
 
-test('the five FIP feeds are official HLS playlists with no MP3 ad pre-roll route', () => {
+test('the four FIP feeds are official HLS playlists with no MP3 ad pre-roll route', () => {
   assert.match(stations, /stream: 'https:\/\/stream\.radiofrance\.fr\/fip\/fip_hifi\.m3u8'/);
   assert.match(stations, /fipStreams\[station\] \+ '_hifi\.m3u8'/);
-  for (const slug of ['fiprock','fipjazz','fipgroove','fipelectro']) assert.ok(stations.includes(slug));
+  for (const slug of ['fiprock','fipgroove','fipelectro']) assert.ok(stations.includes(slug));
   assert.doesNotMatch(stations, /icecast\.radiofrance\.fr/);
   assert.doesNotMatch(stations, /fip-midfi\.mp3/);
 });
