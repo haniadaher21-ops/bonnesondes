@@ -1,0 +1,21 @@
+name: Audit radios Campus
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'source/scripts/probe-campus-nowplaying.mjs'
+      - '.github/workflows/campus-radio-audit.yml'
+      - 'source/app/campus-history.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node source/scripts/probe-campus-nowplaying.mjs
