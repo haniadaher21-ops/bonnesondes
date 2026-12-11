@@ -42,7 +42,7 @@ test('Worldwide FM joins Radios and nine campus stations remain', () => {
     'FIP','NTS 1','Radio La Belle Aventure',
     'Radio Nova','FIP Groove','Nouvo Nova',
     'FIP Rock','Nova Soul', 'Nova Classics','Nova la nuit',
-    'FIP Electro','NTS 2','Worldwide FM',
+    'FIP Electro','NTS 2','Worldwide FM','Radio Meuh',
     'WNYU 89.1','WKNC 88.1',
     'KCRW Eclectic24','KALX 90.7','WNUR 89.3','WRBB 104.9','WFMU',
     'KZSC 88.1','WXYC 89.3',
