@@ -14,6 +14,7 @@ import ProfileSync from './profile-sync';
 import TastePreferences from './taste-preferences';
 import { playableYouTubeId, youtubeEmbedSrc, youtubeThumbnailCandidates } from './youtube-player.mjs';
 import { collectionRecommendations, restoreLibrary, toggleSaved, libraryStorageKey } from './library-store.mjs';
+import { publishedRecords, randomOther } from './discovery-play.mjs';
 import { moveStationWithinGroup, normalizeStationOrder, shiftStationWithinGroup, stationOrderStorageKey } from './station-order.mjs';
 
 const pages = [
@@ -204,6 +205,7 @@ export default function Journal() {
   const [activeVideo, setActiveVideo] = useState<Recommendation | null>(null);
   const [activeMix, setActiveMix] = useState<Recommendation | null>(null);
   const [videoExpanded, setVideoExpanded] = useState(false);
+  const [recordIndex, setRecordIndex] = useState(0);
   const [station, setStation] = useState(stations.find(item => item.name === 'FIP') ?? stations[0]);
   const [radioPlaying, setRadioPlaying] = useState(false);
   const [radioVolume, setRadioVolume] = useState(0.65);
@@ -457,6 +459,12 @@ export default function Journal() {
     setRadioOpen(true);
   };
 
+  const surpriseRadio = (campusOnly = false) => {
+    const pool = stations.filter(item => item.stream && (!campusOnly || item.category === 'campus'));
+    const next = randomOther(pool, station.name, 'name') as typeof station | undefined;
+    if (next) tune(next);
+  };
+
   const toggleRadioPlayback = () => {
     const audio = radioAudioRef.current;
     if (radioPlaying && audio) { audio.pause(); return; }
@@ -561,6 +569,39 @@ export default function Journal() {
     .sort((a, b) => b.startsOn.localeCompare(a.startsOn));
   const archivedIssue = browsableEditions.find(edition => edition.startsOn === archivedEditionDate);
   const featured = issue.featured;
+  const records = publishedRecords(browsableEditions, issue.startsOn) as { item: Recommendation; number: string; startsOn: string }[];
+  const activeRecordIndex = records.length ? recordIndex % records.length : 0;
+  const record = records[activeRecordIndex];
+  const moveRecord = (delta: number) => {
+    if (records.length) setRecordIndex((activeRecordIndex + delta + records.length) % records.length);
+  };
+  const recordCrate = record && <section className="record-crate" aria-label="Bac à disques">
+    <div className="crate-sleeves">
+      {records.length > 1 && <div className="crate-back crate-back-left" aria-hidden="true"><Artwork key={records[(activeRecordIndex + records.length - 1) % records.length].item.id} item={records[(activeRecordIndex + records.length - 1) % records.length].item} /></div>}
+      {records.length > 2 && <div className="crate-back crate-back-right" aria-hidden="true"><Artwork key={records[(activeRecordIndex + 1) % records.length].item.id} item={records[(activeRecordIndex + 1) % records.length].item} /></div>}
+      <button type="button" className="crate-front" onClick={() => setSelected(record.item)} aria-label={'Ouvrir la fiche de ' + record.item.title}><Artwork key={record.item.id} item={record.item} /></button>
+    </div>
+    <div className="crate-copy">
+      <p className="eyebrow">LE BAC À DISQUES / {records.length} DISQUES</p>
+      <h2>Fouille dans les bacs.</h2>
+      <div className="crate-record" aria-live="polite">
+        <p className="eyebrow">N° {record.number} / {String(activeRecordIndex + 1).padStart(2, '0')} SUR {records.length}</p>
+        <h3>{record.item.title}</h3>
+        <p>{record.item.creator}</p>
+      </div>
+      <div className="crate-actions">
+        <button type="button" className="primary" onClick={() => { const next = randomOther(records.map((row, index) => ({ index, id: row.item.id })), record.item.id, 'id'); if (next) setRecordIndex(next.index); }} disabled={records.length < 2}><Disc3 size={18} /> Piocher un disque</button>
+        <button className="crate-arrow" type="button" onClick={() => moveRecord(-1)} disabled={records.length < 2} aria-label="Disque précédent">←</button>
+        <button className="crate-arrow" type="button" onClick={() => moveRecord(1)} disabled={records.length < 2} aria-label="Disque suivant">→</button>
+      </div>
+      <div className="crate-links"><a className="text-link" href={record.item.url} target="_blank" rel="noopener noreferrer">Écouter <ArrowUpRight size={14} /></a><button type="button" className="text-link" onClick={() => setSelected(record.item)}>En savoir plus</button>{saveButton(record.item)}</div>
+    </div>
+  </section>;
+  const radioRoulette = (campusOnly = false) => <div className="radio-roulette">
+    <div className="roulette-dial" aria-hidden="true"><span>FM</span><i /></div>
+    <div className="roulette-copy"><p className="eyebrow">LE HASARD DES ONDES</p><h2>Tourne le bouton.</h2><p>Une autre station, un autre univers.</p></div>
+    <button className="primary" type="button" onClick={() => surpriseRadio(campusOnly)}><Radio size={18} /> Radio surprise</button>
+  </div>;
 
   return <>
     <a className="skip-link" href="#main-content">Aller au contenu</a>
@@ -637,6 +678,8 @@ export default function Journal() {
           </div>
         </article>
         <Section label="DISQUES" title="Trois albums essentiels" id="essential-albums">{cards(issue.albums)}</Section>
+        {recordCrate}
+        {radioRoulette()}
         <Section label="SUR LES ONDES" title="Mix de la semaine">{cards(issue.mixes, true)}</Section>
         <Section label="SUR SPOTIFY" title="Les playlists de la semaine">{cards(issue.playlists, true)}</Section>
         <Section label="LIVE" title="Performances à découvrir">{cards(issue.live.slice(0, 3), true)}</Section>
@@ -644,6 +687,7 @@ export default function Journal() {
 
       {page === 'editions' && <>
         <PageHeading label="LES ÉDITIONS" title="Archives des éditions" />
+        {!archivedIssue && recordCrate}
         {archivedIssue ? <>
           <a className="text-link editions-back" href="#editions"><ArrowRight className="editions-back-icon" size={16} /> Toutes les éditions</a>
           <div className="edition-detail-heading">
@@ -682,6 +726,7 @@ export default function Journal() {
 
       {(page === 'radio' || page === 'campus') && <>
         <PageHeading label="EN DIRECT" title={page === 'campus' ? 'Radios Campus' : 'Radios'} />
+        {radioRoulette(page === 'campus')}
         <div className="station-reorder-toolbar">
           <p>Fais glisser <GripVertical size={15} aria-hidden="true" /> pour déplacer une radio{page === 'radio' ? ' dans sa catégorie' : ''}. Sur mobile ou au clavier, utilise les flèches.</p>
           <button className="text-link" type="button" onClick={() =>

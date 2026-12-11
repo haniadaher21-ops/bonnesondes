@@ -496,3 +496,35 @@ input[type=checkbox] { accent-color: var(--accent); }
 .dock-source { padding: 0 12px 12px; }
 .dock-source .text-link { font-size: 11px; font-weight: 500; }
 .radio-dock .dock-expanded > p[role="status"] { padding: 0 12px 10px; font-size: 11px; color: var(--accent); }
+
+/* Digging tools: physical sleeve stack and analogue dial, not a second catalogue. */
+.record-crate { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:clamp(22px,5vw,68px); margin:30px 0 42px; padding:24px clamp(12px,4vw,48px); border-block:1px solid var(--line); }
+.crate-sleeves { position:relative; isolation:isolate; display:grid; place-items:center; padding:20px 34px; min-width:0; }
+.crate-front { display:block; width:min(100%,240px); position:relative; z-index:2; border:1px solid var(--ink); box-shadow:4px 5px 0 var(--ink); }
+.crate-front:hover { transform:translateY(-3px); }
+.crate-back { position:absolute; width:min(57%,220px); border:1px solid var(--ink); pointer-events:none; }
+.crate-back-left { left:3%; transform:rotate(-13deg); z-index:0; }
+.crate-back-right { right:3%; transform:rotate(12deg); z-index:1; }
+.crate-sleeves .artwork { aspect-ratio:1; }
+.crate-copy h2,.roulette-copy h2 { font:clamp(35px,5vw,64px)/.95 var(--display); margin:5px 0 12px; }
+.crate-record { margin:12px 0; min-height:84px; overflow-wrap:anywhere; }
+.crate-record h3 { font-size:clamp(17px,2.4vw,26px); font-weight:800; line-height:1.15; margin:4px 0; }
+.crate-record > p:last-child { color:var(--muted); }
+.crate-actions,.crate-links { display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin-top:10px; }
+.crate-arrow { border:1px solid var(--line); width:44px; height:41px; font-size:23px; line-height:1; }
+.crate-arrow:hover:not(:disabled) { background:var(--ink); color:var(--paper); }
+.radio-roulette { display:flex; align-items:center; gap:clamp(12px,3vw,32px); padding:18px 0; margin:18px 0 28px; border-block:1px solid var(--line); }
+.roulette-dial { display:grid; place-items:center; position:relative; width:70px; height:70px; flex:none; border:2px solid var(--ink); border-radius:50%; background:var(--accent); color:var(--cream); box-shadow:inset 0 0 0 5px var(--paper); }
+.roulette-dial span { font:600 16px var(--mono); }
+.roulette-dial i { position:absolute; width:3px; height:10px; background:var(--cream); top:10px; transform:rotate(30deg); transform-origin:50% 25px; }
+.roulette-copy { flex:1; min-width:0; }
+.roulette-copy h2 { font-size:clamp(31px,4vw,46px); margin:3px 0; }
+.roulette-copy > p:last-child { color:var(--muted); font-size:13px; }
+@media(max-width:650px) {
+  .record-crate { grid-template-columns:1fr; gap:10px; padding-inline:0; }
+  .crate-sleeves { width:min(100%,350px); margin-inline:auto; }
+  .radio-roulette { flex-wrap:wrap; }
+  .radio-roulette .primary { margin-left:82px; }
+  .roulette-dial { width:60px; height:60px; }
+}
+@media(prefers-reduced-motion:no-preference) { .crate-front { transition:transform .15s ease; } .radio-roulette:has(button:active) .roulette-dial { transform:rotate(30deg); } }
