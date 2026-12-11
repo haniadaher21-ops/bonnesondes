@@ -143,6 +143,7 @@ export const stations: Station[] = [
     stream: 'https://worldwide-fm.radiocult.fm/stream',
     metadata: {provider:'radiocult-live',endpoint:'https://api.radiocult.fm/api/station/worldwide-fm/schedule/live'}, 
   },
+  { name: 'Radio Meuh', label: 'La Clusaz · Indépendante', description: 'Une sélection éclectique de pépites, soul, grooves et musiques du monde.', url: 'https://www.radiomeuh.com/', stream: 'https://radiomeuh.ice.infomaniak.ch/radiomeuh-128.mp3', playlistUrl: 'https://www.radiomeuh.com/' },
   // College radio and independent broadcasters. Streams are public HTTPS
   // station feeds; a browser player may still be restricted by the broadcaster.
   {
