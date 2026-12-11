@@ -18,18 +18,21 @@ export function parseNovaNowPlaying(data,station,at=new Date()){
 }
 // Every Nova card and the header use a single shared request. No private
 // profile, user auth session, or audio data is sent to the relay.
-let snapshot=null,pending=null;
-export async function fetchNovaSnapshot(endpoint,key,fetcher=fetch){
+export const NOVA_REFRESH_MS=5000;
+export const NOVA_CACHE_MS=4000;
+const snapshots=new Map(),requests=new Map();
+export async function fetchNovaSnapshot(endpoint,key,fetcher=fetch,cacheMs=NOVA_CACHE_MS){
   const now=Date.now();
-  if(snapshot?.endpoint===endpoint&&now-snapshot.at<15000)return snapshot.data;
-  if(pending?.endpoint===endpoint)return pending.promise;
+  const snapshot=snapshots.get(endpoint);
+  if(snapshot&&now-snapshot.at<cacheMs)return snapshot.data;
+  if(requests.has(endpoint))return requests.get(endpoint);
   const promise=(async()=>{
     const r=await fetcher(endpoint,{headers:{apikey:key},cache:'no-store',signal:AbortSignal.timeout(10000)});
     if(!r.ok)throw new Error('Nova metadata unavailable');
     const data=await r.json();
     if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('Invalid Nova metadata');
-    snapshot={endpoint,at:Date.now(),data};return data;
+    snapshots.set(endpoint,{at:Date.now(),data});return data;
   })();
-  pending={endpoint,promise};
-  try{return await promise;}finally{if(pending?.promise===promise)pending=null;}
+  requests.set(endpoint,promise);
+  try{return await promise;}finally{if(requests.get(endpoint)===promise)requests.delete(endpoint);}
 }

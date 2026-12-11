@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Disc3, ExternalLink } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { RadioMetadata } from './content';
-import { parseNovaNowPlaying, fetchNovaSnapshot } from './nova-nowplaying.mjs';
+import { parseNovaNowPlaying, fetchNovaSnapshot, NOVA_REFRESH_MS } from './nova-nowplaying.mjs';
 import { radioArtworkUrl } from './radio-artwork.mjs';
 import { findNovaCatalogueArtwork } from './nova-catalogue-artwork.mjs';
 import { parseCampusParisReader, parseRadioCultShow, parseWorldwideSchedule, parseSpinitronReader, parseKcrwNowPlaying, parseWxycReader } from './campus-nowplaying.mjs';
@@ -118,7 +118,7 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
         let onAir: OnAir | null = null;
         if (activeMetadata.provider === 'campus-json') {
           const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
-          const snapshot=await fetchNovaSnapshot(activeMetadata.endpoint,key);
+          const snapshot=await fetchNovaSnapshot(activeMetadata.endpoint,key,fetch,15000);
           onAir=parseCampusSnapshot(snapshot,activeMetadata.station);
         } else if (activeMetadata.provider === 'nova-json') {
           const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
@@ -146,7 +146,7 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
       } catch {
         if (!controller.signal.aborted) { setTrack(null); setLoading(false); }
       } finally {
-        if (!controller.signal.aborted) timer = setTimeout(refresh, ['spinitron-reader','wxyc-reader','kcrw-json','campus-json'].includes(activeMetadata.provider) ? 60_000 : activeMetadata.provider === 'campus-paris-reader' ? 120_000 : activeMetadata.provider === 'radiocult-live' ? 60_000 : activeMetadata.provider === 'nova-json' ? 20_000 : compact ? 30_000 : 15_000);
+        if (!controller.signal.aborted) timer = setTimeout(refresh, ['spinitron-reader','wxyc-reader','kcrw-json','campus-json'].includes(activeMetadata.provider) ? 60_000 : activeMetadata.provider === 'campus-paris-reader' ? 120_000 : activeMetadata.provider === 'radiocult-live' ? 60_000 : activeMetadata.provider === 'nova-json' ? (document.hidden ? 30_000 : NOVA_REFRESH_MS) : compact ? 30_000 : 15_000);
       }
     }
 
