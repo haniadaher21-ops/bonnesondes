@@ -91,8 +91,8 @@ function readCampusPlaylist(endpoint: string, headers: Record<string,string> | u
   return promise;
 }
 
-export default function RadioTrack({ metadata, saveTrack, compact = false, inline = false }: {
-  metadata?: RadioMetadata; saveTrack: (track: OnAir) => ReactNode; compact?: boolean; inline?: boolean;
+export default function RadioTrack({ metadata, saveTrack, compact = false, inline = false, active = false }: {
+  metadata?: RadioMetadata; saveTrack: (track: OnAir) => ReactNode; compact?: boolean; inline?: boolean; active?: boolean;
 }) {
   const [track, setTrack] = useState<OnAir | null>(null);
   const [loading, setLoading] = useState(true);
@@ -109,8 +109,21 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
     const activeMetadata = metadata;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
+    let inFlight = false;
+    const nextDelay = () => {
+      if (['spinitron-reader','wxyc-reader','kcrw-json','campus-json'].includes(activeMetadata.provider)) return 60_000;
+      if (activeMetadata.provider === 'campus-paris-reader') return 120_000;
+      if (activeMetadata.provider === 'radiocult-live') return 60_000;
+      if (activeMetadata.provider === 'nova-json') return document.hidden ? 30_000 : active ? NOVA_REFRESH_MS : 15_000;
+      if (document.hidden) return 30_000;
+      if (active && ['radio-france','azuracast'].includes(activeMetadata.provider)) return 5_000;
+      return compact ? 30_000 : 15_000;
+    };
 
     async function refresh() {
+      if (controller.signal.aborted || inFlight) return;
+      inFlight = true;
+      clearTimeout(timer);
       try {
         const headers: Record<string,string> | undefined = ['spinitron-reader','wxyc-reader'].includes(activeMetadata.provider) ? {
           'X-Cache-Tolerance':'0','X-Respond-With':'markdown',
@@ -139,23 +152,29 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
             if (response.ok) onAir = parseWorldwideSchedule(await response.text());
           }
         } else {
-          const response = await fetch(activeMetadata.endpoint, { signal: controller.signal, cache: 'no-store', headers });
+          const response = await fetch(activeMetadata.endpoint, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]), cache: 'no-store', headers });
           onAir = await readOnAir(response, activeMetadata);
         }
         if (!controller.signal.aborted) { setTrack(onAir); setLoading(false); }
       } catch {
         if (!controller.signal.aborted) { setTrack(null); setLoading(false); }
       } finally {
-        if (!controller.signal.aborted) timer = setTimeout(refresh, ['spinitron-reader','wxyc-reader','kcrw-json','campus-json'].includes(activeMetadata.provider) ? 60_000 : activeMetadata.provider === 'campus-paris-reader' ? 120_000 : activeMetadata.provider === 'radiocult-live' ? 60_000 : activeMetadata.provider === 'nova-json' ? (document.hidden ? 30_000 : NOVA_REFRESH_MS) : compact ? 30_000 : 15_000);
+        inFlight = false;
+        if (!controller.signal.aborted) timer = setTimeout(refresh, nextDelay());
       }
     }
 
+    const onVisibility = () => {
+      if (!document.hidden && active) void refresh();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     void refresh();
     return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
       controller.abort();
       clearTimeout(timer);
     };
-  }, [metadata]);
+  }, [metadata, active, compact]);
 
   const isNts = metadata?.provider === 'nts';
   const isShow = isNts || metadata?.provider === 'radiocult-live';

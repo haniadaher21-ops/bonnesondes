@@ -23,7 +23,7 @@ const pages = [
 ] as const;
 type Page = typeof pages[number][0] | 'archive' | 'preferences';
 const radioMoodGroups = [
-  { title: 'Découverte en tous genres', names: ['FIP', 'Radio La Belle Aventure', 'Radio Nova', 'Nouvo Nova'] },
+  { title: 'Découverte en tous genres', names: ['FIP', 'Radio La Belle Aventure', 'Radio Nova', 'Nouvo Nova', 'Radio Meuh'] },
   { title: 'Radios anglaises', names: ['Worldwide FM', 'NTS 1', 'NTS 2'] },
 ];
 const featuredStationNames = radioMoodGroups.flatMap(group => group.names);
@@ -682,7 +682,7 @@ export default function Journal() {
           aria-label="Volume de la radio" onChange={event => changeRadioVolume(Number(event.target.value))} />
         <div className="on-air-now">
           <span className="on-air-prefix">À L’ANTENNE | </span>
-          {station.metadata ? <RadioTrack key={station.name} metadata={station.metadata} inline saveTrack={() => null} /> : <span>Informations indisponibles</span>}
+          {station.metadata ? <RadioTrack key={station.name} metadata={station.metadata} inline active={radioOpen && radioPlaying} saveTrack={() => null} /> : <span>Informations indisponibles</span>}
         </div>
         <a className="on-air-source" href={station.url} target="_blank" rel="noopener noreferrer">SITE DE LA RADIO ↗</a>
       </div>
@@ -964,7 +964,8 @@ export default function Journal() {
             </div>
             <button type="button" className="dock-close" onClick={stopRadio} aria-label="Fermer le lecteur radio"><X size={18} /></button>
           </div>
-          {station.metadata && <RadioTrack key={station.name} metadata={station.metadata}
+          {!station.metadata && station.playlistUrl && <a className="text-link" href={station.playlistUrl} target="_blank" rel="noopener noreferrer">Voir les titres sur le site de la radio ↗</a>}
+          {station.metadata && <RadioTrack key={station.name} metadata={station.metadata} active={radioPlaying}
             saveTrack={track => saveButton(currentRadioTrack(track, station.name), 'text-link radio-save', true)} />}
         </>}
         <audio ref={radioAudioRef} controls preload="none" hidden={!radioOpen || !station.stream}
