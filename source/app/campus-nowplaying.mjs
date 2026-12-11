@@ -25,7 +25,7 @@ function ageMinutes(localTime, timezone, now) {
 }
 
 // Jina's reader turns public Spinitron playlist tables into timestamped entries
-// with the original cover URLs. This is only used on three specified stations.
+// with the original cover URLs. This is used only on explicitly configured stations.
 export function parseSpinitronReader(text, timezone, now=new Date()) {
   if (typeof text!=='string' || !text.includes('Markdown Content:')) return null;
   const markdown=text.slice(text.indexOf('Markdown Content:')+'Markdown Content:'.length);
@@ -34,19 +34,25 @@ export function parseSpinitronReader(text, timezone, now=new Date()) {
   const stationDate=new Intl.DateTimeFormat('en-US',{
     timeZone:timezone,month:'short',day:'numeric',year:'numeric',
   }).format(now);
-  const header=markdown.split(/\[\d{1,2}:\d{2}\s*[AP]M\]\(/)[0];
-  if (!header.includes(stationDate)) return null;
-  const rows=markdown.matchAll(/\[(\d{1,2}:\d{2}\s*[AP]M)\]\(https:\/\/[^)\s]+\/pl\/[^)]+[?&]sp=\d+\)!\[Image\s+\d+:\s*([^\]]+)\]\((https:\/\/[^)\s]+)\)/g);
-  for (const row of rows) {
-    const age=ageMinutes(row[1],timezone,now);
-    if (age>45) return null;
-    const separator=row[2].indexOf(' - ');
-    if (separator<=0) return null;
-    const artist=normalize(row[2].slice(0,separator));
-    const title=normalize(row[2].slice(separator+3));
-    if(!artist || !title || /^(unknown|station|no title)$/i.test(title)) return null;
-    return {title,artist,artwork:safeArtwork(row[3]),kind:'last-confirmed',playedAt:row[1].trim()};
-  }
+  // Match clock links independently of the cover. Reader output varies between
+  // adjacent links, Markdown tables and line breaks; some tracks have no art.
+  const link=/\[(\d{1,2}:\d{2}\s*[AP]M)\]\(https:\/\/[^)\s]+\/pl\/[^)]+[?&]sp=\d+[^)]*\)/gi;
+  const matches=[...markdown.matchAll(link)];
+  if(!matches.length || !markdown.slice(0,matches[0].index).includes(stationDate)) return null;
+  const rows=matches.map((m,i)=>{
+    const segment=markdown.slice(m.index+m[0].length, matches[i+1]?.index ?? Math.min(markdown.length,m.index+m[0].length+1200));
+    // Never use an image from the next programme or past playlist.
+    const row=segment.split(/\n\s*#{1,6}\s|\n\s*(?:Coming up|Recent)\s*\n/i)[0];
+    const art=row.match(/!\[(?:Image(?:\s+\d+)?:\s*)?([^\]]+)\]\((https:\/\/[^)\s]+)\)/i);
+    const text=art?.[1]??'';
+    const separator=text.indexOf(' - ');
+    const artist=separator>0?normalize(text.slice(0,separator)):'';
+    const title=separator>0?normalize(text.slice(separator+3)):'';
+    return {age:ageMinutes(m[1],timezone,now),title,artist,artwork:safeArtwork(art?.[2]),playedAt:normalize(m[1])};
+  }).filter(row=>row.age<=45).sort((a,b)=>a.age-b.age);
+  const row=rows[0];
+  if(!row || !row.artist || !row.title || /^(unknown|station|no title|unidentified|advertisement|talkset|talk set)$/i.test(row.title))return null;
+  return {title:row.title,artist:row.artist,artwork:row.artwork,kind:'last-confirmed',playedAt:row.playedAt};
   return null;
 }
 

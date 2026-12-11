@@ -14,7 +14,7 @@ import ProfileSync from './profile-sync';
 import TastePreferences from './taste-preferences';
 import { playableYouTubeId, youtubeEmbedSrc, youtubeThumbnailCandidates } from './youtube-player.mjs';
 import { collectionRecommendations, restoreLibrary, toggleSaved, libraryStorageKey } from './library-store.mjs';
-import { publishedRecords, randomOther } from './discovery-play.mjs';
+import { publishedRecords, randomOther, recordSpinFrames } from './discovery-play.mjs';
 import { moveStationWithinGroup, normalizeStationOrder, shiftStationWithinGroup, stationOrderStorageKey } from './station-order.mjs';
 
 const pages = [
@@ -206,6 +206,15 @@ export default function Journal() {
   const [activeMix, setActiveMix] = useState<Recommendation | null>(null);
   const [videoExpanded, setVideoExpanded] = useState(false);
   const [recordIndex, setRecordIndex] = useState(0);
+  const [recordSpinning, setRecordSpinning] = useState(false);
+  const recordTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const [radioSpinning, setRadioSpinning] = useState(false);
+  const [rouletteResult, setRouletteResult] = useState('');
+  const rouletteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    recordTimers.current.forEach(clearTimeout);
+    if (rouletteTimer.current !== null) clearTimeout(rouletteTimer.current);
+  }, []);
   const [station, setStation] = useState(stations.find(item => item.name === 'FIP') ?? stations[0]);
   const [radioPlaying, setRadioPlaying] = useState(false);
   const [radioVolume, setRadioVolume] = useState(0.65);
@@ -375,6 +384,10 @@ export default function Journal() {
   // Keep the audio element mounted before a user clicks « Écouter »:
   // calling play() in that same trusted event enables one-click listening.
   const stopRadio = () => {
+    if (rouletteTimer.current !== null) clearTimeout(rouletteTimer.current);
+    rouletteTimer.current = null;
+    setRadioSpinning(false);
+    setRouletteResult('');
     radioPlaybackGeneration.current += 1;
     hlsRadioRef.current?.destroy();
     hlsRadioRef.current = null;
@@ -408,6 +421,10 @@ export default function Journal() {
   };
 
   const tune = (next: typeof station) => {
+    if (rouletteTimer.current !== null) clearTimeout(rouletteTimer.current);
+    rouletteTimer.current = null;
+    setRadioSpinning(false);
+    setRouletteResult('');
     const audio = radioAudioRef.current;
     const request = ++radioPlaybackGeneration.current;
     hlsRadioRef.current?.destroy();
@@ -460,9 +477,23 @@ export default function Journal() {
   };
 
   const surpriseRadio = (campusOnly = false) => {
+    if (rouletteTimer.current !== null) return;
     const pool = stations.filter(item => item.stream && (!campusOnly || item.category === 'campus'));
     const next = randomOther(pool, station.name, 'name') as typeof station | undefined;
-    if (next) tune(next);
+    if (!next) return;
+    // Keep playback in the original click: delayed audio.play() can be blocked on mobile.
+    tune(next);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setRouletteResult(next.name);
+      return;
+    }
+    setRouletteResult('');
+    setRadioSpinning(true);
+    rouletteTimer.current = setTimeout(() => {
+      rouletteTimer.current = null;
+      setRadioSpinning(false);
+      setRouletteResult(next.name);
+    }, 1350);
   };
 
   const toggleRadioPlayback = () => {
@@ -575,32 +606,54 @@ export default function Journal() {
   const moveRecord = (delta: number) => {
     if (records.length) setRecordIndex((activeRecordIndex + delta + records.length) % records.length);
   };
+  const spinRecord = () => {
+    if (!record || recordTimers.current.length || records.length < 2) return;
+    const next = randomOther(records.map((row, index) => ({ index, id: row.item.id })), record.item.id, 'id');
+    if (!next) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setRecordIndex(next.index);
+      return;
+    }
+    setRecordSpinning(true);
+    const frames = recordSpinFrames(records.length, activeRecordIndex, next.index);
+    let elapsed = 0;
+    recordTimers.current = frames.map((frame, i) => {
+      elapsed += frame.delay;
+      return setTimeout(() => {
+        setRecordIndex(frame.index);
+        if (i === frames.length - 1) {
+          recordTimers.current = [];
+          setRecordSpinning(false);
+        }
+      }, elapsed);
+    });
+  };
   const recordCrate = record && <section className="record-crate" aria-label="Bac à disques">
-    <div className="crate-sleeves">
+    <div className={"crate-sleeves" + (recordSpinning ? " crate-spinning" : "")}>
       {records.length > 1 && <div className="crate-back crate-back-left" aria-hidden="true"><Artwork key={records[(activeRecordIndex + records.length - 1) % records.length].item.id} item={records[(activeRecordIndex + records.length - 1) % records.length].item} /></div>}
       {records.length > 2 && <div className="crate-back crate-back-right" aria-hidden="true"><Artwork key={records[(activeRecordIndex + 1) % records.length].item.id} item={records[(activeRecordIndex + 1) % records.length].item} /></div>}
-      <button type="button" className="crate-front" onClick={() => setSelected(record.item)} aria-label={'Ouvrir la fiche de ' + record.item.title}><Artwork key={record.item.id} item={record.item} /></button>
+      <button type="button" className="crate-front" disabled={recordSpinning} onClick={() => setSelected(record.item)} aria-label={'Ouvrir la fiche de ' + record.item.title}><Artwork key={record.item.id} item={record.item} /></button>
     </div>
     <div className="crate-copy">
-      <p className="eyebrow">LE BAC À DISQUES / {records.length} DISQUES</p>
+      <p className="eyebrow">LE BAC À DISQUES</p>
       <h2>Fouille dans les bacs.</h2>
-      <div className="crate-record" aria-live="polite">
-        <p className="eyebrow">N° {record.number} / {String(activeRecordIndex + 1).padStart(2, '0')} SUR {records.length}</p>
+      <div className="crate-record" aria-live={recordSpinning ? "off" : "polite"} aria-busy={recordSpinning}>
+        <p className="eyebrow">ÉDITION N° {record.number}</p>
         <h3>{record.item.title}</h3>
         <p>{record.item.creator}</p>
       </div>
       <div className="crate-actions">
-        <button type="button" className="primary" onClick={() => { const next = randomOther(records.map((row, index) => ({ index, id: row.item.id })), record.item.id, 'id'); if (next) setRecordIndex(next.index); }} disabled={records.length < 2}><Disc3 size={18} /> Piocher un disque</button>
-        <button className="crate-arrow" type="button" onClick={() => moveRecord(-1)} disabled={records.length < 2} aria-label="Disque précédent">←</button>
-        <button className="crate-arrow" type="button" onClick={() => moveRecord(1)} disabled={records.length < 2} aria-label="Disque suivant">→</button>
+        <button type="button" className="primary" onClick={spinRecord} disabled={recordSpinning || records.length < 2}><Disc3 size={18} /> Piocher un disque</button>
+        <button className="crate-arrow" type="button" onClick={() => moveRecord(-1)} disabled={recordSpinning || records.length < 2} aria-label="Disque précédent">←</button>
+        <button className="crate-arrow" type="button" onClick={() => moveRecord(1)} disabled={recordSpinning || records.length < 2} aria-label="Disque suivant">→</button>
       </div>
-      <div className="crate-links"><a className="text-link" href={record.item.url} target="_blank" rel="noopener noreferrer">Écouter <ArrowUpRight size={14} /></a><button type="button" className="text-link" onClick={() => setSelected(record.item)}>En savoir plus</button>{saveButton(record.item)}</div>
+      <div className="crate-links" inert={recordSpinning}><a className="text-link" href={record.item.url} target="_blank" rel="noopener noreferrer">Écouter <ArrowUpRight size={14} /></a><button type="button" className="text-link" onClick={() => setSelected(record.item)}>En savoir plus</button>{saveButton(record.item)}</div>
     </div>
   </section>;
   const radioRoulette = (campusOnly = false) => <div className="radio-roulette">
-    <div className="roulette-dial" aria-hidden="true"><span>FM</span><i /></div>
-    <div className="roulette-copy"><p className="eyebrow">LE HASARD DES ONDES</p><h2>Tourne le bouton.</h2><p>Une autre station, un autre univers.</p></div>
-    <button className="primary" type="button" onClick={() => surpriseRadio(campusOnly)}><Radio size={18} /> Radio surprise</button>
+    <button type="button" className={"roulette-dial" + (radioSpinning ? " roulette-dial-spinning" : "")} aria-label="Tourner le bouton pour découvrir une radio" disabled={radioSpinning} onClick={() => surpriseRadio(campusOnly)}><span aria-hidden="true">FM</span><i aria-hidden="true" /></button>
+    <div className="roulette-copy"><p className="eyebrow">LE HASARD DES ONDES</p><h2>Tourne le bouton.</h2><p className="roulette-result" aria-live="polite">{radioSpinning ? 'Recherche…' : rouletteResult}</p></div>
+    <button className="primary" type="button" disabled={radioSpinning} onClick={() => surpriseRadio(campusOnly)}><Radio size={18} /> Radio surprise</button>
   </div>;
 
   return <>

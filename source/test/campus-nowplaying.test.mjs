@@ -89,3 +89,10 @@ test('Campus radios only live in the second tab; no generic covers are fabricate
   assert.match(track,/station-cover-placeholder/);
   assert.match(track,/Titre non confirmé par la station/);
 });
+
+test('Spinitron handles Unicode spaces, separated rows and picks the freshest timestamp', () => {
+  const data='Markdown Content: #### On air ### Test Nov 24, 2026\n'+
+    '| [3:40\u202fAM](https://spinitron.com/WNYU/pl/1/test?sp=2) | ![Image: First Artist - Earlier](https://example.com/a.jpg) |\n'+
+    '| [3:52\u202fAM](https://spinitron.com/WNYU/pl/1/test?sp=3) | ![Image 2: Next Artist - Latest](https://example.com/b.jpg) |';
+  assert.equal(parseSpinitronReader(data,'America/New_York',now)?.title,'Latest');
+});

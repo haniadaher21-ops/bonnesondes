@@ -76,7 +76,7 @@ export type RadioMetadata =
   | { provider: 'radio-france' | 'azuracast'; endpoint: string }
   | { provider: 'nts'; endpoint: string; channel: '1' | '2' }
   | { provider: 'nova-json'; endpoint: string; station: 'nova' | 'nouvo-nova' | 'nova-lanuit' | 'nova-soul' | 'nova-classics' }
-  | { provider: 'spinitron-reader'; endpoint: string; timezone: string; stationCode: 'KALX' | 'WRBB' | 'KZSC' }
+  | { provider: 'spinitron-reader'; endpoint: string; timezone: string; stationCode: 'KALX' | 'WRBB' | 'KZSC' | 'WNYU' }
   | { provider: 'kcrw-json' | 'wxyc-reader'; endpoint: string }
   | { provider: 'campus-json'; endpoint: string; station: 'wknc' | 'wfmu' | 'wxyc' }
   | { provider: 'campus-paris-reader' | 'radiocult-live'; endpoint: string };
@@ -150,7 +150,8 @@ export const stations: Station[] = [
     description: 'Pop alternative, indie et expérimentations musicales, sélectionnées par les étudiants de NYU.',
     url: 'https://wnyu.org/home',
     stream: 'https://www.wnyu-ice-cast-relay.com/wnyu.mp3',
-    playlistUrl: 'https://wnyu.org/home',
+    playlistUrl: 'https://spinitron.com/WNYU/',
+    metadata: {provider:'spinitron-reader',endpoint:'https://r.jina.ai/https://spinitron.com/WNYU/',timezone:'America/New_York',stationCode:'WNYU'},
   },
   {
     name: 'WKNC 88.1', category: 'campus', label: 'NC State University · College radio',

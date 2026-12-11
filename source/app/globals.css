@@ -528,3 +528,15 @@ input[type=checkbox] { accent-color: var(--accent); }
   .roulette-dial { width:60px; height:60px; }
 }
 @media(prefers-reduced-motion:no-preference) { .crate-front { transition:transform .15s ease; } .radio-roulette:has(button:active) .roulette-dial { transform:rotate(30deg); } }
+
+.crate-spinning .crate-front { opacity:1; cursor:progress; }
+.crate-spinning .crate-links { opacity:.45; }
+.roulette-dial:disabled { opacity:1; cursor:progress; }
+.roulette-result:empty { display:none; }
+@media(prefers-reduced-motion:no-preference) {
+  .radio-roulette:has(button:active) .roulette-dial { transform:none; }
+  .roulette-dial-spinning { animation:roulette-spin 1350ms cubic-bezier(.12,.65,.16,1) both; }
+  .crate-spinning .crate-front .artwork img { animation:crate-flip 160ms ease-out; }
+  @keyframes roulette-spin { from { transform:rotate(0deg); } to { transform:rotate(1080deg); } }
+  @keyframes crate-flip { from { transform:translateX(7%) rotate(-3deg); } to { transform:none; } }
+}
