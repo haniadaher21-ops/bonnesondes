@@ -1,4 +1,4 @@
-:HL["/bonnesondes/_next/static/chunks/2u8sqo8bsvnov.css","style"]
+:HL["/bonnesondes/_next/static/chunks/0k4gfk6li66jw.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"-pGPsccMs5n8HoeFMvg_-","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"3DmV_R9FOeRoQCKcQ1BVm","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
