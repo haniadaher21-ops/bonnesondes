@@ -73,7 +73,7 @@ for (const draft of readPublishedEditions(drafts, legacyEdition, catalog)) {
 }
 
 export type RadioMetadata =
-  | { provider: 'radio-france' | 'azuracast'; endpoint: string }
+  | { provider: 'radio-france' | 'azuracast' | 'meuh-json'; endpoint: string }
   | { provider: 'nts'; endpoint: string; channel: '1' | '2' }
   | { provider: 'nova-json'; endpoint: string; station: 'nova' | 'nouvo-nova' | 'nova-lanuit' | 'nova-soul' | 'nova-classics' }
   | { provider: 'spinitron-reader'; endpoint: string; timezone: string; stationCode: 'KALX' | 'WRBB' | 'KZSC' | 'WNYU' }
@@ -143,7 +143,7 @@ export const stations: Station[] = [
     stream: 'https://worldwide-fm.radiocult.fm/stream',
     metadata: {provider:'radiocult-live',endpoint:'https://api.radiocult.fm/api/station/worldwide-fm/schedule/live'}, 
   },
-  { name: 'Radio Meuh', label: 'La Clusaz · Indépendante', description: 'Une sélection éclectique de pépites, soul, grooves et musiques du monde.', url: 'https://www.radiomeuh.com/', stream: 'https://radiomeuh.ice.infomaniak.ch/radiomeuh-128.mp3', playlistUrl: 'https://www.radiomeuh.com/' },
+  { name: 'Radio Meuh', label: 'La Clusaz · Indépendante', description: 'Une sélection éclectique de pépites, soul, grooves et musiques du monde.', url: 'https://www.radiomeuh.com/', stream: 'https://radiomeuh.ice.infomaniak.ch/radiomeuh-128.mp3', metadata: { provider: 'meuh-json', endpoint: new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://nzgmncknivttoskakbvp.supabase.co').origin + '/functions/v1/meuh-nowplaying' }, playlistUrl: 'https://www.radiomeuh.com/' },
   // College radio and independent broadcasters. Streams are public HTTPS
   // station feeds; a browser player may still be restricted by the broadcaster.
   {
