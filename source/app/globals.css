@@ -540,3 +540,13 @@ input[type=checkbox] { accent-color: var(--accent); }
   @keyframes roulette-spin { from { transform:rotate(0deg); } to { transform:rotate(1080deg); } }
   @keyframes crate-flip { from { transform:translateX(7%) rotate(-3deg); } to { transform:none; } }
 }
+
+/* Studio on-air indicator: the square remains square, and the banner stays fixed. */
+@media (prefers-reduced-motion: no-preference) {
+  .on-air-label > .on-air-square { animation: studio-on-air 2s ease-in-out infinite; }
+  @keyframes studio-on-air {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 currentColor; }
+    48% { opacity: .38; box-shadow: 0 0 0 0 transparent; }
+    68% { opacity: 1; box-shadow: 0 0 5px 1px currentColor; }
+  }
+}
