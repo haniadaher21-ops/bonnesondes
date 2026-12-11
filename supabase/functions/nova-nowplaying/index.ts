@@ -9,16 +9,16 @@ let cached:{at:number,data:Record<string,unknown>}|null=null;
 let pending:Promise<Record<string,unknown>>|null=null;
 let failedUntil=0;
 function json(data:unknown,status=200){
- return new Response(JSON.stringify(data),{status,headers:{...cors,'Content-Type':'application/json; charset=utf-8','Cache-Control':status===200?'public, max-age=15':'no-store'}});
+ return new Response(JSON.stringify(data),{status,headers:{...cors,'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}});
 }
 async function load():Promise<Record<string,unknown>>{
  const now=Date.now();
- if(cached&&now-cached.at<20000)return cached.data;
+ if(cached&&now-cached.at<5000)return cached.data;
  if(now<failedUntil)throw new Error('Upstream temporarily unavailable');
  if(pending)return pending;
  pending=(async()=>{
    try{
-     const r=await fetch(upstream,{headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(8000)});
+     const r=await fetch(upstream,{headers:{Accept:'application/json','Cache-Control':'no-cache','Pragma':'no-cache'},redirect:'error',signal:AbortSignal.timeout(8000)});
      if(!r.ok)throw new Error('Upstream unavailable');
      const text=await r.text();
      if(text.length>100000)throw new Error('Invalid upstream response');

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
-import {parseNovaNowPlaying,fetchNovaSnapshot} from '../app/nova-nowplaying.mjs';
+import {parseNovaNowPlaying,fetchNovaSnapshot,NOVA_REFRESH_MS,NOVA_CACHE_MS} from '../app/nova-nowplaying.mjs';
 const at=new Date('2026-12-10T10:05:00Z');
 const start=+at/1000-60;
 const row=(radio,extra={})=>({radio,title:'Track',artist:'Artist',played_at_epoch:start,duration:180,cover_url:'https://medias.nova.fr/uploads/covers/track.jpg',...extra});
@@ -39,4 +39,18 @@ test('FIP stations keep official endpoints and all five Nova stations use the re
  const player=readFileSync(new URL('../app/radio-track.tsx',import.meta.url),'utf8');
  assert.match(player,/saveTrack\(trackForSave\)/);
  assert.match(player,/parseNovaNowPlaying/);
+});
+
+test('Nova refreshes every five seconds and expires the short cache independently per endpoint',async()=>{
+ assert.equal(NOVA_REFRESH_MS,5000);assert.equal(NOVA_CACHE_MS,4000);
+ const realNow=Date.now;let now=100000;Date.now=()=>now;
+ try{
+  let calls=0;const fake=async()=>{calls++;return new Response(JSON.stringify(data));};
+  const nova='https://example.test/nova-fresh',campus='https://example.test/campus-fresh';
+  await Promise.all([fetchNovaSnapshot(nova,'public',fake),fetchNovaSnapshot(nova,'public',fake),fetchNovaSnapshot(campus,'public',fake,15000)]);assert.equal(calls,2);
+  now+=3999;await fetchNovaSnapshot(nova,'public',fake);assert.equal(calls,2);
+  now+=1001;await fetchNovaSnapshot(nova,'public',fake);await fetchNovaSnapshot(campus,'public',fake,15000);assert.equal(calls,3);
+ }finally{Date.now=realNow;}
+ const relay=readFileSync(new URL('../../supabase/functions/nova-nowplaying/index.ts',import.meta.url),'utf8');
+ assert.match(relay,/now-cached\.at<5000/);assert.match(relay,/'Cache-Control':'no-store'/);assert.match(relay,/'Cache-Control':'no-cache'/);
 });
