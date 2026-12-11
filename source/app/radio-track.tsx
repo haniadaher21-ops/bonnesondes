@@ -80,6 +80,17 @@ function BroadcastArtwork({ artwork, title, isNts, onFailure }: {
     width={88} height={88} loading="lazy" referrerPolicy="no-referrer" onError={() => { setFailed(true); onFailure?.(); }} />;
 }
 
+const campusReaderCache = new Map<string, { at: number; promise: Promise<string> }>();
+function readCampusPlaylist(endpoint: string, headers: Record<string,string> | undefined) {
+  const cached = campusReaderCache.get(endpoint);
+  if (cached && Date.now() - cached.at < 25_000) return cached.promise;
+  const promise = fetch(endpoint, { cache: 'no-store', headers, signal: AbortSignal.timeout(12000) })
+    .then(response => { if (!response.ok) throw new Error('Playlist indisponible'); return response.text(); })
+    .catch(error => { if (campusReaderCache.get(endpoint)?.promise === promise) campusReaderCache.delete(endpoint); throw error; });
+  campusReaderCache.set(endpoint, { at: Date.now(), promise });
+  return promise;
+}
+
 export default function RadioTrack({ metadata, saveTrack, compact = false, inline = false }: {
   metadata?: RadioMetadata; saveTrack: (track: OnAir) => ReactNode; compact?: boolean; inline?: boolean;
 }) {
@@ -113,6 +124,8 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
           const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
           const snapshot=await fetchNovaSnapshot(activeMetadata.endpoint,key);
           onAir=parseNovaNowPlaying(snapshot,activeMetadata.station);
+        } else if (activeMetadata.provider === 'spinitron-reader') {
+          onAir = parseSpinitronReader(await readCampusPlaylist(activeMetadata.endpoint, headers), activeMetadata.timezone);
         } else if (activeMetadata.provider === 'radiocult-live') {
           try {
             const response = await fetch(activeMetadata.endpoint, { signal: controller.signal, cache: 'no-store' });
