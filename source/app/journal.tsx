@@ -732,7 +732,6 @@ export default function Journal() {
         </article>
         <Section label="DISQUES" title="Trois albums essentiels" id="essential-albums">{cards(issue.albums)}</Section>
         {recordCrate}
-        {radioRoulette()}
         <Section label="SUR LES ONDES" title="Mix de la semaine">{cards(issue.mixes, true)}</Section>
         <Section label="SUR SPOTIFY" title="Les playlists de la semaine">{cards(issue.playlists, true)}</Section>
         <Section label="LIVE" title="Performances à découvrir">{cards(issue.live.slice(0, 3), true)}</Section>
