@@ -5,6 +5,7 @@ import { Disc3, ExternalLink } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { RadioMetadata } from './content';
 import { parseNovaNowPlaying, fetchNovaSnapshot, NOVA_REFRESH_MS } from './nova-nowplaying.mjs';
+import { parseMeuhNowPlaying } from './meuh-nowplaying.mjs';
 import { radioArtworkUrl } from './radio-artwork.mjs';
 import { findNovaCatalogueArtwork } from './nova-catalogue-artwork.mjs';
 import { parseCampusParisReader, parseRadioCultShow, parseWorldwideSchedule, parseSpinitronReader, parseKcrwNowPlaying, parseWxycReader } from './campus-nowplaying.mjs';
@@ -114,6 +115,7 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
       if (['spinitron-reader','wxyc-reader','kcrw-json','campus-json'].includes(activeMetadata.provider)) return 60_000;
       if (activeMetadata.provider === 'campus-paris-reader') return 120_000;
       if (activeMetadata.provider === 'radiocult-live') return 60_000;
+      if (activeMetadata.provider === 'meuh-json') return active && !document.hidden ? 15_000 : 60_000;
       if (activeMetadata.provider === 'nova-json') return document.hidden ? 30_000 : active ? NOVA_REFRESH_MS : 15_000;
       if (document.hidden) return 30_000;
       if (active && ['radio-france','azuracast'].includes(activeMetadata.provider)) return 5_000;
@@ -129,7 +131,11 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
           'X-Cache-Tolerance':'0','X-Respond-With':'markdown',
         } : undefined;
         let onAir: OnAir | null = null;
-        if (activeMetadata.provider === 'campus-json') {
+        if (activeMetadata.provider === 'meuh-json') {
+          const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
+          const snapshot=await fetchNovaSnapshot(activeMetadata.endpoint,key,fetch,12000);
+          onAir=parseMeuhNowPlaying(snapshot);
+        } else if (activeMetadata.provider === 'campus-json') {
           const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
           const snapshot=await fetchNovaSnapshot(activeMetadata.endpoint,key,fetch,15000);
           onAir=parseCampusSnapshot(snapshot,activeMetadata.station);
@@ -192,7 +198,8 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
   const found = catalogueArtwork?.key === artKey ? catalogueArtwork.result : null;
   const matchedArtwork = found?.artwork && !failedUrls.includes(found.artwork) ? found.artwork : undefined;
   const displayedArtwork = directArtwork || matchedArtwork;
-  const usingCatalogue = (isNova || isCampusSource) && !directArtwork && !!matchedArtwork;
+  const isMeuh = metadata?.provider === 'meuh-json';
+  const usingCatalogue = (isNova || isCampusSource || isMeuh) && !directArtwork && !!matchedArtwork;
   const trackForSave = track ? { ...track, artwork: displayedArtwork } : null;
   const spotifyUrl = !isShow && track?.artist ? spotifyRadioSearchUrl(track.title, track.artist) : null;
   const spinitronPlaylistUrl = metadata?.provider === 'spinitron-reader'
@@ -202,13 +209,13 @@ export default function RadioTrack({ metadata, saveTrack, compact = false, inlin
   // A new image is only searched for if Nova has no usable official cover,
   // or if the official image fails to load in the browser.
   useEffect(() => {
-    if (inline || (!isNova && !isCampusSource) || !track?.artist || directArtwork || catalogueArtwork?.key === artKey) return;
+    if (inline || (!isNova && !isCampusSource && !isMeuh) || !track?.artist || directArtwork || catalogueArtwork?.key === artKey) return;
     let mounted = true;
     void findNovaCatalogueArtwork(track.artist, track.title).then(result => {
       if (mounted) setCatalogueArtwork({ key: artKey, result });
     });
     return () => { mounted = false; };
-  }, [inline, isNova, isCampusSource, track?.artist, track?.title, directArtwork, artKey, catalogueArtwork?.key]);
+  }, [inline, isNova, isCampusSource, isMeuh, track?.artist, track?.title, directArtwork, artKey, catalogueArtwork?.key]);
 
   if (inline) {
     const title = track ? [isShow ? '' : track.artist, track.title].filter(Boolean).join(' · ') : '';
