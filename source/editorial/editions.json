@@ -1288,5 +1288,437 @@
     ],
     "coverImageId": "positive-grooves",
     "publishedAt": "2026-12-07"
+  },
+  {
+    "number": "005",
+    "startsOn": "2026-12-14",
+    "label": "semaine du 2026-12-14",
+    "albumWindowStart": "2026-11-14",
+    "albumPolicy": "recent-30-v1",
+    "noveltyPolicy": "no-repeat-v2-soft-playlist",
+    "featuredId": "youtube-1fTObkBrAe0",
+    "mixPolicy": "three-open-mixes-v3",
+    "albums": [
+      {
+        "id": "spotify-0jnUhRL2wuWzc59MaZ3D8h",
+        "title": "decembers",
+        "creator": "SOAK",
+        "format": "Album",
+        "source": "Rough Trade Records",
+        "url": "https://open.spotify.com/album/0jnUhRL2wuWzc59MaZ3D8h",
+        "sourceUrl": "https://soakmusic.bandcamp.com/album/decembers",
+        "artwork": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02e593ecf78770659f68e3456e",
+        "date": "2026-12-04",
+        "releaseKind": "album",
+        "embed": {
+          "provider": "spotify",
+          "id": "0jnUhRL2wuWzc59MaZ3D8h"
+        },
+        "editorialSource": "Nialler9",
+        "editorialUrl": "https://nialler9.com/recommended-new-albums-soak-peer-pleasure-king-gizzard-slayyyter-morphine-more/",
+        "editorialClaim": "Album of the Week",
+        "reason": "Sélection « Album of the Week » de Nialler9, sortie originale vérifiée (2026-12-04).",
+        "note": "À la croisée de folk indépendante, indie rock et folk."
+      },
+      {
+        "id": "spotify-7u2puM5UcBisapXsAMG5jA",
+        "title": "WOR$T GIRL IN AMERICA / wor$t man in america",
+        "creator": "Slayyyter",
+        "format": "Album",
+        "source": "RECORDS / Columbia",
+        "url": "https://open.spotify.com/album/7u2puM5UcBisapXsAMG5jA",
+        "sourceUrl": "https://www.sonymusic.ca/press_release/slayyyter-announces-new-album",
+        "artwork": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02ae88eba898aaa0458dc2806b",
+        "date": "2026-12-04",
+        "releaseKind": "expanded",
+        "newMusicProofUrl": "https://www.sonymusic.ca/press_release/slayyyter-announces-new-album",
+        "embed": {
+          "provider": "spotify",
+          "id": "7u2puM5UcBisapXsAMG5jA"
+        },
+        "editorialSource": "Pitchfork",
+        "editorialUrl": "https://pitchfork.com/story/7-new-albums-you-should-listen-to-now-slayyyter-rockie-rode-and-more/",
+        "editorialClaim": "New albums to listen to",
+        "reason": "Sélection « New albums to listen to » de Pitchfork, édition enrichie vérifiée (2026-12-04).",
+        "note": "Un disque dans l’univers pop."
+      },
+      {
+        "id": "spotify-6eiB3KrBnjgcl27fmv54YT",
+        "title": "a+e",
+        "creator": "yeule",
+        "format": "Album",
+        "source": "Nialler9",
+        "url": "https://open.spotify.com/album/6eiB3KrBnjgcl27fmv54YT",
+        "sourceUrl": "https://yeule.bandcamp.com/album/a-e",
+        "artwork": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e0212b5c0dd5138383b53cba821",
+        "date": "2026-12-04",
+        "releaseKind": "album",
+        "embed": {
+          "provider": "spotify",
+          "id": "6eiB3KrBnjgcl27fmv54YT"
+        },
+        "editorialSource": "Nialler9",
+        "editorialUrl": "https://nialler9.com/recommended-new-albums-soak-peer-pleasure-king-gizzard-slayyyter-morphine-more/",
+        "editorialClaim": "Recommended new albums",
+        "reason": "Sélection « Recommended new albums » de Nialler9, sortie originale vérifiée (2026-12-04).",
+        "note": "À la croisée de textures électroniques, ambient, indie rock et pop."
+      }
+    ],
+    "mixes": [
+      {
+        "id": "youtube-1fTObkBrAe0",
+        "title": "A Late Night R&B Playlist Vol 17 | Cabin in the woods | @markmark | PARTYNEXTDOOR DRAKE NAOMI SHARON",
+        "creator": "Noise Complaints",
+        "format": "Radio show",
+        "source": "YouTube · Noise Complaints",
+        "url": "https://www.youtube.com/watch?v=1fTObkBrAe0",
+        "sourceUrl": "https://www.youtube.com/channel/UCAm0DrrOiyi8Mk4T9ODIRmw",
+        "artwork": "https://i.ytimg.com/vi/1fTObkBrAe0/hqdefault.jpg",
+        "date": "2026-09-06",
+        "minutes": 54.31666666666667,
+        "embed": {
+          "provider": "youtube",
+          "id": "1fTObkBrAe0"
+        },
+        "officialVideo": true,
+        "videoSourceUrl": "https://www.youtube.com/watch?v=1fTObkBrAe0",
+        "mixKind": "curated-mix",
+        "sourceId": "youtube-mix-UCAm0DrrOiyi8Mk4T9ODIRmw",
+        "audienceVerified": true,
+        "viewCount": 316283,
+        "subscriberCount": 511000,
+        "curatorEstablished": true,
+        "mixStyle": "rnb",
+        "mixStyleVerified": true,
+        "curatorFormatVerified": true,
+        "reason": "Mix R&B mis en ligne le 2026-09-06 sur YouTube ; 316 283 vues vérifiées.",
+        "listeningTracks": [
+          {
+            "artist": "Drake",
+            "title": "Jaded"
+          },
+          {
+            "artist": "PARTYNEXTDOOR",
+            "title": "TBH"
+          },
+          {
+            "artist": "H.E.R.",
+            "title": "Could've Been (feat. Bryson Tiller)"
+          },
+          {
+            "artist": "The Weeknd",
+            "title": "Wasted Times"
+          },
+          {
+            "artist": "kwn",
+            "title": "good girl"
+          },
+          {
+            "artist": "PARTYNEXTDOOR",
+            "title": "FREAK IN YOU"
+          },
+          {
+            "artist": "Naomi Sharon",
+            "title": "Bittersweet"
+          },
+          {
+            "artist": "Drake ft. PARTYNEXTDOOR",
+            "title": "Fortworth"
+          },
+          {
+            "artist": "Bryson Tiller",
+            "title": "Drop The Lo"
+          },
+          {
+            "artist": "Isaiah Falls",
+            "title": "MAYDAY"
+          },
+          {
+            "artist": "Naomi Sharon",
+            "title": "Soft Like Dawn"
+          },
+          {
+            "artist": "PARTYNEXTDOOR",
+            "title": "Her Way"
+          },
+          {
+            "artist": "Karri",
+            "title": "Summer In Manila (Oakland Pt. 3)"
+          },
+          {
+            "artist": "Avenoir",
+            "title": "Mirage"
+          },
+          {
+            "artist": "Isaiah Falls & Mahalia",
+            "title": "HONEYBUTTER"
+          },
+          {
+            "artist": "Bryson Tiller",
+            "title": "Don't"
+          },
+          {
+            "artist": "PARTYNEXTDOOR",
+            "title": "THINGS & SUCH"
+          },
+          {
+            "artist": "Samuel Petra",
+            "title": "BLAME"
+          }
+        ],
+        "tracklistUrl": "https://www.youtube.com/watch?v=1fTObkBrAe0",
+        "mixGenres": [
+          "rnb"
+        ]
+      },
+      {
+        "id": "youtube-FPAlvjP3V0k",
+        "title": "Vinyl Set // Post Punk, Dark, New Wave - Joy Division, Kraftwerk, New Order, The Cure; por Dj NOiR",
+        "creator": "Emi Ramirez",
+        "format": "Radio show",
+        "source": "YouTube · Emi Ramirez",
+        "url": "https://www.youtube.com/watch?v=FPAlvjP3V0k",
+        "sourceUrl": "https://www.youtube.com/channel/UCigCVMAb3g7xY1nBa-Dkfsg",
+        "artwork": "https://i.ytimg.com/vi/FPAlvjP3V0k/hqdefault.jpg",
+        "date": "2026-01-28",
+        "minutes": 59.733333333333334,
+        "embed": {
+          "id": "FPAlvjP3V0k",
+          "provider": "youtube"
+        },
+        "officialVideo": true,
+        "videoSourceUrl": "https://www.youtube.com/watch?v=FPAlvjP3V0k",
+        "mixKind": "curated-mix",
+        "sourceId": "youtube-mix-UCigCVMAb3g7xY1nBa-Dkfsg",
+        "audienceVerified": true,
+        "viewCount": 201146,
+        "subscriberCount": 22300,
+        "curatorEstablished": false,
+        "mixStyle": "soul",
+        "mixStyleVerified": true,
+        "reason": "Mix soul mis en ligne le 2026-01-28 sur YouTube ; 201 146 vues vérifiées.",
+        "listeningTracks": [
+          {
+            "artist": "David Bowie",
+            "title": "V-2 Schneider"
+          },
+          {
+            "artist": "Kraftwerk",
+            "title": "Computer World"
+          },
+          {
+            "artist": "Duran Duran",
+            "title": "To the Shore"
+          },
+          {
+            "artist": "New Order",
+            "title": "This Time of Night"
+          },
+          {
+            "artist": "Depeche Mode",
+            "title": "Black Celebration"
+          },
+          {
+            "artist": "Joy Division",
+            "title": "Heart and Soul"
+          },
+          {
+            "artist": "The Cure",
+            "title": "A Forest"
+          },
+          {
+            "artist": "The Church",
+            "title": "Reptile"
+          },
+          {
+            "artist": "The Cult",
+            "title": "Revolution"
+          },
+          {
+            "artist": "The Mission",
+            "title": "Beyond The Pale"
+          },
+          {
+            "artist": "The Smiths",
+            "title": "Bigmouth Strikes Again"
+          },
+          {
+            "artist": "U2",
+            "title": "Sunday Bloody Sunday"
+          },
+          {
+            "artist": "Simple Minds",
+            "title": "Alive And Kicking"
+          },
+          {
+            "artist": "The Cure",
+            "title": "Close To Me"
+          }
+        ],
+        "tracklistUrl": "https://www.youtube.com/watch?v=FPAlvjP3V0k"
+      },
+      {
+        "id": "youtube-vd9TnRSZGbc",
+        "title": "BATUKIZER | Samba, Soul, Boogie & Northeast Brazilian | Vinyl DJ Set at Unkompress",
+        "creator": "Unkompress Listening Bar",
+        "format": "Radio show",
+        "source": "YouTube · Unkompress Listening Bar",
+        "url": "https://www.youtube.com/watch?v=vd9TnRSZGbc",
+        "sourceUrl": "https://www.youtube.com/channel/UC74siyigCvPZrrqh2q3RmLQ",
+        "artwork": "https://i.ytimg.com/vi/vd9TnRSZGbc/hqdefault.jpg",
+        "date": "2026-09-14",
+        "minutes": 47.983333333333334,
+        "embed": {
+          "provider": "youtube",
+          "id": "vd9TnRSZGbc"
+        },
+        "officialVideo": true,
+        "videoSourceUrl": "https://www.youtube.com/watch?v=vd9TnRSZGbc",
+        "mixKind": "curated-mix",
+        "sourceId": "youtube-mix-UC74siyigCvPZrrqh2q3RmLQ",
+        "audienceVerified": true,
+        "viewCount": 73449,
+        "subscriberCount": 3370,
+        "curatorEstablished": true,
+        "mixStyle": "global",
+        "mixStyleVerified": true,
+        "curatorFormatVerified": true,
+        "reason": "Mix musical mis en ligne le 2026-09-14 sur YouTube ; 73 449 vues vérifiées.",
+        "mixGenres": [
+          "samba",
+          "boogie",
+          "soul",
+          "funk"
+        ]
+      }
+    ],
+    "playlists": [
+      {
+        "id": "spotify-0zAeajroTl2Wt7YLBvKvC3",
+        "title": "pauline esparon x flesh.",
+        "creator": "flesh",
+        "format": "Playlist",
+        "source": "Spotify",
+        "url": "https://open.spotify.com/playlist/0zAeajroTl2Wt7YLBvKvC3",
+        "sourceUrl": "https://www.fleshplaylists.com/lintimite-musicale-de-pauline-esparon/",
+        "embed": {
+          "provider": "spotify",
+          "id": "0zAeajroTl2Wt7YLBvKvC3"
+        },
+        "sourceId": "flesh-intimite",
+        "reason": "Lien vérifié et publié par flesh."
+      },
+      {
+        "id": "spotify-0m9oDTJHyx6WPDxJoeKx4j",
+        "title": "Visible and Invisible Persons Distributed In Space",
+        "creator": "Numero Group",
+        "format": "Playlist",
+        "source": "Spotify",
+        "url": "https://open.spotify.com/playlist/0m9oDTJHyx6WPDxJoeKx4j",
+        "sourceUrl": "https://numerogroup.com/blogs/stream/visible-and-invisible-persons-distributed-in-space-the-numero-guide-to-sci-fi-soul",
+        "embed": {
+          "provider": "spotify",
+          "id": "0m9oDTJHyx6WPDxJoeKx4j"
+        },
+        "sourceId": "numero-stream",
+        "reason": "Lien vérifié et publié par Numero Group."
+      }
+    ],
+    "live": [
+      {
+        "id": "youtube-hHqgo2HwGAQ",
+        "title": "Nia Smith performs Stuntin' for Mahogany Sessions",
+        "creator": "Nia Smith",
+        "format": "Live session",
+        "source": "Mahogany Sessions",
+        "url": "https://www.youtube.com/watch?v=hHqgo2HwGAQ",
+        "sourceUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCG36u-k09zdIPQh5EEdVgTA",
+        "date": "2026-07-06",
+        "minutes": 3.6666666666666665,
+        "embed": {
+          "provider": "youtube",
+          "id": "hHqgo2HwGAQ"
+        },
+        "officialVideo": true,
+        "videoSourceUrl": "https://www.youtube.com/watch?v=hHqgo2HwGAQ",
+        "sourceId": "mahogany",
+        "reason": "Performance publiée par une chaîne officielle, vidéo intégrable de 220 secondes.",
+        "mixGenres": [
+          "folk",
+          "indie folk"
+        ]
+      },
+      {
+        "id": "youtube-Eym4VYd6OsM",
+        "title": "anaiis - In Real Time (Live on KEXP)",
+        "creator": "anaiis",
+        "format": "Live session",
+        "source": "KEXP · Live on KEXP",
+        "url": "https://www.youtube.com/watch?v=Eym4VYd6OsM",
+        "sourceUrl": "https://www.youtube.com/@kexp",
+        "artwork": "https://i.ytimg.com/vi/Eym4VYd6OsM/hqdefault.jpg",
+        "date": "2026-11-09",
+        "minutes": 3.283333333333333,
+        "embed": {
+          "id": "Eym4VYd6OsM",
+          "provider": "youtube"
+        },
+        "officialVideo": true,
+        "videoSourceUrl": "https://www.youtube.com/watch?v=Eym4VYd6OsM",
+        "sourceId": "kexp-live",
+        "reason": "Performance publiée par une chaîne officielle, vidéo intégrable de 197 secondes.",
+        "listeningTracks": [
+          {
+            "artist": "anaiis",
+            "title": "In Real Time"
+          }
+        ],
+        "tracklistUrl": "https://www.youtube.com/watch?v=Eym4VYd6OsM"
+      },
+      {
+        "id": "youtube-5-UCY71UzSM",
+        "title": "Olivia Dean: Tiny Desk Concert",
+        "creator": "Olivia Dean",
+        "format": "Live session",
+        "source": "NPR Music · Tiny Desk Concert",
+        "url": "https://www.youtube.com/watch?v=5-UCY71UzSM",
+        "sourceUrl": "https://www.youtube.com/@nprmusic",
+        "artwork": "https://i.ytimg.com/vi/5-UCY71UzSM/hqdefault.jpg",
+        "date": "2026-12-10",
+        "minutes": 21.583333333333332,
+        "embed": {
+          "provider": "youtube",
+          "id": "5-UCY71UzSM"
+        },
+        "officialVideo": true,
+        "videoSourceUrl": "https://www.youtube.com/watch?v=5-UCY71UzSM",
+        "sourceId": "npr-tiny-desk",
+        "reason": "Performance publiée par une chaîne officielle, vidéo intégrable de 1295 secondes.",
+        "listeningTracks": [
+          {
+            "artist": "Olivia Dean",
+            "title": "Lady Lady"
+          },
+          {
+            "artist": "Olivia Dean",
+            "title": "Man I Need"
+          },
+          {
+            "artist": "Olivia Dean",
+            "title": "So Easy (To Fall in Love)"
+          },
+          {
+            "artist": "Olivia Dean",
+            "title": "Slowly"
+          },
+          {
+            "artist": "Olivia Dean",
+            "title": "A Couple Minutes"
+          }
+        ],
+        "tracklistUrl": "https://www.youtube.com/watch?v=5-UCY71UzSM"
+      }
+    ],
+    "coverImageId": "orange-guitar"
   }
 ]
