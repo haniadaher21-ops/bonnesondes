@@ -50,15 +50,16 @@ nav .library-nav { display: flex; align-items: center; gap: 7px; padding: 7px 12
 .text-link { display: inline-flex; gap: 7px; align-items: center; color: var(--accent); font-weight: 700; font-size: 13px; text-align: left; }
 .text-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 .text-link svg { flex: none; }
-.feature { display: grid; grid-template-columns: 1.18fr 1fr; overflow: hidden; background: var(--wine); color: var(--cream); min-height: 420px; margin-top: 14px; border: 1px solid var(--line); }
-.feature-art { position: relative; min-height: 390px; background: var(--ink); border-right: 1px solid var(--ink); }
+.feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); grid-template-rows: minmax(0, 1fr); height: clamp(380px, 34vw, 430px); overflow: hidden; background: var(--wine); color: var(--cream); margin-top: 14px; border: 1px solid var(--line); }
+.feature-art { position: relative; min-height: 0; background: var(--ink); border-right: 1px solid var(--ink); }
 .feature-art img { position: absolute; width: 100%; height: 100%; object-fit: contain; object-position: center; background: #14181d; }
 .feature .feature-notes { color: var(--cream); margin-top: 16px; }
-.feature-copy { padding: 39px clamp(25px, 4vw, 64px); align-self: center; }
+.feature-copy { padding: 22px clamp(20px, 3vw, 40px); min-width: 0; min-height: 0; max-height: 100%; overflow-y: auto; align-self: center; }
 .feature-copy .eyebrow { color: #fff1d7; margin-bottom: 12px; }
-.feature h2 { font: clamp(55px, 7vw, 100px)/.88 var(--display); letter-spacing: -.015em; margin-bottom: 11px; }
+.feature h2 { font: clamp(32px, 3.8vw, 48px)/.96 var(--display); letter-spacing: -.015em; overflow-wrap: anywhere; margin-bottom: 11px; }
 .feature-meta { color: #fff1d7; font-size: 12px; margin-bottom: 14px; }
-.feature-note { color: var(--cream); margin-bottom: 23px; max-width: 35ch; }
+.feature-note { color: var(--cream); margin-bottom: 16px; max-width: 47ch; }
+.feature-note:empty { display: none; }
 .primary, .hero-save { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px; border-radius: 0; font-size: 13px; font-weight: 700; border: 1px solid transparent; min-height: 41px; }
 .primary { background: var(--accent); color: white; }
 .primary:hover { background: #812719; }
@@ -93,10 +94,12 @@ nav .library-nav { display: flex; align-items: center; gap: 7px; padding: 7px 12
 .card-feedback, .reaction-buttons { display: inline-flex; align-items: center; gap: 5px; }
 .reaction-button { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid transparent; color: var(--muted); background: transparent; transition: background .15s ease, color .15s ease; }
 .reaction-button:hover { background: #f1e5d5; color: var(--ink); }
-.reaction-love[aria-pressed="true"] { background: #f1d1cb; color: var(--accent); }
+.reaction-love[aria-pressed="true"] { background: transparent; color: var(--accent); }
 .reaction-dislike[aria-pressed="true"] { background: #ddd0bf; color: var(--ink); }
 .feature .reaction-button { border-color: #fff1d7; color: #fff1d7; }
-.feature .reaction-button:hover, .feature .reaction-love[aria-pressed="true"] { background: #171512; color: #fff1d7; }
+.feature .reaction-button:hover { background: #171512; color: #fff1d7; }
+.feature .reaction-love[aria-pressed="true"] { background: transparent; color: #5b1014; }
+.feature .reaction-love[aria-pressed="true"] svg { stroke: var(--cream); }
 .feature .reaction-dislike[aria-pressed="true"] { background: #f5e4c9; color: #171512; }
 .dialog-reactions { display: flex; align-items: center; gap: 12px; }
 .dialog-reactions > span { font-size: 12px; font-weight: 600; color: var(--muted); }
@@ -299,15 +302,16 @@ input[type=checkbox] { accent-color: var(--accent); }
   .intro-aside { padding: 12px 0; border-left: 0; border-top: 1px solid var(--line); }
   .intro-aside p { font-size: 14px; }
   .card-grid, .station-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .feature { grid-template-columns: 1fr 1fr; }
+  .feature { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; height: auto; }
+  .feature-art { height: clamp(180px, 46vw, 280px); border-right: 0; border-bottom: 1px solid var(--ink); }
+  .feature-copy { padding: 20px; max-height: none; overflow-y: visible; }
+  .feature h2 { font-size: clamp(32px, 6vw, 44px); }
 }
 @media (max-width: 540px) {
   .issue-line { align-items: start; flex-direction: column; gap: 3px; font-size: 10px; }
   .intro h1 { font-size: clamp(39px, 12.2vw, 67px); padding: 16px 0; }
   .intro-aside p { margin-bottom: 7px; }
   .feature, .card-grid, .station-grid { grid-template-columns: minmax(0, 1fr); }
-  .feature-art { min-height: 0; aspect-ratio: 1 / 1.06; border-right: 0; border-bottom: 1px solid var(--ink); }
-  .feature-copy { padding: 24px 20px; }
   .editorial-section { margin-top: 33px; }
   .page-heading { padding-top: 34px; }
   .footer { align-items: start; flex-direction: column; }
@@ -513,7 +517,7 @@ input[type=checkbox] { accent-color: var(--accent); }
 .crate-actions,.crate-links { display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin-top:10px; }
 .crate-arrow { border:1px solid var(--line); width:44px; height:41px; font-size:23px; line-height:1; }
 .crate-arrow:hover:not(:disabled) { background:var(--ink); color:var(--paper); }
-.radio-roulette { display:flex; align-items:center; gap:clamp(12px,3vw,32px); padding:18px 0; margin:18px 0 28px; border-block:1px solid var(--line); }
+.radio-roulette { display:flex; align-items:center; gap:clamp(12px,3vw,32px); padding:18px 0; margin:18px 0 28px; border-bottom:1px solid var(--line); }
 .roulette-dial { display:grid; place-items:center; position:relative; width:70px; height:70px; flex:none; border:2px solid var(--ink); border-radius:50%; background:var(--accent); color:var(--cream); box-shadow:inset 0 0 0 5px var(--paper); }
 .roulette-dial span { font:600 16px var(--mono); }
 .roulette-dial i { position:absolute; width:3px; height:10px; background:var(--cream); top:10px; transform:rotate(30deg); transform-origin:50% 25px; }
